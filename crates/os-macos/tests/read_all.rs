@@ -36,8 +36,9 @@ fn every_macos_item_is_read() {
         let shown = c.value.as_ref().map_or("-".to_string(), ToString::to_string);
         println!("{:<44} {:<6} {:?}", c.item.id, shown, c.state);
         if c.item.is_steps_only() {
-            if c.state != State::ByHand {
-                bad.push(format!("{}: a steps-only item must stay by hand", c.item.id));
+            // 範囲の中なら「手で行う」、外なら「分からない」（macOS 26 のスクリーンセーバの項目など）
+            if !matches!(c.state, State::ByHand | State::Unknown(Unread::OutOfRange)) {
+                bad.push(format!("{}: a steps-only item is {:?}", c.item.id, c.state));
             }
             continue;
         }

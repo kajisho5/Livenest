@@ -213,7 +213,8 @@ fn row(checked: &Checked<'_>, all: &[Checked<'_>], picks: &[(RoleView, Vec<Strin
                 says: s.says.clone(),
             })
             .collect(),
-        steps: if item.is_manual() {
+        // 確かめた OS の範囲の外では、手順も確かめていないので出さない
+        steps: if item.is_manual() && checked.state != State::Unknown(Unread::OutOfRange) {
             item.apply.steps.clone()
         } else {
             None

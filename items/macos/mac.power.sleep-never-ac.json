@@ -53,6 +53,16 @@
         "ja": "操作がない時間（分）"
       }
     },
+    "labels": {
+      "0": {
+        "en": "Never",
+        "ja": "なし（止めない）"
+      }
+    },
+    "unit": {
+      "en": " minutes",
+      "ja": " 分"
+    },
     "not_applicable_when": "'sleep' is not listed under 'Capabilities for AC Power:' in the output of pmset -g cap (this Mac does not support the setting)",
     "unverified": {
       "en": "Not verified on a real Mac. The value was read on GitHub Actions virtual machines only, which have no battery, never sleep in practice and have no real disks or displays.",

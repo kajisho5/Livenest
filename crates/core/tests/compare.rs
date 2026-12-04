@@ -228,6 +228,19 @@ fn out_of_range_os_is_unknown_and_not_read() {
 }
 
 #[test]
+fn an_out_of_range_steps_only_item_is_unknown_not_by_hand() {
+    let mut old = steps_only("win.update.old");
+    old["os"]["max_build"] = json!(22631);
+    let items = set_of(&[old]);
+    let mut reader = FakeReader::new([]);
+    assert_eq!(
+        states(&items, &mut reader),
+        vec![("win.update.old".into(), State::Unknown(Unread::OutOfRange))]
+    );
+    assert!(reader.asked.is_empty());
+}
+
+#[test]
 fn devices_take_the_worst_state() {
     let items = set_of(&[per_device("win.audio.sample")]);
     let cases = [
