@@ -87,12 +87,36 @@ jobs:
           $app = Start-Process -FilePath "target/release/livenest.exe" -PassThru
           Start-Sleep -Seconds 15
           if ($app.HasExited) { throw "the app exited on its own (exit code $($app.ExitCode))" }
+          # タスクバーと Alt+Tab に使われる、窓の大きなアイコンが設定されていること（src-tauri/src/main.rs）
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class LivenestWin {
+            [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+          }
+          '@
+          $app.Refresh()
+          $hwnd = $app.MainWindowHandle
+          if ($hwnd -eq [IntPtr]::Zero) { throw "the app has no main window" }
+          $WM_GETICON = 0x007F
+          $big = [LivenestWin]::SendMessageW($hwnd, $WM_GETICON, [IntPtr]1, [IntPtr]::Zero)
+          $small = [LivenestWin]::SendMessageW($hwnd, $WM_GETICON, [IntPtr]0, [IntPtr]::Zero)
+          "window icon: big=$big small=$small"
+          if ($big -eq [IntPtr]::Zero) { throw "the window has no big icon (the taskbar would show the generic one)" }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $shot = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
           [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
           New-Item -ItemType Directory -Force -Path screens | Out-Null
           $shot.Save("screens/windows-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          # タスクバーの部分を拡大して残す（アイコンを目で確かめるため）
+          $barHeight = 48
+          $bar = $shot.Clone((New-Object System.Drawing.Rectangle 0, ($bounds.Height - $barHeight), $bounds.Width, $barHeight), $shot.PixelFormat)
+          $big2 = New-Object System.Drawing.Bitmap ($bounds.Width * 2), ($barHeight * 2)
+          $g2 = [System.Drawing.Graphics]::FromImage($big2)
+          $g2.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+          $g2.DrawImage($bar, 0, 0, $big2.Width, $big2.Height)
+          $big2.Save("screens/windows-taskbar.png", [System.Drawing.Imaging.ImageFormat]::Png)
           # 実行ファイルに入っているアイコン
           $icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path "target/release/livenest.exe"))
           $icon.ToBitmap().Save("screens/windows-exe-icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
