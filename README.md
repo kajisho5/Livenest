@@ -22,12 +22,12 @@ Livenest shows the current value of each setting, changes only the ones you pick
   <a href="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml"><img alt="Windows item definitions checked on GitHub Actions" src="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml/badge.svg?branch=main"></a>
 </p>
 
-> **Status: version 0.3.0 is out as a pre-release. On Windows it changes only the settings you choose, and can put them back. On macOS it reads the settings and changes nothing. It has not been tried on a real PC or Mac yet.**
-> The design document, the look and the logo were approved on 2026-12-04. Version 0.3.0 reads the settings of this PC, shows which ones are not set for streaming, and on Windows changes the ones you choose after writing down their previous values, and puts them back from the record. On macOS it reads the power settings without administrator rights and shows the steps to change them by hand. Download it from [Releases](https://github.com/kajisho5/Livenest/releases).
+> **Status: version 0.4.0 is out as a pre-release. On Windows it changes only the settings you choose, and can put them back. On macOS it reads the settings and changes nothing. It has not been tried on a real PC or Mac yet.**
+> The design document, the look and the logo were approved on 2026-12-04. Version 0.4.0 reads the settings of this PC, shows which ones are not set for streaming, and on Windows changes the ones you choose after writing down their previous values, and puts them back from the record. On macOS it reads the power settings without administrator rights and shows the steps to change them by hand. It also writes a report of the settings as HTML or JSON. The Mac app is signed with a Developer ID and notarized by Apple. Download it from [Releases](https://github.com/kajisho5/Livenest/releases).
 
 ![Design mock-up of the Livenest window: a list of eight settings joined by one line. Three are marked amber as not set for streaming, and two with a dashed ring are set by hand](docs/design/screens/N1-Before.png)
 
-<p align="center"><sub>A design mock-up, not a screenshot. In version 0.3.0 the switches are off at first, and only the items you turn on are changed. The picture shows 8 of the 22 Windows items listed below, under the names in their definitions. The values are samples.</sub></p>
+<p align="center"><sub>A design mock-up, not a screenshot. In version 0.4.0 the switches are off at first, and only the items you turn on are changed. The picture shows 8 of the 22 Windows items listed below, under the names in their definitions. The values are samples.</sub></p>
 
 ## What it will do
 
@@ -70,7 +70,7 @@ Checked against [`ROADMAP.md`](ROADMAP.md), the issue list and the verification 
 |---|---|
 | Approved | Design document, screen mock-ups, design rules ([`DESIGN.md`](DESIGN.md)), logo |
 | Done | Windows items checked and written as definitions ([#1](https://github.com/kajisho5/Livenest/issues/1)). macOS items checked and written as definitions ([#2](https://github.com/kajisho5/Livenest/issues/2)). How to ask for administrator rights on Windows, decided with a prototype ([#3](https://github.com/kajisho5/Livenest/issues/3)). The base of the application: an empty window that builds and starts on Windows and macOS, automatic checks, automatic releases ([#4](https://github.com/kajisho5/Livenest/issues/4)). In the core, loading the item definitions and refusing any that break the rules ([#5](https://github.com/kajisho5/Livenest/issues/5)). In the core, comparing a value that was read with the value suited to streaming, and deciding the state ([#6](https://github.com/kajisho5/Livenest/issues/6)). Reading the current values on Windows ([#7](https://github.com/kajisho5/Livenest/issues/7)). A window that shows the list of items and their current values on Windows, and changes nothing ([#8](https://github.com/kajisho5/Livenest/issues/8)). In the core, the change plan, the record and the plan to put values back. The core writes the previous value to the record before each change, and never overwrites a value that someone else changed ([#9](https://github.com/kajisho5/Livenest/issues/9)). Writing values on Windows. Settings for the whole PC are changed by a small separate program that has administrator rights only for that change and refuses any plan outside the item definitions ([#10](https://github.com/kajisho5/Livenest/issues/10)). On Windows, the screens to choose items, confirm, change them, see the record and put changes back. Nothing is selected at first, and a value that someone changed after Livenest is put back only when you turn it on ([#11](https://github.com/kajisho5/Livenest/issues/11)). Steps for the items set by hand, and choosing a use (streaming, video playback, audio playback). Choosing a use only turns switches on; it changes nothing, and each switch can be turned off ([#12](https://github.com/kajisho5/Livenest/issues/12)). Reading the current values on macOS, without administrator rights. On macOS Livenest only looks; the settings that need administrator rights are set by hand for now ([#13](https://github.com/kajisho5/Livenest/issues/13)). Exporting a report as HTML or JSON ([#14](https://github.com/kajisho5/Livenest/issues/14)). |
-| In progress | Distribution ([#16](https://github.com/kajisho5/Livenest/issues/16)): the Mac app is now signed with a Developer ID certificate and notarized by Apple, on GitHub Actions. Signing on Windows and the manual are not done yet. |
+| In progress | Distribution ([#16](https://github.com/kajisho5/Livenest/issues/16)): from version 0.4.0 the Mac app is signed with a Developer ID certificate and notarized by Apple, on GitHub Actions. Signing on Windows and the manual are not done yet. |
 | Not started | Tests on real PCs ([#15](https://github.com/kajisho5/Livenest/issues/15)) |
 
 Planned versions:
@@ -80,6 +80,7 @@ Planned versions:
 | 0.1.0 | Windows, look only. Nothing is changed. |
 | 0.2.0 | Windows: change, record and put back |
 | 0.3.0 | Mac |
+| 0.4.0 | Reports (HTML and JSON), and a Mac app signed and notarized by Apple |
 | 1.0.0 | After tests on real PCs. Raised by hand. |
 
 ### The Windows items so far
