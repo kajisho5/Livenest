@@ -39,6 +39,8 @@ pub struct DeviceReading {
 pub enum ReadResult {
     /// 読めた（値）
     Value(Value),
+    /// 読めた。ただし会社の管理（グループポリシーなど）で決められていて、変えても戻される（設計書 10 章）。値はポリシーで決まったもの
+    Managed(Value),
     /// 読めなかった（理由）
     Failed(Unread),
     /// このPC・このOSには当てはまらない
@@ -50,6 +52,8 @@ pub enum ReadResult {
 pub enum Unread {
     /// 管理者の権限が要る（設計書 6.5）
     NeedsAdmin,
+    /// 値が入っていない。推測で埋めない
+    NoValue,
     /// 項目を確かめた OS のバージョンの範囲の外（設計書 10 章）
     OutOfRange,
     /// そのほか。OS の口が返した理由
@@ -98,6 +102,8 @@ pub struct Checked<'a> {
     pub target: Target<'a>,
     /// 1つの値の項目で読めた値
     pub value: Option<Value>,
+    /// 会社の管理で決められている（変えない）
+    pub managed: bool,
     /// 機材ごとの項目の、機材ごとの結果
     pub devices: Vec<CheckedDevice>,
     /// 項目の状態。機材ごとの項目は機材の中でいちばん悪いもの
@@ -177,6 +183,7 @@ pub fn check_item<'a>(
         item,
         target,
         value: None,
+        managed: false,
         devices: Vec::new(),
         state: State::ByHand,
     };
@@ -191,8 +198,13 @@ pub fn check_item<'a>(
     match (reader.read(item), item.each.is_some()) {
         (Reading::Single(result), false) => {
             checked.state = state_of(&result, want);
-            if let ReadResult::Value(value) = result {
-                checked.value = Some(value);
+            match result {
+                ReadResult::Value(value) => checked.value = Some(value),
+                ReadResult::Managed(value) => {
+                    checked.value = Some(value);
+                    checked.managed = true;
+                }
+                ReadResult::Failed(_) | ReadResult::NotApplicable => {}
             }
         }
         (Reading::Devices(devices), true) => {
@@ -246,8 +258,8 @@ pub fn summarize(checked: &[Checked<'_>]) -> Summary {
 /// 読んだ結果と配信向けの値から、状態を決める。
 fn state_of(result: &ReadResult, want: &Value) -> State {
     match result {
-        ReadResult::Value(value) if matches(want, value) => State::Set,
-        ReadResult::Value(_) => State::ShouldChange,
+        ReadResult::Value(value) | ReadResult::Managed(value) if matches(want, value) => State::Set,
+        ReadResult::Value(_) | ReadResult::Managed(_) => State::ShouldChange,
         ReadResult::Failed(why) => State::Unknown(why.clone()),
         ReadResult::NotApplicable => State::NotApplicable,
     }
