@@ -9,9 +9,9 @@ use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 
-use livenest_core::compare::{ReadResult, Reader, Reading, Unread};
+use livenest_core::compare::{check, ReadResult, Reader, Reading, Role, Unread};
 use livenest_core::flow::{
-    change, merged, plan_change, put_back, read_history, Chosen, Elevator, Failure, Fate,
+    change, chosen_for_use, merged, plan_change, put_back, read_history, Chosen, Elevator, Failure, Fate,
     HelperLaunch, Place, Skip, Tools, ERROR_CANCELLED,
 };
 use livenest_core::helper::{parse_plan, run_plan, sha256_hex, HelperExit, HelperPlan};
@@ -535,4 +535,74 @@ fn putting_back_without_permission_changes_nothing() {
     ));
     assert_eq!(w.pc.borrow().writes.len(), writes);
     assert_eq!(w.value(FAST), json!(0));
+}
+
+// ---- 用途の組（イシュー #12） ----
+
+const ROLES: [Role; 3] = [Role::Streamer, Role::VideoPlayout, Role::AudioPlayout];
+
+/// 組を選んでも、値は何も変わらない。読むだけで、書く口も権限つきの部分も記録も使わない。
+#[test]
+fn choosing_a_use_changes_nothing() {
+    let w = World::new(&[]);
+    let before = w.pc.borrow().values.clone();
+    for role in ROLES {
+        let mut reader = PcReader(w.pc.clone());
+        let checked = check(&w.items, &WINDOWS, None, &mut reader);
+        let picked = chosen_for_use(&checked, role);
+        assert!(
+            !picked.is_empty(),
+            "{role:?} picks the items that should change"
+        );
+    }
+    assert_eq!(w.pc.borrow().values, before);
+    assert!(w.pc.borrow().writes.is_empty());
+    assert!(w.helper.launched.is_empty());
+    let mut user = w.user.clone();
+    let mut machine = w.machine.clone();
+    assert_eq!(user.read_all().unwrap(), "");
+    assert_eq!(machine.read_all().unwrap(), "");
+}
+
+/// 組で入れるのは、その組の値があり、変えたほうがよいと読めて、選べば計画に入る項目だけ。
+/// 設定済み・分からない・手で行う項目は入れない。
+#[test]
+fn a_use_picks_only_items_that_can_be_changed() {
+    let w = World::new(&[]);
+    w.pc.borrow_mut().values.insert(SAVER.into(), json!(false));
+    let mut reader = PcReader(w.pc.clone());
+    let checked = check(&w.items, &WINDOWS, None, &mut reader);
+    for role in ROLES {
+        let mut picked = chosen_for_use(&checked, role);
+        picked.sort();
+        assert_eq!(picked, [DISPLAY, FAST, SLEEP], "{role:?}");
+    }
+}
+
+/// 組の値が入っている自動の項目では、組の値は定義の配信向けの値と同じ。
+/// 変える流れと権限つきの部分は、定義の配信向けの値だけを書くため（設計書 5.4）。
+#[test]
+fn use_values_of_automatic_items_equal_the_wanted_value() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../items");
+    let mut files = Vec::new();
+    for os in ["windows", "macos"] {
+        for entry in fs::read_dir(root.join(os)).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|e| e == "json") {
+                let name = format!("{os}/{}", path.file_name().unwrap().to_string_lossy());
+                files.push((name, fs::read_to_string(&path).unwrap()));
+            }
+        }
+    }
+    let set = ItemSet::load(files.iter().map(|(n, t)| (n.as_str(), t.as_str()))).unwrap();
+    for item in set.items().iter().filter(|i| !i.is_manual()) {
+        let p = &item.want.profiles;
+        for value in [&p.streamer, &p.video_playout, &p.audio_playout] {
+            assert!(
+                value.is_null() || *value == item.want.value,
+                "{}: a use value differs from the wanted value",
+                item.id
+            );
+        }
+    }
 }

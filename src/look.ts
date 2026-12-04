@@ -35,7 +35,18 @@ export type Row = {
   canChange: boolean;
   devices: Device[];
   sources: Source[];
+  /** 手で行う項目の手順 */
+  steps: Text | null;
+  /** Livenest が値を読む項目か（手順だけの項目は読まない） */
+  canCheck: boolean;
+  /** この項目が入る用途の組 */
+  uses: Use[];
+  /** その組を選んだとき、最初からスイッチを入れる組（中核が決める） */
+  picks: Use[];
 };
+
+/** 用途の組（設計書 5.4）：配信機・映像送出機・音響送出機 */
+export type Use = "streamer" | "videoPlayout" | "audioPlayout";
 
 export type Summary = {
   total: number;

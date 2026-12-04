@@ -4,9 +4,10 @@
 #[cfg(not(windows))]
 use livenest_core::compare::Reading;
 use livenest_core::compare::{
-    check, summarize, Checked, ReadResult, Reader, State, Summary, Unread,
+    check, summarize, target, Checked, ReadResult, Reader, Role, State, Summary, Unread,
 };
 use livenest_core::display::{value_text, want_text};
+use livenest_core::flow::chosen_for_use;
 use livenest_core::items::{Item, ItemSet, OsVersion, Text};
 use livenest_core::plan::{make_plan, Selection};
 use serde::Serialize;
@@ -54,7 +55,29 @@ struct Row {
     can_change: bool,
     devices: Vec<DeviceRow>,
     sources: Vec<SourceView>,
+    /// 手で行う項目の手順
+    steps: Option<Text>,
+    /// Livenest が値を読む項目か（手順だけの項目は読まない）
+    can_check: bool,
+    /// この項目が入る用途の組（設計書 5.4）
+    uses: Vec<RoleView>,
+    /// その組を選んだとき、最初からスイッチを入れる組（中核の `chosen_for_use`）
+    picks: Vec<RoleView>,
 }
+
+#[derive(Serialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+enum RoleView {
+    Streamer,
+    VideoPlayout,
+    AudioPlayout,
+}
+
+const ROLES: [(Role, RoleView); 3] = [
+    (Role::Streamer, RoleView::Streamer),
+    (Role::VideoPlayout, RoleView::VideoPlayout),
+    (Role::AudioPlayout, RoleView::AudioPlayout),
+];
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -133,7 +156,7 @@ pub fn is_source_url(url: &str) -> bool {
     })
 }
 
-fn row(checked: &Checked<'_>, all: &[Checked<'_>]) -> Row {
+fn row(checked: &Checked<'_>, all: &[Checked<'_>], picks: &[(RoleView, Vec<String>)]) -> Row {
     let item: &Item = checked.item;
     let (state, reason) = state_view(&checked.state);
     let want_value = checked.target.value;
@@ -190,6 +213,22 @@ fn row(checked: &Checked<'_>, all: &[Checked<'_>]) -> Row {
                 says: s.says.clone(),
             })
             .collect(),
+        steps: if item.is_manual() {
+            item.apply.steps.clone()
+        } else {
+            None
+        },
+        can_check: !item.is_steps_only(),
+        uses: ROLES
+            .iter()
+            .filter(|(role, _)| target(item, Some(*role)).preselected)
+            .map(|(_, view)| *view)
+            .collect(),
+        picks: picks
+            .iter()
+            .filter(|(_, ids)| ids.contains(&item.id))
+            .map(|(view, _)| *view)
+            .collect(),
     }
 }
 
@@ -228,7 +267,11 @@ pub fn look_with(
     };
     let checked = check(&set, &os, None, reader);
     let summary = summary_view(summarize(&checked));
-    let mut rows: Vec<Row> = checked.iter().map(|c| row(c, &checked)).collect();
+    let picks: Vec<(RoleView, Vec<String>)> = ROLES
+        .iter()
+        .map(|(role, view)| (*view, chosen_for_use(&checked, *role)))
+        .collect();
+    let mut rows: Vec<Row> = checked.iter().map(|c| row(c, &checked, &picks)).collect();
     let group = |s: StateView| match s {
         StateView::Set | StateView::ShouldChange | StateView::Unknown => 0,
         StateView::NotApplicable => 1,
