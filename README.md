@@ -1,26 +1,141 @@
-<p align="center"><img src="assets/logo/logo-on-dark.png" alt="Livenest" height="80"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-on-dark.svg">
+    <img src="assets/logo/logo-on-light.svg" height="64" alt="Livenest">
+  </picture>
+</p>
 
-# Livenest
+<p align="center"><b>Get a PC ready to be a streaming or playout machine, one setting at a time.</b><br>
+Livenest shows the current value of each setting, changes only the ones you pick, writes down the old value first, and can put it back.</p>
 
-Prepare a Windows or Mac computer to be a streaming or playout machine, one setting at a time.
+<p align="center">
+  <a href="docs/design.ja.md"><b>Design document</b> (Japanese)</a> ·
+  <a href="ROADMAP.md">Roadmap (Japanese)</a> ·
+  <a href="items/windows/">Windows items</a> ·
+  <a href="docs/design/screens/">Screen mock-ups</a> ·
+  <a href="docs/ja/README.md">日本語</a>
+</p>
 
-Livenest reads the current value of each setting, shows which ones are not set for streaming, changes only the ones you choose, writes down the value from before, and can put it back.
+<p align="center">
+  <a href="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml"><img alt="Windows item definitions checked on GitHub Actions" src="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml/badge.svg?branch=main"></a>
+</p>
 
-**Status: design stage. Nothing is implemented yet.** The design document is waiting for approval.
+> **Status: design approved, application not built yet. There is nothing to download.**
+> The design document, the look and the logo were approved on 2026-12-04. What exists today is the groundwork: 22 Windows setting definitions and the records of how they were checked.
 
-- Design document (Japanese): [`docs/design.ja.md`](docs/design.ja.md)
-- Roadmap (Japanese): [`ROADMAP.md`](ROADMAP.md)
-- Design rules shared with Livecanary and Livecarrier (Japanese): [`DESIGN.md`](DESIGN.md)
-- Approved screen mock-ups: [`docs/design/screens/`](docs/design/screens/)
+![Design mock-up of the Livenest window: a list of eight settings joined by one line, three of them marked amber as not set for streaming](docs/design/screens/N1-Before.png)
 
-![Before](docs/design/screens/N1-Before.png)
+<p align="center"><sub>A design mock-up, not a screenshot. The application does not exist yet. The settings in the picture were drawn before the items were checked, so they differ from the real list below.</sub></p>
 
-## Family
+## What it will do
+
+This is the scope of the first version, as written in the [design document](docs/design.ja.md):
+
+- Show a list of settings with the current value, the value suited to streaming, and a state mark for each.
+- Let you pick settings one by one, or start from a set for a role: streaming PC, video playout PC or audio playout PC. Choosing a set changes nothing by itself.
+- Change the settings you picked, after writing the old values to a record.
+- Put settings back from that record, a whole run at once or one setting at a time.
+- Show steps for settings that cannot be changed automatically, so that you can do them by hand.
+- Export a report: PC name, OS version, each setting's value, and when it was changed.
+- English and Japanese.
+
+It is meant for a new PC before it goes on site, for a PC already in use that is missing a few settings, for a rented or borrowed PC that must be returned as it was, and for checking after a large OS update.
+
+## Why
+
+Livecanary watches and Livecarrier sends. Livenest's part is to prepare a PC on which that work runs steadily. It also works alone, without the other two.
+
+The design is built to avoid two things: "charm" settings that nobody can give a source for, and changes that leave a PC awkward to use with no way back. So every item names an official source and the date it was read, nothing changes unless you choose it, and every automatic change can be undone.
+
+## What it will never do
+
+These are rules of the project.
+
+- **It changes only what you chose.** Starting the app or looking at the list changes nothing.
+- **It writes the old value down first.** If the record cannot be written, that setting is not changed.
+- **It does not automate what cannot be undone.** Such settings are shown as steps to do by hand.
+- **It does not guess.** A value was either read or not read. A value that could not be read is never shown as "set".
+- **No item without a source.** Every item needs an official URL and the date it was checked, and its wording stays within what that source says. There is no hidden "optimise everything".
+- **It does not talk to the network.** Nothing about the PC is sent anywhere. No usage data, no update checks.
+- **Administrator rights only at the moment of a change.** Looking never asks for them.
+- **Nothing outside the items.** It does not install or remove apps or drivers, reinstall the OS, create accounts, or change BIOS/UEFI settings.
+
+## Where it stands
+
+Checked against [`ROADMAP.md`](ROADMAP.md), the issue list and the verification records on 2026-12-04.
 
 | | |
 |---|---|
-| [Livecanary](https://github.com/kajisho5/Livecanary) | watches a streaming PC and warns early |
-| [Livecarrier](https://github.com/kajisho5/Livecarrier) | sends the stream, and nothing else |
-| Livenest | prepares the PC |
+| Approved | Design document, screen mock-ups, design rules ([`DESIGN.md`](DESIGN.md)), logo |
+| Done | Windows items checked and written as definitions ([#1](https://github.com/kajisho5/Livenest/issues/1)). How to ask for administrator rights on Windows, decided with a prototype ([#3](https://github.com/kajisho5/Livenest/issues/3)). |
+| In progress | Checking the macOS items ([#2](https://github.com/kajisho5/Livenest/issues/2)) |
+| Not started | The application itself: the core, reading values, the window, changing and reverting |
 
-Livenest is not affiliated with Microsoft or Apple.
+Planned versions:
+
+| Version | Contents |
+|---|---|
+| 0.1.0 | Windows, look only. Nothing is changed. |
+| 0.2.0 | Windows: change, record and put back |
+| 0.3.0 | Mac |
+| 1.0.0 | After tests on real PCs. Raised by hand. |
+
+### The Windows items so far
+
+[`items/windows/`](items/windows/) holds 22 definitions for Windows 11 (build 22000 or later). Each is a JSON file with the reason, the official sources, how the value is read, and how it is changed and put back.
+
+| Kind | Items |
+|---|---|
+| Changed automatically (7) | High performance power plan; never sleep, never turn off the display, never power down the disk (plugged in); USB selective suspend off (plugged in); fast startup off; screen saver off |
+| Value is read, change is by hand (6) | Hibernation; automatic sign-in; time synchronisation; and, for each device, audio enhancements, network adapter power saving, display scale |
+| Steps only; Livenest cannot check these (9) | Audio exclusive mode (two items); communications volume; USB hub power saving; Windows Update active hours and pause; Do not disturb; welcome experience; tips |
+
+Twelve more candidates were looked at and left out. The reason for each one is in the record.
+
+### What was checked, and what was not
+
+From [`docs/verification/windows-items.md`](docs/verification/windows-items.md) and [`docs/verification/elevation.md`](docs/verification/elevation.md):
+
+- The items were run on two disposable virtual machines on GitHub Actions: Windows 11 Enterprise (ARM64) and Windows Server 2025.
+- All 7 automatic items were changed, read, put back and read again there, and the values returned to where they started.
+- Reading works without administrator rights, except for network adapter power saving.
+- The method for asking for administrator rights was tried with a prototype on Windows Server 2025, against a test registry key only.
+
+Not checked:
+
+- **Any real PC.** No x64 Windows 11 desktop or laptop, no Windows 10, no Japanese-language Windows.
+- **Anything that needs hardware.** The virtual machines had no audio devices and no USB devices, so audio enhancements have never been read from a real device.
+- The steps and on-screen wording of the by-hand items. Nobody has opened those screens to confirm them.
+- The Windows permission prompt (UAC) itself. It does not appear on the test machines, so a person declining it has not been observed.
+- Settings managed by a company domain or MDM. Only a local group policy was tried.
+- Whether these settings make a stream more stable in practice. The items say only what their sources say.
+
+## How it is planned to work
+
+This section is the plan in the design document. The application parts are not built.
+
+- **Platforms:** Windows first, then macOS. Tauri 2 with a Rust core and a React window.
+- **Looking:** each item is read as "read (value)", "could not read (reason)" or "does not apply to this OS", then compared with the value suited to streaming.
+- **Changing:** for each item, read again, write the old value to the record, change, then read back to confirm. If one item fails the others continue, and the failure is shown with its reason.
+- **The record** is append-only. If it is damaged, the "put back" action is not offered.
+- **Putting back:** if the current value is no longer the one Livenest set, it asks before overwriting.
+- **Administrator rights on Windows:** the app runs with ordinary rights. A small separate program does the changes, runs only after you confirm, and refuses any plan that is not made of defined items and defined values.
+- **macOS:** for now, settings that need administrator rights will be by-hand items. The method Apple recommends needs code signing and has not been tried.
+
+## The family
+
+Three small tools for the streaming PC. Each one works alone.
+
+| | | |
+|---|---|---|
+| [Livecanary](https://github.com/kajisho5/Livecanary) | Watches the streaming PC and warns early | Available as pre-release builds for Windows and macOS. The newest is [0.4.0](https://github.com/kajisho5/Livecanary/releases/tag/v0.4.0) (2026-12-04). |
+| [Livecarrier](https://github.com/kajisho5/Livecarrier) | Sends the stream | Design approved, not built |
+| **Livenest** | Prepares the PC | Design approved, application not built |
+
+## Licence
+
+There is no licence file in this repository yet, and no licence has been decided. Until one is added, please do not assume one.
+
+---
+
+Made by SEVENTHWELL. Livenest is not affiliated with Microsoft or Apple.
