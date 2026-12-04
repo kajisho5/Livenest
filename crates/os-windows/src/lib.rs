@@ -1,4 +1,12 @@
 //! Windows で値を読む・書く。
 //!
 //! 中核（`livenest-core`）が決めたことを実行するだけで、自分では判断しない（設計書 8 章）。
-//! 中身は ROADMAP の #7（読む）と #10（書く）で足す。
+//! 読む口は #7、書く口は #10 で足す。
+
+pub mod parse;
+
+#[cfg(windows)]
+mod read;
+
+#[cfg(windows)]
+pub use read::{is_elevated, os_version, WindowsReader};

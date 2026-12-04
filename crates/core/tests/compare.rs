@@ -391,3 +391,40 @@ fn only_items_for_this_os_are_checked() {
     let ids: Vec<&str> = checked.iter().map(|c| c.item.id.as_str()).collect();
     assert_eq!(ids, vec!["mac.notify.sample"]);
 }
+
+#[test]
+fn a_managed_value_is_compared_and_marked() {
+    let items = set_of(&[
+        automatic("win.power.sleep", json!(0)),
+        automatic("win.power.display", json!(0)),
+    ]);
+    let mut reader = FakeReader::new([
+        (
+            "win.power.sleep",
+            Reading::Single(ReadResult::Managed(json!(900))),
+        ),
+        (
+            "win.power.display",
+            Reading::Single(ReadResult::Managed(json!(0))),
+        ),
+    ]);
+    let checked = check(&items, &WINDOWS, None, &mut reader);
+    assert_eq!(checked[0].state, State::ShouldChange);
+    assert!(checked[0].managed);
+    assert_eq!(checked[0].value, Some(json!(900)));
+    assert_eq!(checked[1].state, State::Set);
+    assert!(checked[1].managed);
+}
+
+#[test]
+fn no_value_is_unknown() {
+    let items = set_of(&[automatic("win.power.sleep", json!(0))]);
+    let mut reader = FakeReader::new([(
+        "win.power.sleep",
+        Reading::Single(ReadResult::Failed(Unread::NoValue)),
+    )]);
+    assert_eq!(
+        states(&items, &mut reader),
+        vec![("win.power.sleep".into(), State::Unknown(Unread::NoValue))]
+    );
+}

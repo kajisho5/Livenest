@@ -1,0 +1,97 @@
+//! 定義の欄を読むための小さな道具。OS に依らないので、どこでもテストできる。
+
+use livenest_core::items::Item;
+use serde_json::Value;
+
+/// `read` の文字の欄。ないときは、どの欄が欠けているかを返す。
+pub fn read_str<'a>(item: &'a Item, name: &str) -> Result<&'a str, String> {
+    item.read
+        .details
+        .get(name)
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("the definition has no read.{name}"))
+}
+
+/// `8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c` の形（波かっこはあってもよい）を、128 ビットの数にする。
+pub fn guid(text: &str) -> Result<u128, String> {
+    let bare = text.trim_start_matches('{').trim_end_matches('}');
+    let groups: Vec<&str> = bare.split('-').collect();
+    let sizes = [8, 4, 4, 4, 12];
+    let shape_ok = groups.len() == 5
+        && groups
+            .iter()
+            .zip(sizes)
+            .all(|(g, n)| g.len() == n && g.bytes().all(|b| b.is_ascii_hexdigit()));
+    if !shape_ok {
+        return Err(format!("'{text}' is not a GUID"));
+    }
+    u128::from_str_radix(&groups.concat(), 16).map_err(|e| format!("'{text}' is not a GUID: {e}"))
+}
+
+/// GUID を小文字の `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` で書く（定義の書き方に合わせる）。
+pub fn guid_text(value: u128) -> String {
+    let hex = format!("{value:032x}");
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[0..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..32]
+    )
+}
+
+/// `{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5` の形の、プロパティの鍵。
+pub fn property_key(text: &str) -> Result<(u128, u32), String> {
+    let (id, pid) = text
+        .rsplit_once(',')
+        .ok_or_else(|| format!("'{text}' is not a property key"))?;
+    let pid = pid
+        .trim()
+        .parse()
+        .map_err(|_| format!("'{text}' is not a property key"))?;
+    Ok((guid(id.trim())?, pid))
+}
+
+/// 実効 DPI を拡大率（%）にする。96 DPI が 100%。
+pub fn scale_percent(dpi: u32) -> u32 {
+    (dpi * 100 + 48) / 96
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn guids() {
+        let g = guid("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c").unwrap();
+        assert_eq!(g, 0x8c5e7fda_e8bf_4a96_9a85_a6e23a8c635c);
+        assert_eq!(guid_text(g), "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c");
+        assert_eq!(guid("{8C5E7FDA-E8BF-4A96-9A85-A6E23A8C635C}").unwrap(), g);
+        assert!(guid("8c5e7fda-e8bf-4a96-9a85").is_err());
+        assert!(guid("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635g").is_err());
+        assert_eq!(
+            guid_text(0x0012ee47_9041_4b5d_9b77_535fba8b1442),
+            "0012ee47-9041-4b5d-9b77-535fba8b1442"
+        );
+    }
+
+    #[test]
+    fn property_keys() {
+        assert_eq!(
+            property_key("{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5").unwrap(),
+            (0x1da5d803_d492_4edd_8c23_e0c0ffee7f0e, 5)
+        );
+        assert!(property_key("{1da5d803-d492-4edd-8c23-e0c0ffee7f0e}").is_err());
+        assert!(property_key("{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},x").is_err());
+    }
+
+    #[test]
+    fn scales() {
+        assert_eq!(scale_percent(96), 100);
+        assert_eq!(scale_percent(120), 125);
+        assert_eq!(scale_percent(144), 150);
+        assert_eq!(scale_percent(168), 175);
+        assert_eq!(scale_percent(192), 200);
+    }
+}

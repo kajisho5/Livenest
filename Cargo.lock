@@ -1781,6 +1781,11 @@ version = "0.0.0"
 [[package]]
 name = "livenest-os-windows"
 version = "0.0.0"
+dependencies = [
+ "livenest-core",
+ "serde_json",
+ "windows",
+]
 
 [[package]]
 name = "lock_api"
