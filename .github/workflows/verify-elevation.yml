@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - "scripts/verify/elevation/**"
+      - "docs/verification/elevation.md"
       - ".github/workflows/verify-elevation.yml"
   workflow_dispatch:
 

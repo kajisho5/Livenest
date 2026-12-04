@@ -108,7 +108,7 @@
 
 ## 4. 実験（Windows）
 
-GitHub Actions の `windows-latest` で動かした。実行：https://github.com/kajisho5/Livenest/actions/runs/47253764130 （ジョブ `windows`、すべての確かめが PASS）。下の出力はこの実行の記録から写した。手順は `scripts/verify/elevation/run-windows.ps1`。
+GitHub Actions の `windows-latest` で動かした。実行：https://github.com/kajisho5/Livenest/actions/runs/47253764130 （ジョブ `windows`、すべての確かめが PASS）。下の出力はこの実行の記録から写した。この実行は、あとの変更で macOS のジョブが取り消されたので、全体の結果は「取り消し」と出る。手順は `scripts/verify/elevation/run-windows.ps1`。
 
 試作の中身は次のとおり。
 
@@ -311,7 +311,7 @@ PASS  record only grew (append-only): 8 lines
 
 ## 5. 実験（macOS）
 
-GitHub Actions の `macos-latest` で動かした。実行：https://github.com/kajisho5/Livenest/actions/runs/47253283768 （ジョブ `macos`、すべての確かめが PASS）。手順は `scripts/verify/elevation/run-macos.sh`。
+GitHub Actions の `macos-latest` で動かした。実行：https://github.com/kajisho5/Livenest/actions/runs/47253283768 （ジョブ `macos`、すべての確かめが PASS）。この実行の Windows のジョブは、手順の書きまちがい（変数名の重なり）で途中で止まったので、全体の結果は「失敗」と出る。手順は `scripts/verify/elevation/run-macos.sh`。
 
 確かめたのは、記録の置き場所の権限だけ。権限つきで設定を変えるしくみ（`SMAppService`）は動かしていない。
 
