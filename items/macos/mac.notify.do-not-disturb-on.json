@@ -35,13 +35,22 @@
         "en": "In the menu bar, click Control Center, then click anywhere in the Focus section. Turn on a Focus: click the Focus. Turn off a Focus: click the Focus. You can choose a duration. If you keep Focus up to date across your Apple devices, turning a Focus on or off on your Mac turns it on or off on your other devices.",
         "ja": "メニューバーでコントロールセンターをクリックし、「集中モード」のところをクリックする。集中モードをクリックするとオンになり、もう一度クリックするとオフになる。続ける時間を選べる。Apple のデバイスの間で集中モードをそろえている場合、Macでオン・オフを切り替えると、ほかのデバイスでも切り替わる。"
       }
+    },
+    {
+      "url": "https://developer.apple.com/documentation/intents/infocusstatuscenter",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "INFocusStatusCenter (macOS 12.0 or later): 'An object that maintains the user's current focus status and your app's ability to access it.' requestAuthorization: 'Asks the system for access to the user's focus status. The first time you make this request, the system prompts the user to grant or deny permission.' The status it gives (INFocusStatus) has one value, isFocused; it does not name the Focus. Livenest does not use this interface for now.",
+        "ja": "INFocusStatusCenter（macOS 12.0 以降）：利用者のいまの集中モードの状態と、アプリがそれを読めるかどうかを持つもの。requestAuthorization は、利用者の集中モードの状態を読む許可をシステムに求める。最初に求めたとき、システムは利用者に、許可するか断るかを尋ねる。得られる状態（INFocusStatus）の値は isFocused の1つだけで、どの集中モードかは分からない。Livenest は、当面この口を使わない。"
+      }
     }
   ],
   "read": {
     "kind": "none",
     "cannot_check": {
-      "en": "Apple's page describes this setting and how to change it on screen. No way to read it from a program that Apple documents was found. Livenest shows the steps only and never shows this item as set.",
-      "ja": "Apple の説明には、この設定の意味と画面での変え方がある。プログラムから読む方法で、Apple が説明しているものは見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+      "en": "Apple documents an interface for apps (INFocusStatusCenter) that tells whether the user is in a Focus. It does not tell which Focus is on, the system asks the user for permission first, and it could not be tried on the verification machines (it needs an app and a person to answer the prompt). Livenest does not use it for now. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Apple は、利用者が集中モードの最中かどうかをアプリから読む口（INFocusStatusCenter）を説明している。ただし、どの集中モードがオンかは分からない。読む前に、システムが利用者に許可を尋ねる。検証の環境では試せなかった（アプリと、尋ねられたときに答える人が要る）。Livenest は、当面この口を使わない。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
     }
   },
   "want": {

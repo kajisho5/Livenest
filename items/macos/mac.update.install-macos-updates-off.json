@@ -26,13 +26,22 @@
         "en": "Set Mac software update options: System Settings > General > Software Update, click the button next to Automatic Updates. 'To have your Mac install macOS updates automatically, turn on \"Install macOS updates.\"' You can also check for and install macOS updates manually in Software Update settings.",
         "ja": "Macのソフトウェアアップデートのオプション：「システム設定」＞「一般」＞「ソフトウェアアップデート」で、「自動アップデート」の横のボタンをクリックする。macOS のアップデートを自動でインストールするには、「macOSアップデートをインストール」をオンにする。macOS のアップデートは、「ソフトウェアアップデート」設定で手動で確かめてインストールすることもできる。"
       }
+    },
+    {
+      "url": "https://developer.apple.com/documentation/devicemanagement/softwareupdate",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Configuration profile payload com.apple.SoftwareUpdate: AutomaticallyInstallMacOSUpdates, 'If false, restricts the \"Install macOS Updates\" option and prevents the user from changing the option.' The page marks the key as deprecated in macOS 26 and removed in macOS 27. This page is about configuration profiles; it is not used as a way to read or change the setting.",
+        "ja": "構成プロファイルのペイロード com.apple.SoftwareUpdate：AutomaticallyInstallMacOSUpdates が false だと、「Install macOS Updates」のオプションが制限され、利用者はそのオプションを変えられなくなる。このキーは、macOS 26 で非推奨、macOS 27 で削除と書かれている。このページは構成プロファイルの説明で、この設定を読む・変える方法としては使っていない。"
+      }
     }
   ],
   "read": {
     "kind": "none",
     "cannot_check": {
-      "en": "Apple's page describes this setting and how to change it on screen. No way to read it from a program that Apple documents was found. Livenest shows the steps only and never shows this item as set. (The softwareupdate command shows only whether automatic checking is on, which is a different setting.)",
-      "ja": "Apple の説明には、この設定の意味と画面での変え方がある。プログラムから読む方法で、Apple が説明しているものは見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。（softwareupdate コマンドで分かるのは、自動の確認がオンかどうかだけで、別の設定。）"
+      "en": "Apple's page describes this setting and how to change it on screen. No way to read it from a program that Apple documents was found. Livenest shows the steps only and never shows this item as set. (The softwareupdate command shows only whether automatic checking is on, which is a different setting. Apple documents the key AutomaticallyInstallMacOSUpdates for configuration profiles only.)",
+      "ja": "Apple の説明には、この設定の意味と画面での変え方がある。プログラムから読む方法で、Apple が説明しているものは見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。（softwareupdate コマンドで分かるのは、自動の確認がオンかどうかだけで、別の設定。Apple が AutomaticallyInstallMacOSUpdates というキーを説明しているのは、構成プロファイルについてだけ。）"
     }
   },
   "want": {
