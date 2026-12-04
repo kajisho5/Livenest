@@ -68,8 +68,8 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 | | |
 |---|---|
 | 承認済み | 設計書、画面の見本、見た目の決まり（[`DESIGN.md`](../../DESIGN.md)）、ロゴ |
-| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。macOS の項目を確かめて定義にした（[#2](https://github.com/kajisho5/Livenest/issues/2)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。アプリの土台を作った。Windows と macOS で組み立てて起動できる空の窓、自動の確認、自動のリリース（[#4](https://github.com/kajisho5/Livenest/issues/4)）。中核で、項目の定義を読み込み、決まりに合わないものを弾くところ（[#5](https://github.com/kajisho5/Livenest/issues/5)）。 |
-| まだ | アプリの働き。中核の残り（いまの値との比べ方から先）、値を読む部分、項目の一覧、変える・元に戻す部分 |
+| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。macOS の項目を確かめて定義にした（[#2](https://github.com/kajisho5/Livenest/issues/2)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。アプリの土台を作った。Windows と macOS で組み立てて起動できる空の窓、自動の確認、自動のリリース（[#4](https://github.com/kajisho5/Livenest/issues/4)）。中核で、項目の定義を読み込み、決まりに合わないものを弾くところ（[#5](https://github.com/kajisho5/Livenest/issues/5)）。中核で、読んだ値を配信向けの値と比べて状態を決めるところ（[#6](https://github.com/kajisho5/Livenest/issues/6)）。 |
+| まだ | アプリの働き。中核の残り（変える計画から先）、値を読む部分、項目の一覧、変える・元に戻す部分 |
 
 予定しているバージョンは次のとおりです。
 

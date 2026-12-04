@@ -4,4 +4,5 @@
 //! 判断はすべてここで行い、OSには触らない（設計書 8 章）。
 //! 中身は ROADMAP の M1 以降のイシューで足す。
 
+pub mod compare;
 pub mod items;
