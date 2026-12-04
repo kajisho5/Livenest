@@ -21,12 +21,12 @@
   <a href="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml"><img alt="Windows の項目の定義を GitHub Actions で確かめた結果" src="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml/badge.svg?branch=main"></a>
 </p>
 
-> **いまの状態：Windows 向けのバージョン 0.1.0 を先行公開しています。見るだけで、何も変えません。本物のPCではまだ試していません。**
-> 設計書、見た目、ロゴは 2026-12-04 に承認されました。バージョン 0.1.0 は、このPCの設定を読み、配信向けになっていない項目を見せます。変えるボタンはまだありません。macOS ではまだ何も読みません。[Releases](https://github.com/kajisho5/Livenest/releases) から入手できます。
+> **いまの状態：バージョン 0.3.0 を先行公開しています。Windows では、選んだ設定だけを変え、元に戻せます。macOS では設定を読むだけで、何も変えません。本物のPCと本物のMacでは、まだ試していません。**
+> 設計書、見た目、ロゴは 2026-12-04 に承認されました。バージョン 0.3.0 は、このPCの設定を読み、配信向けになっていない項目を見せます。Windows では、選んだ項目を、変える前の値を書き残してから変え、記録から元に戻します。macOS では、電源の設定を管理者の権限なしで読み、手で変える手順を見せます。[Releases](https://github.com/kajisho5/Livenest/releases) から入手できます。
 
 ![Livenest の画面の見本。8つの設定が1本の線でつながっている。3つには、配信向けになっていないことを示すアンバーの印が付き、2つには、手で行うことを示す破線の輪が付いている](../design/screens/N1-Before.png)
 
-<p align="center"><sub>これは設計の見本で、実際の画面ではありません。バージョン 0.1.0 は一覧を見せますが、変えるボタンはまだありません。絵に出ているのは、下の一覧にある Windows の 22 項目のうちの 8 つで、名前は定義の英語の題のままです。値は見本用です。</sub></p>
+<p align="center"><sub>これは設計の見本で、実際の画面ではありません。バージョン 0.3.0 では、スイッチは最初はすべて切れていて、入れた項目だけを変えます。絵に出ているのは、下の一覧にある Windows の 22 項目のうちの 8 つで、名前は定義の英語の題のままです。値は見本用です。</sub></p>
 
 ## 何をするソフトか
 
@@ -68,8 +68,8 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 | | |
 |---|---|
 | 承認済み | 設計書、画面の見本、見た目の決まり（[`DESIGN.md`](../../DESIGN.md)）、ロゴ |
-| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。macOS の項目を確かめて定義にした（[#2](https://github.com/kajisho5/Livenest/issues/2)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。アプリの土台を作った。Windows と macOS で組み立てて起動できる空の窓、自動の確認、自動のリリース（[#4](https://github.com/kajisho5/Livenest/issues/4)）。中核で、項目の定義を読み込み、決まりに合わないものを弾くところ（[#5](https://github.com/kajisho5/Livenest/issues/5)）。中核で、読んだ値を配信向けの値と比べて状態を決めるところ（[#6](https://github.com/kajisho5/Livenest/issues/6)）。Windows でいまの値を読むところ（[#7](https://github.com/kajisho5/Livenest/issues/7)）。Windows で、項目の一覧といまの値を見せる窓。何も変えない（[#8](https://github.com/kajisho5/Livenest/issues/8)）。 |
-| まだ | アプリの働き。中核の残り（変える計画から先）、macOS で値を読む部分、変える・元に戻す部分 |
+| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。macOS の項目を確かめて定義にした（[#2](https://github.com/kajisho5/Livenest/issues/2)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。アプリの土台を作った。Windows と macOS で組み立てて起動できる空の窓、自動の確認、自動のリリース（[#4](https://github.com/kajisho5/Livenest/issues/4)）。中核で、項目の定義を読み込み、決まりに合わないものを弾くところ（[#5](https://github.com/kajisho5/Livenest/issues/5)）。中核で、読んだ値を配信向けの値と比べて状態を決めるところ（[#6](https://github.com/kajisho5/Livenest/issues/6)）。Windows でいまの値を読むところ（[#7](https://github.com/kajisho5/Livenest/issues/7)）。Windows で、項目の一覧といまの値を見せる窓。何も変えない（[#8](https://github.com/kajisho5/Livenest/issues/8)）。中核で、変える計画、記録、元に戻す計画。中核は、変える前の値を項目ごとに先に記録に書き、ほかの人が変えた値を上書きしない（[#9](https://github.com/kajisho5/Livenest/issues/9)）。Windows で値を書くところ。PC全体の設定は、その変更のときだけ管理者の権限を持つ小さな別のプログラムが変え、項目の定義にない計画は断る（[#10](https://github.com/kajisho5/Livenest/issues/10)）。Windows で、項目を選び、確かめ、変え、記録を見て、元に戻す画面。最初は何も選ばれていない。Livenest が変えたあとにほかの人が変えた値は、入れたときだけ戻す（[#11](https://github.com/kajisho5/Livenest/issues/11)）。手で行う項目の手順と、用途（配信機・映像送出機・音響送出機）の選択。用途を選んでもスイッチが入るだけで何も変えず、スイッチは1つずつ切れる（[#12](https://github.com/kajisho5/Livenest/issues/12)）。macOS で、いまの値を管理者の権限なしで読むところ。macOS では見るだけで、管理者の権限が要る設定は当面は手で行う（[#13](https://github.com/kajisho5/Livenest/issues/13)）。 |
+| まだ | 報告の書き出し（[#14](https://github.com/kajisho5/Livenest/issues/14)）、実機での検証（[#15](https://github.com/kajisho5/Livenest/issues/15)）、署名と説明書（[#16](https://github.com/kajisho5/Livenest/issues/16)） |
 
 予定しているバージョンは次のとおりです。
 
@@ -115,6 +115,7 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 - macOS の項目は GitHub Actions の使い捨ての仮想のMac 4 種類で動かしました。macOS 15 と macOS 26 の、Apple シリコンと Intel です。
 - macOS の電源の 5 つの値は、そこで管理者の権限なしで読めました。停電のあとの起動は Intel の環境にだけ、Power Nap は Apple シリコンの環境にだけありました。設定がない環境では「当てはまらない」になります。
 - macOS の手で行う手順に書いたコマンド（`sudo pmset …`）は、そこで動かして、読み直して、元に戻しました。Power Nap のコマンドのあとは、`pmset` の出力に行が 1 つ（`SleepServices`）残ります。手順にそう書いてあります。
+- アプリ自身も、同じ仮想のMac 4 種類で macOS の 11 項目をすべて読みました。値は手で確かめた値と同じでした（[`docs/verification/macos-read/`](../verification/macos-read/)）。
 
 確かめていないことは次のとおりです。
 
@@ -128,7 +129,7 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 
 ## 予定している仕組み
 
-この章は設計書にある予定です。アプリは、いまは空の窓だけです。
+この章は設計書にある予定です。
 
 - **対応OS：** まず Windows、次に macOS。Tauri 2 を使い、中核は Rust、画面は React で作ります。
 - **見る：** 項目ごとに読みます。結果は「読めた（値）」「読めなかった（理由）」「このOSには当てはまらない」のどれかです。そのあと、配信向けの値と比べます。
