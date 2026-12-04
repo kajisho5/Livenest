@@ -1,0 +1,103 @@
+{
+  "id": "win.screen.screen-saver-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Turn off the screen saver",
+    "ja": "スクリーンセーバーを切る"
+  },
+  "why": {
+    "en": "A screen saver starts after the system has been idle for its time-out and covers the screen. On a playout PC it would cover the picture that is being sent out. Turning screen saving off prevents that.",
+    "ja": "スクリーンセーバーは、決めた時間だけ操作がないと始まり、画面を覆う。送出機では、出している映像を覆ってしまう。スクリーンセーバーを切っておくと、それが起きない。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "SPI_GETSCREENSAVEACTIVE (0x0010) determines whether screen saving is enabled. SPI_SETSCREENSAVEACTIVE (0x0011) sets the state of the screen saver. SPI_SETSCREENSAVETIMEOUT: the amount of time the system must be idle before the screen saver activates. SPIF_UPDATEINIFILE writes the new setting to the user profile.",
+        "ja": "SPI_GETSCREENSAVEACTIVE（0x0010）は、スクリーンセーバーが有効かどうかを返す。SPI_SETSCREENSAVEACTIVE（0x0011）は、スクリーンセーバーの有効・無効を設定する。SPI_SETSCREENSAVETIMEOUT は、スクリーンセーバーが始まるまでの、操作がない時間。SPIF_UPDATEINIFILE は、新しい設定をユーザー プロファイルに書き込む。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-controlpaneldisplay",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "The policy 'Enable screen saver' is stored in Software\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop, value ScreenSaveActive (user scope).",
+        "ja": "ポリシー「スクリーン セーバーを有効にする」は、Software\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop の ScreenSaveActive に書かれる（ユーザーごと）。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "system-parameter",
+    "action": "SPI_GETSCREENSAVEACTIVE",
+    "code": "0x0010",
+    "api": "SystemParametersInfoW (user32.dll)",
+    "command": null,
+    "scope": "current-user",
+    "values": {
+      "false": {
+        "en": "Off. This is also the value when the screen saver time-out is 0 seconds (seen on the verification machines). Either way no screen saver starts.",
+        "ja": "無効。スクリーンセーバーが始まるまでの時間が 0 秒のときも、この値になる（検証に使った環境で確かめた）。どちらでも、スクリーンセーバーは始まらない。"
+      },
+      "true": {
+        "en": "On (a screen saver is selected and enabled)",
+        "ja": "有効（スクリーンセーバーが選ばれていて、有効になっている）"
+      }
+    },
+    "policy": {
+      "kind": "registry",
+      "registry": {
+        "hive": "HKCU",
+        "key": "Software\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop",
+        "name": "ScreenSaveActive"
+      },
+      "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-controlpaneldisplay"
+    }
+  },
+  "want": {
+    "value": false,
+    "profiles": {
+      "streamer": false,
+      "video-playout": false,
+      "audio-playout": false
+    }
+  },
+  "apply": {
+    "kind": "system-parameter",
+    "action": "SPI_SETSCREENSAVEACTIVE",
+    "code": "0x0011",
+    "value_from": "want",
+    "flags": "SPIF_UPDATEINIFILE | SPIF_SENDCHANGE",
+    "api": "SystemParametersInfoW (user32.dll)",
+    "command": null
+  },
+  "revert": {
+    "kind": "restore-previous",
+    "command": null
+  },
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "The setting belongs to the signed-in user. Run Livenest as the user who operates the show.",
+      "ja": "この設定はサインインしているユーザーごとのもの。本番で操作するユーザーで Livenest を動かす。"
+    }
+  },
+  "risk": {
+    "en": "The screen saver no longer starts. If the screen saver was used to lock the PC after a time-out, the PC is no longer locked that way when left unattended.",
+    "ja": "スクリーンセーバーが始まらなくなる。スクリーンセーバーで時間がたったらPCをロックしていた場合、離席してもその方法ではロックされなくなる。"
+  }
+}

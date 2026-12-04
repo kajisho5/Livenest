@@ -1,0 +1,117 @@
+{
+  "id": "win.power.fast-startup-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). Fast startup exists since Windows 8.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。高速スタートアップは Windows 8 からある。"
+    }
+  },
+  "title": {
+    "en": "Turn off fast startup",
+    "ja": "高速スタートアップを切る"
+  },
+  "why": {
+    "en": "With fast startup, shutting down does not close the kernel session; Windows saves the kernel session and device drivers to the hibernation file and loads them at the next start. With fast startup off, a shutdown is a full shutdown, so the next start loads drivers from scratch, the same as a restart does.",
+    "ja": "高速スタートアップが有効だと、シャットダウンしてもカーネルのセッションは閉じられない。Windows はカーネルのセッションとデバイス ドライバーを休止状態のファイルに保存し、次の起動で読み込む。切っておくと、シャットダウンは完全なシャットダウンになり、次の起動では、再起動のときと同じように、ドライバーを最初から読み込む。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/fast-startup-causes-system-hibernation-shutdown-fail",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "During fast startup the kernel session is not closed but hibernated: Windows saves the kernel session and device drivers to the hibernate file. The fast startup setting doesn't apply to Restart. Fast startup is enabled by default. Disabling fast startup is not recommended.",
+        "ja": "高速スタートアップでは、カーネルのセッションは閉じられず、休止状態になる。Windows はカーネルのセッションとデバイス ドライバーを休止状態のファイルに保存する。この設定は再起動には当てはまらない。既定で有効。無効にすることは勧められていない。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/configuration/unified-write-filter/hibernate-once-resume-many-horm",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "To disable fast startup, set HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power, HiberbootEnabled (DWORD) to 0 (0 = disabled, 1 = enabled).",
+        "ja": "高速スタートアップを無効にするには、HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power の HiberbootEnabled（DWORD）を 0 にする（0 は無効、1 は有効）。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-wininit",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "The policy 'Require use of fast startup' is stored in Software\\Policies\\Microsoft\\Windows\\System, value HiberbootEnabled.",
+        "ja": "ポリシー「高速スタートアップの使用を要求する」は、Software\\Policies\\Microsoft\\Windows\\System の HiberbootEnabled に書かれる。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "registry",
+    "hive": "HKLM",
+    "key": "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+    "name": "HiberbootEnabled",
+    "type": "REG_DWORD",
+    "command": "reg query \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled",
+    "values": {
+      "0": {
+        "en": "Off",
+        "ja": "無効"
+      },
+      "1": {
+        "en": "On",
+        "ja": "有効"
+      },
+      "absent": {
+        "en": "The value is not there. Livenest shows this as unknown, not as off.",
+        "ja": "値がない。Livenest は「無効」ではなく「分からない」と出す。"
+      }
+    },
+    "policy": {
+      "kind": "registry",
+      "registry": {
+        "hive": "HKLM",
+        "key": "Software\\Policies\\Microsoft\\Windows\\System",
+        "name": "HiberbootEnabled"
+      },
+      "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-wininit"
+    }
+  },
+  "want": {
+    "value": 0,
+    "profiles": {
+      "streamer": 0,
+      "video-playout": 0,
+      "audio-playout": 0
+    }
+  },
+  "apply": {
+    "kind": "registry",
+    "value_from": "want",
+    "type": "REG_DWORD",
+    "when_absent": {
+      "en": "If the value is not there, Livenest does not change it (that case was not exercised).",
+      "ja": "値がないときは、Livenest は変えない（その場合は確かめていない）。"
+    },
+    "command": "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled /t REG_DWORD /d 0 /f"
+  },
+  "revert": {
+    "kind": "restore-previous",
+    "command": "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled /t REG_DWORD /d <previous value> /f"
+  },
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "none",
+    "note": {
+      "en": "Takes effect from the next shutdown. No restart is needed to change the setting.",
+      "ja": "次のシャットダウンから効く。設定を変えるための再起動は要らない。"
+    }
+  },
+  "risk": {
+    "en": "Starting the PC after a shutdown may take longer. Microsoft's troubleshooting page says disabling fast startup is not recommended.",
+    "ja": "シャットダウンのあとの起動に、時間がかかるようになることがある。Microsoft のトラブルシューティングの説明では、高速スタートアップを無効にすることは勧められていない。"
+  }
+}
