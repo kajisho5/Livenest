@@ -1,0 +1,4 @@
+{"schema":1,"run_id":"run-bad-1","steps":[
+  {"action":"apply","item":"verify.sample-a","value":1},
+  {"action":"apply","item":"win.startup.anything","value":1}
+]}

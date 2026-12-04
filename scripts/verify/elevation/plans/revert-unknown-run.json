@@ -1,0 +1,3 @@
+{"schema":1,"run_id":"run-bad-5","steps":[
+  {"action":"revert","item":"verify.sample-a","from_run":"run-9999"}
+]}
