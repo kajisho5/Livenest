@@ -1,0 +1,130 @@
+{
+  "id": "win.time.sync-source",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). The official page says the value applies to all versions.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。公式の説明では、この値はすべてのバージョンに当てはまる。"
+    }
+  },
+  "title": {
+    "en": "Time synchronization is not turned off (check only)",
+    "ja": "時刻合わせが切られていない（確かめるだけ）"
+  },
+  "why": {
+    "en": "Recordings, logs and scheduled start times depend on the PC clock. The Windows Time service does not synchronize with any source when its Type value is NoSync. Livenest shows that value so that a PC with time synchronization turned off is noticed before the show.",
+    "ja": "録画、記録、予約した開始時刻は、PCの時計に頼っている。Windows Time サービスは、Type の値が NoSync のとき、どこからも時刻を合わせない。Livenest はこの値を見せ、時刻合わせが切られているPCに、本番の前に気づけるようにする。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\W32Time\\Parameters, Type: NoSync = the time service doesn't synchronize with other sources; NTP = synchronizes with the servers in NtpServer; NT5DS = synchronizes with the domain hierarchy; AllSync = uses all available mechanisms. Default: NT5DS on domain members, NTP on stand-alone clients and servers.",
+        "ja": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\W32Time\\Parameters の Type：NoSync は、ほかの時刻源と合わせない。NTP は NtpServer に書かれたサーバーと合わせる。NT5DS はドメインの階層と合わせる。AllSync は使える方法をすべて使う。既定は、ドメインに入っているPCで NT5DS、単独のPCで NTP。"
+      }
+    },
+    {
+      "url": "https://support.microsoft.com/en-us/windows/experience/personalization/set-time-date-and-time-zone-settings-in-windows",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "In Settings > Time & language > Date & time, turn on 'Set time automatically' to set the date and time automatically.",
+        "ja": "「設定」＞「時刻と言語」＞「日付と時刻」で「時刻を自動的に設定する」をオンにすると、日付と時刻が自動で設定される。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "registry",
+    "hive": "HKLM",
+    "key": "SYSTEM\\CurrentControlSet\\Services\\W32Time\\Parameters",
+    "name": "Type",
+    "type": "REG_SZ",
+    "command": "reg query HKLM\\SYSTEM\\CurrentControlSet\\Services\\W32Time\\Parameters /v Type",
+    "values": {
+      "NoSync": {
+        "en": "Does not synchronize",
+        "ja": "時刻を合わせない"
+      },
+      "NTP": {
+        "en": "Synchronizes with the configured servers",
+        "ja": "設定されたサーバーと合わせる"
+      },
+      "NT5DS": {
+        "en": "Synchronizes with the domain",
+        "ja": "ドメインと合わせる"
+      },
+      "AllSync": {
+        "en": "Uses all available mechanisms",
+        "ja": "使える方法をすべて使う"
+      }
+    },
+    "limits": {
+      "en": "This value shows only how the service is configured. It does not show whether the last synchronization succeeded, or when.",
+      "ja": "この値で分かるのは、サービスの設定だけ。最後の時刻合わせが成功したか、いつだったかは分からない。"
+    },
+    "policy": {
+      "kind": "registry",
+      "registry": {
+        "hive": "HKLM",
+        "key": "SOFTWARE\\Policies\\Microsoft\\W32Time\\Parameters",
+        "name": "Type"
+      },
+      "source": "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings"
+    }
+  },
+  "want": {
+    "value": {
+      "any_of": [
+        "NTP",
+        "NT5DS",
+        "AllSync"
+      ]
+    },
+    "profiles": {
+      "streamer": {
+        "any_of": [
+          "NTP",
+          "NT5DS",
+          "AllSync"
+        ]
+      },
+      "video-playout": {
+        "any_of": [
+          "NTP",
+          "NT5DS",
+          "AllSync"
+        ]
+      },
+      "audio-playout": {
+        "any_of": [
+          "NTP",
+          "NT5DS",
+          "AllSync"
+        ]
+      }
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Settings > Time & language > Date & time and turn on 'Set time automatically'. Then let Livenest read the value again.",
+      "ja": "「設定」＞「時刻と言語」＞「日付と時刻」を開き、「時刻を自動的に設定する」をオンにする。そのあと、Livenest で値を読み直す。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "none"
+  },
+  "risk": {
+    "en": "None from checking. If you turn synchronization on, Windows may adjust the clock.",
+    "ja": "確かめるだけなら副作用はない。時刻合わせをオンにすると、Windows が時計を直すことがある。"
+  }
+}

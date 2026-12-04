@@ -1,0 +1,79 @@
+name: verify-windows-items
+
+# Windows の項目（items/windows）の読み方・変え方・戻し方を、使い捨ての環境で実際に動かす。
+# 変えたものは、その場で元に戻す。ここで動かすスクリプトは、利用者のPCでは動かさない。
+
+on:
+  pull_request:
+    paths:
+      - 'items/**'
+      - 'scripts/verify/windows-items/**'
+      - '.github/workflows/verify-windows-items.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'items/**'
+      - 'scripts/verify/windows-items/**'
+      - '.github/workflows/verify-windows-items.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-windows-items-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  definitions:
+    name: 定義の検査
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 項目の定義を検査する
+        run: python3 scripts/verify/windows-items/check_items.py items/windows
+      - name: 検査が、壊れた定義を落とすことを確かめる
+        run: python3 scripts/verify/windows-items/test_check_items.py
+
+  windows:
+    name: 実際に動かす（${{ matrix.os }}）
+    needs: definitions
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 1. 読む（何も変えない）
+        shell: pwsh
+        run: ./scripts/verify/windows-items/verify-items.ps1 -ItemsDir items/windows -Mode read
+
+      - name: 2. 読む → 変える → 読む → 戻す → 読む
+        if: always()
+        shell: pwsh
+        run: ./scripts/verify/windows-items/verify-items.ps1 -ItemsDir items/windows -Mode full -ResultPath verify-result.json
+
+      - name: 3. 変えたあと、元の値に戻っていることを読み直す
+        if: always()
+        shell: pwsh
+        run: ./scripts/verify/windows-items/verify-items.ps1 -ItemsDir items/windows -Mode read
+
+      - name: 4. 管理者ではないユーザーで、読む・変えられるかを試す
+        if: always()
+        shell: pwsh
+        run: ./scripts/verify/windows-items/standard-user.ps1 -ItemsDir items/windows
+
+      - name: 5. 下調べ（隠された設定、グループポリシー、機材ごとの設定）
+        if: always()
+        shell: pwsh
+        run: ./scripts/verify/windows-items/probe-environment.ps1
+
+      - name: 結果を残す
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-result-${{ matrix.os }}
+          path: verify-result.json
+          if-no-files-found: warn

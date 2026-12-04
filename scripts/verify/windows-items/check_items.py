@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Livenest: items/ の JSON が、設計書 5.1 の決まりを守っているかを確かめる。
+
+確かめること:
+  - 5.1 の欄（id, os, title, why, source, read, want, apply, revert, needs, risk）がすべてある
+  - source に根拠URL（https）と確認日（YYYY-MM-DD）がある
+  - 自動の apply があるなら revert がある。手で行う項目（apply.kind = manual）には手順がある
+  - id が重ならない。ファイル名が id と同じ
+  - 人が読む文は、英語と日本語の両方がある
+  - 日本語の文に「版」を使っていない
+
+使い方: python3 check_items.py items/windows [items/macos ...]
+標準ライブラリだけで動く。
+"""
+import datetime
+import json
+import pathlib
+import re
+import sys
+
+REQUIRED = ["id", "os", "title", "why", "source", "read", "want", "apply", "revert", "needs", "risk"]
+OS_FAMILIES = {"windows", "macos"}
+ID_PATTERN = re.compile(r"^(win|mac)\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$")
+RESTART = {"none", "sign-out", "restart"}
+BANNED_JA = "版"  # 「バージョン」と書く決まりの字
+
+
+def is_text(value):
+    """英語と日本語の両方がある文か。"""
+    return (
+        isinstance(value, dict)
+        and set(value.keys()) == {"en", "ja"}
+        and all(isinstance(value[k], str) and value[k].strip() for k in ("en", "ja"))
+    )
+
+
+def walk_text(node, path, errors):
+    """en か ja を持つものは、必ず両方を持つ。日本語に禁止の字がない。"""
+    if isinstance(node, dict):
+        if "en" in node or "ja" in node:
+            if not is_text(node):
+                errors.append(f"{path}: needs both 'en' and 'ja' as non-empty text")
+            elif BANNED_JA in node["ja"]:
+                errors.append(f"{path}.ja: uses the banned character U+7248 (write バージョン)")
+            return
+        for key, value in node.items():
+            walk_text(value, f"{path}.{key}", errors)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            walk_text(value, f"{path}[{index}]", errors)
+
+
+def check_item(item, filename):
+    errors = []
+    if not isinstance(item, dict):
+        return ["the file must hold one JSON object"]
+    for field in REQUIRED:
+        if field not in item:
+            errors.append(f"missing field '{field}'")
+    if errors:
+        return errors
+
+    item_id = item["id"]
+    if not isinstance(item_id, str) or not ID_PATTERN.match(item_id):
+        errors.append(f"id '{item_id}' does not match <os>.<group>.<name>")
+    elif filename != item_id + ".json":
+        errors.append(f"file name must be '{item_id}.json'")
+
+    os_field = item["os"]
+    if not isinstance(os_field, dict) or os_field.get("family") not in OS_FAMILIES:
+        errors.append("os.family must be 'windows' or 'macos'")
+    else:
+        if not isinstance(os_field.get("min_build"), int):
+            errors.append("os.min_build must be a number (the range of OS versions is required)")
+        if "max_build" not in os_field or not (os_field["max_build"] is None or isinstance(os_field["max_build"], int)):
+            errors.append("os.max_build must be a number or null")
+        if isinstance(item_id, str) and item_id.startswith("win.") and os_field.get("family") != "windows":
+            errors.append("an id that starts with 'win.' must have os.family 'windows'")
+
+    for field in ("title", "why", "risk"):
+        if not is_text(item[field]):
+            errors.append(f"{field} needs both 'en' and 'ja'")
+
+    sources = item["source"]
+    if not isinstance(sources, list) or not sources:
+        errors.append("source must be a non-empty list")
+    else:
+        for index, source in enumerate(sources):
+            where = f"source[{index}]"
+            if not isinstance(source, dict):
+                errors.append(f"{where} must be an object")
+                continue
+            url = source.get("url")
+            if not isinstance(url, str) or not url.startswith("https://"):
+                errors.append(f"{where}.url must be an https URL")
+            checked = source.get("checked")
+            try:
+                datetime.date.fromisoformat(checked)
+            except (TypeError, ValueError):
+                errors.append(f"{where}.checked must be a date (YYYY-MM-DD)")
+            if not is_text(source.get("says")):
+                errors.append(f"{where}.says needs both 'en' and 'ja'")
+        if not any(isinstance(s, dict) and s.get("official") is True for s in sources):
+            errors.append("at least one source must be official (official: true)")
+
+    read = item["read"]
+    if not isinstance(read, dict) or not isinstance(read.get("kind"), str):
+        errors.append("read.kind is required")
+
+    want = item["want"]
+    if not isinstance(want, dict) or "value" not in want or not isinstance(want.get("profiles"), dict):
+        errors.append("want needs 'value' and 'profiles'")
+
+    apply = item["apply"]
+    revert = item["revert"]
+    if apply is None:
+        errors.append("apply must not be null (use kind 'manual' for an item that is done by hand)")
+    elif not isinstance(apply, dict) or not isinstance(apply.get("kind"), str):
+        errors.append("apply.kind is required")
+    elif apply["kind"] == "manual":
+        if not is_text(apply.get("steps")):
+            errors.append("a manual item needs apply.steps in 'en' and 'ja'")
+        if revert is not None:
+            errors.append("a manual item must not have revert")
+    else:
+        if not isinstance(revert, dict) or not isinstance(revert.get("kind"), str):
+            errors.append("an item with apply must have revert")
+
+    needs = item["needs"]
+    if not isinstance(needs, dict):
+        errors.append("needs must be an object")
+    else:
+        admin = needs.get("admin")
+        if not isinstance(admin, dict) or not all(isinstance(admin.get(k), bool) for k in ("read", "apply")):
+            errors.append("needs.admin.read and needs.admin.apply must be true or false")
+        if needs.get("restart") not in RESTART:
+            errors.append(f"needs.restart must be one of {sorted(RESTART)}")
+
+    walk_text(item, "item", errors)
+    return errors
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
+    seen = {}
+    failed = False
+    count = 0
+    for directory in argv[1:]:
+        files = sorted(pathlib.Path(directory).glob("*.json"))
+        if not files:
+            print(f"NG  {directory}: no JSON files")
+            failed = True
+        for path in files:
+            count += 1
+            try:
+                item = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as error:
+                print(f"NG  {path}: cannot read as JSON: {error}")
+                failed = True
+                continue
+            errors = check_item(item, path.name)
+            item_id = item.get("id") if isinstance(item, dict) else None
+            if isinstance(item_id, str):
+                if item_id in seen:
+                    errors.append(f"id '{item_id}' is also used in {seen[item_id]}")
+                else:
+                    seen[item_id] = str(path)
+            if errors:
+                failed = True
+                print(f"NG  {path}")
+                for error in errors:
+                    print(f"      - {error}")
+            else:
+                print(f"OK  {path}")
+    print(f"{count} files checked, {'FAILED' if failed else 'all passed'}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

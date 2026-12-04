@@ -1,0 +1,133 @@
+{
+  "id": "win.power.usb-selective-suspend",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). The official page says the setting exists since Windows Vista.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。公式の説明では、この設定は Windows Vista からある。"
+    }
+  },
+  "title": {
+    "en": "Turn off USB selective suspend (plugged in)",
+    "ja": "USB のセレクティブ サスペンドを切る（電源につないでいるとき）"
+  },
+  "why": {
+    "en": "USB selective suspend lets Windows suspend an individual USB port when its device is idle. Microsoft's Teams Rooms troubleshooting page reports that, with it enabled, connected USB devices might become unresponsive or disconnect after the device wakes from sleep, and gives this setting as the fix. Capture devices, audio interfaces and controllers on a streaming PC are USB devices of the same kind.",
+    "ja": "USB のセレクティブ サスペンドは、使われていない USB 機器のポートを、Windows が1つずつ休ませるしくみ。Microsoft の Teams Rooms の説明には、これが有効だと、スリープから戻ったあとに USB 機器が応答しなくなったり、切断されたりすることがあると書かれていて、直し方としてこの設定を挙げている。配信機につなぐキャプチャー機器・オーディオ機器・操作卓も、同じ USB 機器。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/troubleshoot/microsoftteams/teams-rooms-and-devices/usb-selective-suspend-status-unhealthy",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "When USB selective suspend is enabled on a Teams Rooms device, connected USB devices might become unresponsive or disconnect after the device wakes from sleep. To disable it: powercfg /SETACVALUEINDEX SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0",
+        "ja": "Teams Rooms の機器で USB のセレクティブ サスペンドが有効だと、スリープから戻ったあとに USB 機器が応答しなくなったり、切断されたりすることがある。無効にするには：powercfg /SETACVALUEINDEX SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/usb-selective-suspend",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "The USB selective suspend feature allows the hub driver to suspend an individual port. Selective suspend is enabled by default. Microsoft strongly recommends not disabling selective suspend.",
+        "ja": "USB のセレクティブ サスペンドは、ハブのドライバーがポートを1つずつ休ませるしくみ。既定で有効。Microsoft は無効にしないことを強く勧めている。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerreadsettingattributes",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "PowerReadSettingAttributes returns the attributes of a power setting. POWER_ATTRIBUTE_HIDE (1) means the setting is hidden.",
+        "ja": "PowerReadSettingAttributes は電源設定の属性を返す。POWER_ATTRIBUTE_HIDE（1）は、その設定が隠されていることを表す。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "powercfg /query shows a power scheme's settings; /setacvalueindex sets the value used on AC power; /setactive makes a scheme active.",
+        "ja": "powercfg /query は電源プランの設定を表示する。/setacvalueindex は電源につないでいるときの値を設定する。/setactive は電源プランを有効にする。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerreadacvalueindex",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "PowerReadACValueIndex retrieves the AC index of the specified power setting.",
+        "ja": "PowerReadACValueIndex は、指定した電源設定の、電源につないでいるときの値を返す。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "power-setting",
+    "subgroup": "2a737441-1930-4402-8d77-b2bebba308a3",
+    "setting": "48e6b7a6-50f5-4782-a5d4-53bb8f07e226",
+    "line": "ac",
+    "api": "PowerGetActiveScheme + PowerReadACValueIndex (powrprof.dll)",
+    "command": "powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226",
+    "alias": "(no alias)",
+    "values": {
+      "0": {
+        "en": "Disabled",
+        "ja": "無効"
+      },
+      "1": {
+        "en": "Enabled",
+        "ja": "有効"
+      }
+    },
+    "not_applicable_when": "PowerReadACValueIndex returns a nonzero error for this setting (the setting is not registered on this PC)",
+    "policy": {
+      "kind": "power-setting-access-check",
+      "api": "PowerSettingAccessCheck(ACCESS_AC_POWER_SETTING_INDEX, setting)",
+      "registry": null,
+      "source": "https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersettingaccesscheck"
+    },
+    "hidden": {
+      "api": "PowerReadSettingAttributes(subgroup, setting) & POWER_ATTRIBUTE_HIDE",
+      "note": {
+        "en": "Hidden only affects whether the setting is shown in Power Options. Reading and changing work the same way while hidden.",
+        "ja": "「隠されている」は、電源オプションの画面に出るかどうかだけの違い。隠されていても、同じ方法で読めて、変えられる。"
+      }
+    }
+  },
+  "want": {
+    "value": 0,
+    "profiles": {
+      "streamer": 0,
+      "video-playout": 0,
+      "audio-playout": 0
+    }
+  },
+  "apply": {
+    "kind": "power-setting",
+    "value_from": "want",
+    "api": "PowerWriteACValueIndex + PowerSetActiveScheme (powrprof.dll)",
+    "command": "powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0 && powercfg /setactive SCHEME_CURRENT"
+  },
+  "revert": {
+    "kind": "restore-previous",
+    "command": "powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 <previous value> && powercfg /setactive SCHEME_CURRENT"
+  },
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "Changes the value in the active power plan only, for AC power (plugged in) only. The value on battery is not changed.",
+      "ja": "いま有効な電源プランの、電源につないでいるときの値だけを変える。バッテリーで動いているときの値は変えない。"
+    }
+  },
+  "risk": {
+    "en": "Idle USB devices are no longer suspended, so power consumption may go up. Microsoft's driver documentation says selective suspend is enabled by default and strongly recommends not disabling it (it can keep the processor out of deeper sleep states). The setting may not be shown in the Power Options window on some PCs; Livenest reads and changes the value without un-hiding it.",
+    "ja": "使われていない USB 機器を休ませなくなるので、使う電力が増えることがある。Microsoft のドライバー向けの説明では、セレクティブ サスペンドは既定で有効で、無効にしないことを強く勧めている（無効にすると、プロセッサーが深い省電力の状態に入れなくなることがある）。PCによっては、電源オプションの画面にこの設定が出ていない。Livenest は、画面に出ているかどうかに関係なく値を読み、変える。表示は変えない。"
+  }
+}

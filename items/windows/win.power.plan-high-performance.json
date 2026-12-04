@@ -1,0 +1,89 @@
+{
+  "id": "win.power.plan-high-performance",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). The official page says the setting exists since Windows Vista.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。公式の説明では、この設定は Windows Vista からある。"
+    }
+  },
+  "title": {
+    "en": "Use the High performance power plan",
+    "ja": "電源プランを「高パフォーマンス」にする"
+  },
+  "why": {
+    "en": "Microsoft describes the High performance plan as delivering maximum performance at the expense of higher power consumption. On a PC that encodes or plays out while plugged in, this keeps Windows from trading performance for power savings.",
+    "ja": "Microsoft の説明では、「高パフォーマンス」のプランは、電力を多く使う代わりに性能を最大にする。電源につないで圧縮や送出をするPCでは、Windows が省電力のために性能を下げるのを避けられる。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "High Performance (8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c): delivers maximum performance at the expense of higher power consumption. Devices that support Modern Standby only allow the Balanced plan or plans derived from it.",
+        "ja": "高パフォーマンス（8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c）は、電力を多く使う代わりに性能を最大にする。モダン スタンバイに対応した機種は、「バランス」とそこから作ったプランしか使えない。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "powercfg /getactivescheme retrieves the currently active power scheme; /setactive makes a power scheme active; /list lists all power schemes.",
+        "ja": "powercfg /getactivescheme はいま有効な電源プランを返す。/setactive は電源プランを有効にする。/list はすべての電源プランを並べる。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "power-active-scheme",
+    "api": "PowerGetActiveScheme (powrprof.dll)",
+    "command": "powercfg /getactivescheme",
+    "not_applicable_when": "the High performance plan (8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c) is not in the list of plans on this PC (powercfg /list). Example: Modern Standby PCs",
+    "policy": {
+      "kind": "power-setting-access-check",
+      "api": "PowerSettingAccessCheck(ACCESS_ACTIVE_SCHEME, NULL)",
+      "registry": {
+        "hive": "HKLM",
+        "key": "Software\\Policies\\Microsoft\\Power\\PowerSettings",
+        "name": "ActivePowerScheme"
+      },
+      "source": "https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersettingaccesscheck"
+    }
+  },
+  "want": {
+    "value": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+    "profiles": {
+      "streamer": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+      "video-playout": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+      "audio-playout": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+    }
+  },
+  "apply": {
+    "kind": "power-active-scheme",
+    "value_from": "want",
+    "api": "PowerSetActiveScheme (powrprof.dll)",
+    "command": "powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+  },
+  "revert": {
+    "kind": "restore-previous",
+    "command": "powercfg /setactive <previous plan GUID>"
+  },
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "The other power items change values inside the active plan. Change the plan first, then the other items.",
+      "ja": "ほかの電源の項目は、有効なプランの中の値を変える。先にプランを変え、そのあとでほかの項目を変える。"
+    }
+  },
+  "risk": {
+    "en": "Power consumption goes up; heat and fan noise may go up too. PCs that support Modern Standby do not have this plan, so the item is shown as not applicable there.",
+    "ja": "使う電力が増える。熱とファンの音も増えることがある。モダン スタンバイに対応したPCにはこのプランがないので、「当てはまらない」と出す。"
+  }
+}

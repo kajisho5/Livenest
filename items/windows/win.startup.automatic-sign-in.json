@@ -1,0 +1,88 @@
+{
+  "id": "win.startup.automatic-sign-in",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). The official page applies to supported versions of Windows client and Windows Server.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。公式の説明は、サポートされている Windows クライアントと Windows Server が対象。"
+    }
+  },
+  "title": {
+    "en": "Automatic sign-in (check only; set by hand)",
+    "ja": "自動サインイン（確かめるだけ。設定は手で行う）"
+  },
+  "why": {
+    "en": "With automatic sign-in, Windows signs in with a stored account after it starts, without anyone typing a password. A playout PC can then come back to the desktop by itself after a restart. Livenest only shows whether it is turned on.",
+    "ja": "自動サインインを使うと、Windows は起動のあと、保存したアカウントで、パスワードの入力なしにサインインする。送出機が再起動したあと、人がいなくてもデスクトップまで戻れる。Livenest は、有効かどうかを見せるだけ。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/user-profiles-and-logon/turn-on-automatic-logon",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Automatic logon is configured under HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon with AutoAdminLogon = 1, DefaultUserName and DefaultPassword. The feature may be a security risk: anyone with physical access can use the computer, and the password is stored in the registry in plain text, readable remotely by the Authenticated Users group. Recommended only when the computer is physically secured.",
+        "ja": "自動ログオンは、HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon の AutoAdminLogon = 1、DefaultUserName、DefaultPassword で設定する。この機能は安全上の危険になりうる。PCに触れる人は誰でも使えてしまい、パスワードは平文でレジストリに保存され、Authenticated Users のグループが遠隔から読める。PCが物理的に守られている場合にだけ勧められている。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "registry",
+    "hive": "HKLM",
+    "key": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon",
+    "name": "AutoAdminLogon",
+    "type": "REG_SZ",
+    "command": "reg query \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\" /v AutoAdminLogon",
+    "values": {
+      "1": {
+        "en": "On",
+        "ja": "有効"
+      },
+      "0": {
+        "en": "Off",
+        "ja": "無効"
+      },
+      "absent": {
+        "en": "The value is not there (automatic sign-in is not configured this way)",
+        "ja": "値がない（この方法では自動サインインが設定されていない）"
+      }
+    },
+    "never_read": [
+      "DefaultPassword"
+    ],
+    "policy": null
+  },
+  "want": {
+    "value": "1",
+    "profiles": {
+      "streamer": null,
+      "video-playout": null,
+      "audio-playout": null
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Livenest does not set this, because the documented method stores the account password in the registry in plain text. If you decide to use it, follow Microsoft's page and set it by hand, only on a PC that is physically secured. After you set it, Livenest reads the value again.",
+      "ja": "Livenest はこの設定を変えない。公式の方法では、アカウントのパスワードを平文でレジストリに保存することになるため。使うと決めた場合は、Microsoft の説明に従って手で設定する。物理的に守られているPCに限る。設定したあと、Livenest が値を読み直す。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "restart",
+    "note": {
+      "en": "No profile selects this item by default.",
+      "ja": "どの用途の組でも、最初は選ばれていない。"
+    }
+  },
+  "risk": {
+    "en": "Anyone who can reach the PC can use it without a password, and the password is stored in the registry in plain text.",
+    "ja": "PCに触れる人は誰でも、パスワードなしで使えてしまう。パスワードは平文でレジストリに保存される。"
+  }
+}

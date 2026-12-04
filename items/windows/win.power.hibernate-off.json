@@ -1,0 +1,85 @@
+{
+  "id": "win.power.hibernate-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). The official page applies to supported versions of Windows client.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。公式の説明は、サポートされている Windows クライアントが対象。"
+    }
+  },
+  "title": {
+    "en": "Make hibernation unavailable",
+    "ja": "休止状態を使えなくする"
+  },
+  "why": {
+    "en": "When hibernation is unavailable, the PC cannot enter hibernation, whether by a timer or by a user action, so it cannot hibernate during a show. The hibernation file, about as large as the installed memory, is also removed from the system drive.",
+    "ja": "休止状態を使えなくすると、タイマーでも人の操作でも、PCは休止状態に入れなくなる。本番中に休止状態に入ることがなくなる。メモリーと同じくらいの大きさがある休止状態のファイルも、システムのドライブからなくなる。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/disable-and-re-enable-hibernation",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "To make hibernation unavailable, run powercfg.exe /hibernate off as administrator; to make it available, run powercfg.exe /hibernate on. If Hiberfil.sys is not present, the computer cannot hibernate. Warning: you may lose data if you make hibernation unavailable and a power loss occurs while hybrid sleep is turned on; hybrid sleep does not work when hibernation is unavailable.",
+        "ja": "休止状態を使えなくするには、管理者として powercfg.exe /hibernate off を実行する。使えるようにするには powercfg.exe /hibernate on。Hiberfil.sys がなければ、PCは休止状態に入れない。注意：休止状態を使えなくすると、ハイブリッド スリープは働かない。ハイブリッド スリープを有効にしたまま電源が切れると、データを失うことがある。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-system_power_capabilities",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "SYSTEM_POWER_CAPABILITIES.HiberFilePresent: TRUE if the system hibernation file is present. SystemS4: TRUE if the operating system supports sleep state S4 (hibernation).",
+        "ja": "SYSTEM_POWER_CAPABILITIES の HiberFilePresent は、休止状態のファイルがあれば TRUE。SystemS4 は、OSが S4（休止状態）に対応していれば TRUE。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "power-capability",
+    "field": "HiberFilePresent",
+    "api": "GetPwrCapabilities (powrprof.dll) -> SYSTEM_POWER_CAPABILITIES.HiberFilePresent",
+    "command": "powercfg /availablesleepstates",
+    "values": {
+      "false": {
+        "en": "Hibernation is unavailable (no hibernation file)",
+        "ja": "休止状態は使えない（休止状態のファイルがない）"
+      },
+      "true": {
+        "en": "Hibernation is available",
+        "ja": "休止状態を使える"
+      }
+    },
+    "policy": null
+  },
+  "want": {
+    "value": false,
+    "profiles": {
+      "streamer": false,
+      "video-playout": false,
+      "audio-playout": false
+    }
+  },
+  "apply": {
+    "kind": "command",
+    "command": "powercfg /hibernate off"
+  },
+  "revert": {
+    "kind": "command",
+    "command": "powercfg /hibernate on",
+    "only_if_previous": true
+  },
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "none"
+  },
+  "risk": {
+    "en": "Hibernate, hybrid sleep and fast startup stop working. Microsoft warns that you may lose data if hibernation is unavailable and a power loss occurs while hybrid sleep is turned on.",
+    "ja": "休止状態、ハイブリッド スリープ、高速スタートアップが使えなくなる。Microsoft は、休止状態を使えなくしたPCで、ハイブリッド スリープを有効にしたまま電源が切れると、データを失うことがあると注意している。"
+  }
+}

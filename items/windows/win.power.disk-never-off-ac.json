@@ -1,0 +1,112 @@
+{
+  "id": "win.power.disk-never-off-ac",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). The official page says the setting exists since Windows Vista.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。公式の説明では、この設定は Windows Vista からある。"
+    }
+  },
+  "title": {
+    "en": "Never power down the disk automatically (plugged in)",
+    "ja": "ディスクを自動で止めない（電源につないでいるとき）"
+  },
+  "why": {
+    "en": "This setting is the period of inactivity before the disk is automatically powered down. With the value 0 (never idle off the disk), a disk that holds playout or recording files is not powered down by this timer.",
+    "ja": "この設定は、使われていないディスクを自動で止めるまでの時間。値を 0（ディスクを止めない）にすると、再生や録画のファイルがあるディスクが、このタイマーで止まることがなくなる。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/disk-settings-disk-idle-timeout",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Disk idle timeout (DISKIDLE, 6738e2c4-e8a5-4a42-b16a-e040e769756e): the period of inactivity before the disk is automatically powered down. Seconds. 0 = never idle off the disk.",
+        "ja": "ディスクを止めるまでの時間（DISKIDLE、6738e2c4-e8a5-4a42-b16a-e040e769756e）：使われていないディスクを自動で止めるまでの時間。単位は秒。0 はディスクを止めない。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "powercfg /query shows a power scheme's settings; /setacvalueindex sets the value used on AC power; /setactive makes a scheme active.",
+        "ja": "powercfg /query は電源プランの設定を表示する。/setacvalueindex は電源につないでいるときの値を設定する。/setactive は電源プランを有効にする。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerreadacvalueindex",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "PowerReadACValueIndex retrieves the AC index of the specified power setting.",
+        "ja": "PowerReadACValueIndex は、指定した電源設定の、電源につないでいるときの値を返す。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "power-setting",
+    "subgroup": "0012ee47-9041-4b5d-9b77-535fba8b1442",
+    "setting": "6738e2c4-e8a5-4a42-b16a-e040e769756e",
+    "line": "ac",
+    "api": "PowerGetActiveScheme + PowerReadACValueIndex (powrprof.dll)",
+    "command": "powercfg /query SCHEME_CURRENT 0012ee47-9041-4b5d-9b77-535fba8b1442 6738e2c4-e8a5-4a42-b16a-e040e769756e",
+    "alias": "SUB_DISK DISKIDLE",
+    "values": {
+      "0": {
+        "en": "Never",
+        "ja": "なし（止めない）"
+      },
+      "other": {
+        "en": "Seconds of inactivity",
+        "ja": "操作がない時間（秒）"
+      }
+    },
+    "not_applicable_when": "PowerReadACValueIndex returns a nonzero error for this setting (the setting is not registered on this PC)",
+    "policy": {
+      "kind": "power-setting-access-check",
+      "api": "PowerSettingAccessCheck(ACCESS_AC_POWER_SETTING_INDEX, setting)",
+      "registry": {
+        "hive": "HKLM",
+        "key": "Software\\Policies\\Microsoft\\Power\\PowerSettings\\6738E2C4-E8A5-4A42-B16A-E040E769756E",
+        "name": "ACSettingIndex"
+      },
+      "source": "https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersettingaccesscheck"
+    }
+  },
+  "want": {
+    "value": 0,
+    "profiles": {
+      "streamer": 0,
+      "video-playout": 0,
+      "audio-playout": 0
+    }
+  },
+  "apply": {
+    "kind": "power-setting",
+    "value_from": "want",
+    "api": "PowerWriteACValueIndex + PowerSetActiveScheme (powrprof.dll)",
+    "command": "powercfg /setacvalueindex SCHEME_CURRENT 0012ee47-9041-4b5d-9b77-535fba8b1442 6738e2c4-e8a5-4a42-b16a-e040e769756e 0 && powercfg /setactive SCHEME_CURRENT"
+  },
+  "revert": {
+    "kind": "restore-previous",
+    "command": "powercfg /setacvalueindex SCHEME_CURRENT 0012ee47-9041-4b5d-9b77-535fba8b1442 6738e2c4-e8a5-4a42-b16a-e040e769756e <previous value> && powercfg /setactive SCHEME_CURRENT"
+  },
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "Changes the value in the active power plan only, for AC power (plugged in) only. The value on battery is not changed.",
+      "ja": "いま有効な電源プランの、電源につないでいるときの値だけを変える。バッテリーで動いているときの値は変えない。"
+    }
+  },
+  "risk": {
+    "en": "Disks keep running while the PC is on, so power consumption may go up.",
+    "ja": "PCが動いている間、ディスクが動き続ける。使う電力が増えることがある。"
+  }
+}

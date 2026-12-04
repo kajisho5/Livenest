@@ -1,0 +1,112 @@
+{
+  "id": "win.power.display-never-off-ac",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). The official page says the setting exists since Windows Vista.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。公式の説明では、この設定は Windows Vista からある。"
+    }
+  },
+  "title": {
+    "en": "Never turn off the display automatically (plugged in)",
+    "ja": "画面を自動で消さない（電源につないでいるとき）"
+  },
+  "why": {
+    "en": "This setting is the period of inactivity before the display is automatically turned off. With the value 0 (never power off the display), the outputs of a playout PC are not turned off by this timer during a show.",
+    "ja": "この設定は、操作がないときに画面を自動で消すまでの時間。値を 0（画面を消さない）にすると、本番中にこのタイマーで送出機の画面の出力が消えることがなくなる。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/display-settings-display-idle-timeout",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Display idle timeout (VIDEOIDLE, 3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e): the period of inactivity before the display is automatically turned off. Seconds. 0 = never power off the display.",
+        "ja": "画面を消すまでの時間（VIDEOIDLE、3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e）：操作がないときに画面を自動で消すまでの時間。単位は秒。0 は画面を消さない。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "powercfg /query shows a power scheme's settings; /setacvalueindex sets the value used on AC power; /setactive makes a scheme active.",
+        "ja": "powercfg /query は電源プランの設定を表示する。/setacvalueindex は電源につないでいるときの値を設定する。/setactive は電源プランを有効にする。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powerreadacvalueindex",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "PowerReadACValueIndex retrieves the AC index of the specified power setting.",
+        "ja": "PowerReadACValueIndex は、指定した電源設定の、電源につないでいるときの値を返す。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "power-setting",
+    "subgroup": "7516b95f-f776-4464-8c53-06167f40cc99",
+    "setting": "3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e",
+    "line": "ac",
+    "api": "PowerGetActiveScheme + PowerReadACValueIndex (powrprof.dll)",
+    "command": "powercfg /query SCHEME_CURRENT 7516b95f-f776-4464-8c53-06167f40cc99 3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e",
+    "alias": "SUB_VIDEO VIDEOIDLE",
+    "values": {
+      "0": {
+        "en": "Never",
+        "ja": "なし（止めない）"
+      },
+      "other": {
+        "en": "Seconds of inactivity",
+        "ja": "操作がない時間（秒）"
+      }
+    },
+    "not_applicable_when": "PowerReadACValueIndex returns a nonzero error for this setting (the setting is not registered on this PC)",
+    "policy": {
+      "kind": "power-setting-access-check",
+      "api": "PowerSettingAccessCheck(ACCESS_AC_POWER_SETTING_INDEX, setting)",
+      "registry": {
+        "hive": "HKLM",
+        "key": "Software\\Policies\\Microsoft\\Power\\PowerSettings\\3C0BC021-C8A8-4E07-A973-6B14CBCB2B7E",
+        "name": "ACSettingIndex"
+      },
+      "source": "https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersettingaccesscheck"
+    }
+  },
+  "want": {
+    "value": 0,
+    "profiles": {
+      "streamer": 0,
+      "video-playout": 0,
+      "audio-playout": 0
+    }
+  },
+  "apply": {
+    "kind": "power-setting",
+    "value_from": "want",
+    "api": "PowerWriteACValueIndex + PowerSetActiveScheme (powrprof.dll)",
+    "command": "powercfg /setacvalueindex SCHEME_CURRENT 7516b95f-f776-4464-8c53-06167f40cc99 3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e 0 && powercfg /setactive SCHEME_CURRENT"
+  },
+  "revert": {
+    "kind": "restore-previous",
+    "command": "powercfg /setacvalueindex SCHEME_CURRENT 7516b95f-f776-4464-8c53-06167f40cc99 3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e <previous value> && powercfg /setactive SCHEME_CURRENT"
+  },
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "Changes the value in the active power plan only, for AC power (plugged in) only. The value on battery is not changed.",
+      "ja": "いま有効な電源プランの、電源につないでいるときの値だけを変える。バッテリーで動いているときの値は変えない。"
+    }
+  },
+  "risk": {
+    "en": "The display stays on when the PC is left unattended. A still image shown for a long time may cause image retention on some displays.",
+    "ja": "放っておいても画面がついたままになる。同じ絵を長く出し続けると、ディスプレイによっては焼き付きが起きることがある。"
+  }
+}
