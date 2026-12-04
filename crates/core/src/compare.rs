@@ -320,7 +320,7 @@ fn any_of(want: &Value) -> Option<&Vec<Value>> {
 }
 
 /// 同じ値か。数は整数と小数の書き方の違いを見ない（0 と 0.0 は同じ）。
-fn same(a: &Value, b: &Value) -> bool {
+pub(crate) fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => match (x.as_i64(), y.as_i64()) {
             (Some(x), Some(y)) => x == y,
