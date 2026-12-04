@@ -87,6 +87,7 @@ export const words = {
     canRead: "Livenest reads this one. After you change it, select Read again to check it.",
     cannotRead: "Livenest cannot check this one. After you do it, it stays marked as by hand; Livenest does not mark it as set.",
     readAgain: "Read again",
+    sourceFailed: (why: string) => `Could not open the page: ${why}`,
     readingAgain: "Reading",
   },
   ja: {
@@ -108,6 +109,7 @@ export const words = {
     canRead: "Livenest はこの項目を読める。変えたあとに「読み直す」を押すと、済んだかどうかを確かめる。",
     cannotRead: "Livenest はこの項目を確かめられない。手で行ったあとも「手で行う」のままで、「設定済み」にはしない。",
     readAgain: "読み直す",
+    sourceFailed: (why: string) => `ページを開けなかった：${why}`,
     readingAgain: "読んでいます",
   },
 } as const;

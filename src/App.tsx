@@ -1,6 +1,6 @@
 // 窓の中身。項目の一覧（見本 N1・N4・N5）から、選んだ項目を確かめて変え（N6〜N8）、記録から元に戻す（N3・N9）。
 // 判断は中核がする。ここは画面を切り替えて、アプリ本体に頼むだけ。
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import symbol from "../assets/logo/symbol-white.svg";
 import { Button } from "./Frame";
 import { Confirm, PutBack, RecordScreen, Result } from "./Flow";
@@ -56,6 +56,21 @@ export function App() {
     document.documentElement.lang = lang;
     reload();
   }, [lang, reload]);
+
+  // 画面が替わったら、新しい画面の見出しへ移る（押したボタンが消えて、どこにいるか分からなくならないように。
+  // 読み上げでも新しい画面が伝わる）。最初に開いたときは移さない
+  const firstScreen = useRef(true);
+  useEffect(() => {
+    if (firstScreen.current) {
+      firstScreen.current = false;
+      return;
+    }
+    const heading = document.querySelector<HTMLElement>("main h1");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }, [screen]);
 
   /** アプリ本体に頼み、終わったら次の画面へ。頼みごとが失敗したら、その理由を出す。 */
   const ask = <T,>(work: Promise<T>, next: (value: T) => Screen) => {
@@ -116,7 +131,7 @@ export function App() {
       />
     );
   if (screen.kind === "result")
-    return <Result head={head} view={screen.view} at={screen.at} onRecord={openRecord} onList={() => toList(true)} />;
+    return <Result head={head} view={screen.view} at={screen.at} busy={busy} onRecord={openRecord} onList={() => toList(true)} />;
   if (screen.kind === "record")
     return (
       <RecordScreen
@@ -234,23 +249,36 @@ export function App() {
         </footer>
       ) : changes ? (
         <footer className="flex h-[92px] shrink-0 items-center gap-3">
-          <span className={`mr-auto min-w-0 truncate text-[13px] ${reportNote && !reportNote.ok ? "text-amber" : "text-mute"}`} title={reportNote?.text}>
+          <span
+            role="status"
+            className={`mr-auto line-clamp-2 min-w-0 text-[13px] ${reportNote && !reportNote.ok ? "text-amber" : "text-mute"}`}
+            title={reportNote?.text}
+          >
             {reportNote?.text ?? f.listNote}
           </span>
-          <Button disabled={busy} onClick={writeReport}>
+          <Button disabled={busy || rereading} onClick={writeReport}>
             {f.report}
           </Button>
-          <Button disabled={busy} onClick={openRecord}>
+          <Button disabled={busy || rereading} onClick={openRecord}>
             {f.record}
           </Button>
-          <Button main disabled={busy || n === 0} onClick={() => ask(prepareChange([...chosen]), (view) => ({ kind: "confirm", view }))}>
+          <Button
+            main
+            disabled={busy || rereading || n === 0}
+            onClick={() => ask(prepareChange([...chosen]), (view) => ({ kind: "confirm", view }))}
+          >
             {n === 0 ? f.choose : f.changeThese(n)}
           </Button>
         </footer>
       ) : (
         <footer className="flex h-[92px] shrink-0 items-center gap-3">
-          <span className={`mr-auto min-w-0 truncate text-[13px] ${reportNote && !reportNote.ok ? "text-amber" : "text-mute"}`} title={reportNote?.text}>
-            {reportNote?.text ?? w.footer}
+          {/* 「見るだけ」の知らせは、読めて、変えられない OS のときだけ（読んでいる途中や、読めなかったときは出さない） */}
+          <span
+            role="status"
+            className={`mr-auto line-clamp-2 min-w-0 text-[13px] ${reportNote && !reportNote.ok ? "text-amber" : "text-mute"}`}
+            title={reportNote?.text}
+          >
+            {reportNote?.text ?? (result && !problem && !result.changes ? w.footer : "")}
           </span>
           {result && !problem && (
             <Button disabled={busy} onClick={writeReport}>

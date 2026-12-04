@@ -73,8 +73,8 @@ export const w = {
       ja: ["変える", "変える前の値を記録に書いてから変え、読み直して確かめます。Windows では、PC全体の設定を変えるときだけ、その時に管理者の権限を求めます。"],
     },
     {
-      en: ["Put back", "From the record, put back a whole run at once or one setting at a time. If someone changed a value after Livenest, it asks before overwriting it."],
-      ja: ["元に戻す", "記録から、1回分をまとめて、または1項目ずつ戻せます。Livenest のあとにほかの人が変えた値は、上書きする前に聞きます。"],
+      en: ["Put back", "From the record, put back a whole run at once. If someone changed a value after Livenest, it asks before overwriting it."],
+      ja: ["元に戻す", "記録から、1回分をまとめて戻せます。Livenest のあとにほかの人が変えた値は、上書きする前に聞きます。"],
     },
   ] satisfies Pair[],
   confirmAlt: {
@@ -134,8 +134,8 @@ export const w = {
     ja: "項目は、GitHub Actions の使い捨ての仮想の環境で確かめました。Windows は 2 種類、Mac は 4 種類（macOS 15 と 26、Apple シリコンと Intel）です。Windows の自動で変える項目は、そこで変えて、読んで、元に戻し、値が元に戻ることを確かめました。",
   },
   notChecked: {
-    en: "Not yet: any real PC or Mac, Windows 10, a Japanese-language OS, and anything that needs real audio or USB devices.",
-    ja: "まだのこと：本物のPCとMac、Windows 10、日本語のOS、実際の音の機材や USB の機器が要ること。",
+    en: "Not yet: any real PC or Mac, a Japanese-language OS, and anything that needs real audio or USB devices. Windows 10 is not supported.",
+    ja: "まだのこと：本物のPCとMac、日本語のOS、実際の音の機材や USB の機器が要ること。Windows 10 には対応していません。",
   },
   records: { en: "The records", ja: "記録" },
 
@@ -145,8 +145,8 @@ export const w = {
     ja: "どのバージョンも GitHub の先行公開です。リリースのページを開き、Windows は .exe、Mac は .dmg を落とします。",
   },
   installWindows: {
-    en: "Windows: the installer is not code-signed yet, so Windows SmartScreen may warn before it runs.",
-    ja: "Windows：インストーラーにはまだ署名がありません。実行する前に、Windows の SmartScreen が警告を出すことがあります。",
+    en: "Windows: the installer is not code-signed yet, so Windows SmartScreen may warn before it runs. It installs into Program Files for everyone on the PC, so it asks for administrator rights.",
+    ja: "Windows：インストーラーにはまだ署名がありません。実行する前に、Windows の SmartScreen が警告を出すことがあります。PC の全員向けに Program Files へ入れるので、入れるときに管理者の権限を求めます。",
   },
   installMacSigned: {
     en: "Mac: the app is signed with a Developer ID and notarized by Apple. It runs on Apple silicon and Intel Macs.",

@@ -34,6 +34,7 @@ jobs:
   definitions:
     name: 定義の検査
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: 項目の定義を検査する

@@ -108,6 +108,8 @@ struct MemoryRecord {
     text: String,
     appends: usize,
     fail_from: Option<usize>,
+    /// この回だけ書けない（1から）
+    fail_once: Option<usize>,
 }
 
 impl Reader for PcReader {
@@ -157,7 +159,7 @@ impl RecordStore for MemoryRecord {
     }
     fn append(&mut self, line: &str) -> Result<(), String> {
         self.appends += 1;
-        if self.fail_from.is_some_and(|n| self.appends >= n) {
+        if self.fail_from.is_some_and(|n| self.appends >= n) || self.fail_once == Some(self.appends) {
             self.pc
                 .borrow_mut()
                 .journal
@@ -215,6 +217,7 @@ fn record(pc: &Shared) -> MemoryRecord {
         text: String::new(),
         appends: 0,
         fail_from: None,
+        fail_once: None,
     }
 }
 
@@ -392,6 +395,37 @@ fn the_record_comes_before_the_change() {
         s.changes[0].result.as_ref().unwrap().kind,
         ResultKind::Changed
     );
+}
+
+#[test]
+fn after_one_previous_value_cannot_be_recorded_the_rest_are_not_changed_either() {
+    let items = samples();
+    let pc = pc();
+    let plan = plan_for(
+        &items,
+        &pc,
+        &[pick("win.power.sleep"), pick("win.power.display")],
+    );
+
+    // 1つ目の前の値だけが書けない。2つ目は書けるとしても、変えない
+    let mut store = record(&pc);
+    store.fail_once = Some(2);
+    let report = execute(
+        &plan,
+        &session("s1"),
+        &mut PcReader(pc.clone()),
+        &mut PcWriter(pc.clone()),
+        &mut store,
+    );
+    assert_eq!(report.items.len(), 2);
+    assert!(report
+        .items
+        .iter()
+        .all(|r| matches!(r.outcome, Outcome::NotRecorded(_))));
+    assert!(journal(&pc).iter().all(|j| !j.starts_with("write")));
+    assert_eq!(store.appends, 2);
+    assert_eq!(value_of(&pc, "win.power.sleep"), json!(1800));
+    assert_eq!(value_of(&pc, "win.power.display"), json!(600));
 }
 
 #[test]

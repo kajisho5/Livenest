@@ -17,12 +17,14 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # main では途中で止めない（リリースの途中で止まると、札だけあって添付のないリリースが残る）
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   core:
     name: 中核のテストと、窓の中身の組み立て
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
@@ -32,6 +34,15 @@ jobs:
           npm_version=$(jq -r .version package.json)
           echo "Cargo.toml: $cargo_version / package.json: $npm_version"
           test "$cargo_version" = "$npm_version"
+          lock_version=$(jq -r .version package-lock.json)
+          echo "package-lock.json: $lock_version"
+          test "$lock_version" = "$npm_version"
+          # Cargo.lock の livenest の各部品（作業場のバージョンを使う）
+          if awk '/^name = "livenest/{getline; print}' Cargo.lock | grep -v "version = \"$cargo_version\""; then
+            echo "Cargo.lock is not at $cargo_version" && exit 1
+          fi
+          # 0.0.0 より上なら、そのバージョンのリリースノートがあること（リリースの直前で気づくのでは遅い）
+          if [ "$cargo_version" != "0.0.0" ]; then test -f "docs/release-notes/$cargo_version.md"; fi
       - name: 中核のテスト
         run: cargo test -p livenest-core
       - name: 中核と OS の口の検査（clippy）
@@ -69,7 +80,10 @@ jobs:
           if grep -nE "url\(['\"]?(https?:)?//|@import[^;]*(https?:)?//" dist/index.html dist/assets/*.css; then
             echo "the built window loads something from outside" && exit 1
           fi
-          ls dist/assets | grep -E "ibm-plex-sans-(latin|condensed|jp)" | head -3
+          # 同梱した書体が組み立てに入っていること
+          for font in ibm-plex-sans-latin ibm-plex-sans-condensed ibm-plex-sans-jp; do
+            ls dist/assets | grep -q "^$font" || { echo "$font is not in dist/assets" && exit 1; }
+          done
       - name: 見本用の架空の結果が、窓の中身に入っていないこと
         run: |
           # 撮影に使う架空の結果は tests/look-only にだけ置く（イシュー #8）。組み立てた窓の中身に架空の名前があれば落とす。
@@ -94,6 +108,8 @@ jobs:
             artifact: livenest-macos
             path: target/release/bundle/dmg/*.dmg
     runs-on: ${{ matrix.os }}
+    # インストーラーや窓が止まったままでも、6 時間待たない
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -145,10 +161,19 @@ jobs:
           $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           $install = Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "the installer failed (exit code $($install.ExitCode))" }
-          $exe = Join-Path $env:LOCALAPPDATA "Livenest\livenest.exe"
+          $exe = Join-Path $env:ProgramFiles "Livenest\livenest.exe"
           if (-not (Test-Path $exe)) { throw "the installer did not put livenest.exe at $exe" }
-          $helper = Join-Path $env:LOCALAPPDATA "Livenest\livenest-helper.exe"
+          $helper = Join-Path $env:ProgramFiles "Livenest\livenest-helper.exe"
           if (-not (Test-Path $helper)) { throw "the installer did not put livenest-helper.exe at $helper" }
+          # 権限つきの部分を差し替えられないこと：ふつうの利用者（Users・Authenticated Users）が、入れた場所に書けない
+          $writable = (Get-Acl (Split-Path $helper)).Access | Where-Object {
+            $_.AccessControlType -eq 'Allow' -and
+            $_.IdentityReference -match '\\(Users|Authenticated Users)$' -and
+            # 書く・消す・権限を変える権利（WriteData・AppendData・WriteExtendedAttributes・DeleteSubdirectoriesAndFiles・
+            # WriteAttributes・Delete・ChangePermissions・TakeOwnership、GENERIC_WRITE・GENERIC_ALL）のどれか
+            (([int64]$_.FileSystemRights) -band 0x500D0156)
+          }
+          if ($writable) { $writable | Format-List | Out-String | Write-Host; throw "ordinary users can write to $(Split-Path $helper)" }
           $app = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 20
           if ($app.HasExited) { throw "the app exited on its own (exit code $($app.ExitCode))" }
@@ -207,6 +232,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Rust（入っていなければ入れる）
         run: |
+          set -o pipefail
           if ! command -v cargo >/dev/null; then
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
@@ -221,7 +247,8 @@ jobs:
     # （runway の docs/playbook.md 8 章）。Apple の鍵はこのリポジトリの Secrets にあり、runway が配る。
     # ほかの人のリポジトリ（フォーク）からのプルリクエストには Secrets が渡らないので、そのときは行わない。
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    uses: kajisho5/runway/.github/workflows/mac-notarize.yml@main
+    # 動く枝（main）ではなく、確かめたコミットに固定する。runway を新しくしたら、ここも上げる
+    uses: kajisho5/runway/.github/workflows/mac-notarize.yml@e11d781c4225b24f8dc961cf10dc6fc85b8f1315
     with:
       name: Livenest
       # Apple シリコンと Intel の両方で動く 1 つのアプリ（universal）。Tauri の説明の組み立て方:
@@ -229,7 +256,14 @@ jobs:
       build: rustup target add aarch64-apple-darwin x86_64-apple-darwin && npm ci && npx tauri build --bundles app --target universal-apple-darwin
       products: target/universal-apple-darwin/release/bundle/macos/Livenest.app
       app_link: true
-    secrets: inherit
+    # 公証に要るものだけを渡す（すべての Secrets を渡さない）
+    secrets:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      MATCH_GIT_TOKEN: ${{ secrets.MATCH_GIT_TOKEN }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
 
   mac-check:
     name: 署名したアプリを、ダウンロードしたものとして確かめる（${{ matrix.name }}）
@@ -307,6 +341,7 @@ jobs:
     needs: [core, app, mac-read, mac-check]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -320,11 +355,15 @@ jobs:
             # 0.0.0 は「まだ出さない」の印（Cargo.toml の説明）
             echo "version 0.0.0: not released yet"
             echo "new=false" >> "$GITHUB_OUTPUT"
-          elif git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
-            echo "v$version already exists"
-            echo "new=false" >> "$GITHUB_OUTPUT"
           else
-            echo "new=true" >> "$GITHUB_OUTPUT"
+            # 2 は「その札が無い」。それ以外の失敗（つながらないなど）で、無いと決めてリリースしない
+            status=0
+            git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null || status=$?
+            case "$status" in
+              0) echo "v$version already exists"; echo "new=false" >> "$GITHUB_OUTPUT" ;;
+              2) echo "new=true" >> "$GITHUB_OUTPUT" ;;
+              *) echo "could not ask whether v$version exists (git exit code $status)"; exit 1 ;;
+            esac
           fi
       # Windows のインストーラーと、署名・公証した Mac のアプリ（署名していないものは出さない）
       - uses: actions/download-artifact@v8
@@ -351,4 +390,5 @@ jobs:
           # 1.0 より前は、先行公開（pre-release）として出す。
           flag=""
           case "$VERSION" in 0.*) flag="--prerelease" ;; esac
-          gh release create "v$VERSION" artifacts/* --title "Livenest $VERSION" --notes-file "$notes" $flag
+          # 札は、組み立てたコミットに付ける（その間に main が進んでも、ずれない）
+          gh release create "v$VERSION" artifacts/* --target "$GITHUB_SHA" --title "Livenest $VERSION" --notes-file "$notes" $flag

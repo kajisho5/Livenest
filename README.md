@@ -22,21 +22,21 @@ Livenest shows the current value of each setting, changes only the ones you pick
   <a href="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml"><img alt="Windows item definitions checked on GitHub Actions" src="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml/badge.svg?branch=main"></a>
 </p>
 
-> **Status: version 0.4.1 is out as a pre-release. On Windows it changes only the settings you choose, and can put them back. On macOS it reads the settings and changes nothing. It has not been tried on a real PC or Mac yet.**
-> The design document, the look and the logo were approved on 2026-12-04. Version 0.4.1 reads the settings of this PC, shows which ones are not set for streaming, and on Windows changes the ones you choose after writing down their previous values, and puts them back from the record. On macOS it reads the power settings without administrator rights and shows the steps to change them by hand. It also writes a report of the settings as HTML or JSON. The Mac app is signed with a Developer ID and notarized by Apple. Download it from [Releases](https://github.com/kajisho5/Livenest/releases).
+> **Status: version 0.4.2 is out as a pre-release. On Windows it changes only the settings you choose, and can put them back. On macOS it reads the settings and changes nothing. It has not been tried on a real PC or Mac yet.**
+> The design document, the look and the logo were approved on 2026-12-04. Version 0.4.2 reads the settings of this PC, shows which ones are not set for streaming, and on Windows changes the ones you choose after writing down their previous values, and puts them back from the record. On macOS it reads the power settings without administrator rights and shows the steps to change them by hand. It also writes a report of the settings as HTML or JSON. The Mac app is signed with a Developer ID and notarized by Apple. Download it from [Releases](https://github.com/kajisho5/Livenest/releases).
 
 ![Design mock-up of the Livenest window: a list of eight settings joined by one line. Three are marked amber as not set for streaming, and two with a dashed ring are set by hand](docs/design/screens/N1-Before.png)
 
-<p align="center"><sub>A design mock-up, not a screenshot. In version 0.4.1 the switches are off at first, and only the items you turn on are changed. The picture shows 8 of the 22 Windows items listed below, under the names in their definitions. The values are samples.</sub></p>
+<p align="center"><sub>A design mock-up, not a screenshot. In version 0.4.2 the switches are off at first, and only the items you turn on are changed. The picture shows 8 of the 22 Windows items listed below, under the names in their definitions. The values are samples.</sub></p>
 
-## What it will do
+## What it does
 
 This is the scope of the first version, as written in the [design document](docs/design.ja.md):
 
 - Show a list of settings with the current value, the value suited to streaming, and a state mark for each.
 - Let you pick settings one by one, or start from a set for a role: streaming PC, video playout PC or audio playout PC. Choosing a set changes nothing by itself.
 - Change the settings you picked, after writing the old values to a record.
-- Put settings back from that record, a whole run at once or one setting at a time.
+- Put settings back from that record, a whole run at once. (The design also allows putting back one setting at a time; the app cannot do that yet.)
 - Show steps for settings that cannot be changed automatically, so that you can do them by hand.
 - Export a report: PC name, OS version, each setting's value, and when it was changed.
 - English and Japanese.
@@ -69,7 +69,7 @@ Checked against [`ROADMAP.md`](ROADMAP.md), the issue list and the verification 
 | | |
 |---|---|
 | Approved | Design document, screen mock-ups, design rules ([`DESIGN.md`](DESIGN.md)), logo |
-| Done | Windows items checked and written as definitions ([#1](https://github.com/kajisho5/Livenest/issues/1)). macOS items checked and written as definitions ([#2](https://github.com/kajisho5/Livenest/issues/2)). How to ask for administrator rights on Windows, decided with a prototype ([#3](https://github.com/kajisho5/Livenest/issues/3)). The base of the application: an empty window that builds and starts on Windows and macOS, automatic checks, automatic releases ([#4](https://github.com/kajisho5/Livenest/issues/4)). In the core, loading the item definitions and refusing any that break the rules ([#5](https://github.com/kajisho5/Livenest/issues/5)). In the core, comparing a value that was read with the value suited to streaming, and deciding the state ([#6](https://github.com/kajisho5/Livenest/issues/6)). Reading the current values on Windows ([#7](https://github.com/kajisho5/Livenest/issues/7)). A window that shows the list of items and their current values on Windows, and changes nothing ([#8](https://github.com/kajisho5/Livenest/issues/8)). In the core, the change plan, the record and the plan to put values back. The core writes the previous value to the record before each change, and never overwrites a value that someone else changed ([#9](https://github.com/kajisho5/Livenest/issues/9)). Writing values on Windows. Settings for the whole PC are changed by a small separate program that has administrator rights only for that change and refuses any plan outside the item definitions ([#10](https://github.com/kajisho5/Livenest/issues/10)). On Windows, the screens to choose items, confirm, change them, see the record and put changes back. Nothing is selected at first, and a value that someone changed after Livenest is put back only when you turn it on ([#11](https://github.com/kajisho5/Livenest/issues/11)). Steps for the items set by hand, and choosing a use (streaming, video playback, audio playback). Choosing a use only turns switches on; it changes nothing, and each switch can be turned off ([#12](https://github.com/kajisho5/Livenest/issues/12)). Reading the current values on macOS, without administrator rights. On macOS Livenest only looks; the settings that need administrator rights are set by hand for now ([#13](https://github.com/kajisho5/Livenest/issues/13)). Exporting a report as HTML or JSON ([#14](https://github.com/kajisho5/Livenest/issues/14)). |
+| Done | Windows items checked and written as definitions ([#1](https://github.com/kajisho5/Livenest/issues/1)). macOS items checked and written as definitions ([#2](https://github.com/kajisho5/Livenest/issues/2)). How to ask for administrator rights on Windows, decided with a prototype; the check on a real PC remains ([#3](https://github.com/kajisho5/Livenest/issues/3)). The base of the application: an empty window that builds and starts on Windows and macOS, automatic checks, automatic releases ([#4](https://github.com/kajisho5/Livenest/issues/4)). In the core, loading the item definitions and refusing any that break the rules ([#5](https://github.com/kajisho5/Livenest/issues/5)). In the core, comparing a value that was read with the value suited to streaming, and deciding the state ([#6](https://github.com/kajisho5/Livenest/issues/6)). Reading the current values on Windows ([#7](https://github.com/kajisho5/Livenest/issues/7)). A window that shows the list of items and their current values on Windows, and changes nothing ([#8](https://github.com/kajisho5/Livenest/issues/8)). In the core, the change plan, the record and the plan to put values back. The core writes the previous value to the record before each change, and never overwrites a value that someone else changed ([#9](https://github.com/kajisho5/Livenest/issues/9)). Writing values on Windows. Settings for the whole PC are changed by a small separate program that has administrator rights only for that change and refuses any plan outside the item definitions ([#10](https://github.com/kajisho5/Livenest/issues/10)). On Windows, the screens to choose items, confirm, change them, see the record and put changes back. Nothing is selected at first, and a value that someone changed after Livenest is put back only when you turn it on ([#11](https://github.com/kajisho5/Livenest/issues/11)). Steps for the items set by hand, and choosing a use (streaming, video playback, audio playback). Choosing a use only turns switches on; it changes nothing, and each switch can be turned off ([#12](https://github.com/kajisho5/Livenest/issues/12)). Reading the current values on macOS, without administrator rights. On macOS Livenest only looks; the settings that need administrator rights are set by hand for now ([#13](https://github.com/kajisho5/Livenest/issues/13)). Exporting a report as HTML or JSON ([#14](https://github.com/kajisho5/Livenest/issues/14)). |
 | In progress | Distribution ([#16](https://github.com/kajisho5/Livenest/issues/16)): from version 0.4.0 the Mac app is signed with a Developer ID certificate and notarized by Apple, on GitHub Actions. Signing on Windows and the manual are not done yet. |
 | Not started | Tests on real PCs ([#15](https://github.com/kajisho5/Livenest/issues/15)) |
 
@@ -82,6 +82,7 @@ Planned versions:
 | 0.3.0 | Mac |
 | 0.4.0 | Reports (HTML and JSON), and a Mac app signed and notarized by Apple |
 | 0.4.1 | Bug fixes: the power plan and the other power settings changed together, and values that move while Windows asks for administrator rights |
+| 0.4.2 | Fixes from a review: the Windows app installs into Program Files for everyone, Livenest stops when the record cannot be written, item texts that said more than their sources, and keyboard and screen-reader use |
 | 1.0.0 | After tests on real PCs. Raised by hand. |
 
 ### The Windows items so far
@@ -123,7 +124,7 @@ From [`docs/verification/windows-items.md`](docs/verification/windows-items.md),
 
 Not checked:
 
-- **Any real PC or Mac.** No x64 Windows 11 desktop or laptop, no Windows 10, no Japanese-language Windows. No real Mac, no Mac with a battery, no Japanese-language macOS.
+- **Any real PC or Mac.** No x64 Windows 11 desktop or laptop, no Japanese-language Windows. (Windows 10 is not supported: every Windows item needs Windows 11, build 22000 or later.) No real Mac, no Mac with a battery, no Japanese-language macOS.
 - **macOS 27.** GitHub Actions has no macOS 27 machine. The macOS items cover macOS 15 to 26; outside that range Livenest will show "unknown".
 - **Anything that needs hardware.** The virtual machines had no audio devices and no USB devices, so audio enhancements have never been read from a real device.
 - The steps and on-screen wording of the by-hand items. Nobody has opened those screens to confirm them.
@@ -131,13 +132,13 @@ Not checked:
 - Settings managed by a company domain or MDM. Only a local group policy was tried on Windows, and nothing on macOS.
 - Whether these settings make a stream more stable in practice. The items say only what their sources say.
 
-## How it is planned to work
+## How it works
 
-This section is the plan in the design document.
+This section follows the design document.
 
 - **Platforms:** Windows first, then macOS. Tauri 2 with a Rust core and a React window.
 - **Looking:** each item is read as "read (value)", "could not read (reason)" or "does not apply to this OS", then compared with the value suited to streaming.
-- **Changing:** for each item, read again, write the old value to the record, change, then read back to confirm. If one item fails the others continue, and the failure is shown with its reason.
+- **Changing:** for each item, read again, write the old value to the record, change, then read back to confirm. If one item fails the others continue, and the failure is shown with its reason. If the record cannot be written, Livenest stops there and changes none of the remaining items.
 - **The record** is append-only. If it is damaged, the "put back" action is not offered.
 - **Putting back:** if the current value is no longer the one Livenest set, it asks before overwriting.
 - **Administrator rights on Windows:** the app runs with ordinary rights. A small separate program does the changes, runs only after you confirm, and refuses any plan that is not made of defined items and defined values.

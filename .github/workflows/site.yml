@@ -23,6 +23,7 @@ jobs:
   build:
     name: Build the landing page
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       # Astro would otherwise send anonymous usage data from the build.
       ASTRO_TELEMETRY_DISABLED: "1"
@@ -60,6 +61,7 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write

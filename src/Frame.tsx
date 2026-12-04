@@ -49,16 +49,19 @@ export function Frame({
 export function Button({
   main = false,
   disabled = false,
+  label,
   onClick,
   children,
 }: {
   main?: boolean;
   disabled?: boolean;
+  /** 同じ文字のボタンが並ぶときに、読み上げで見分けるための名前 */
+  label?: string;
   onClick: () => void;
   children: ReactNode;
 }) {
   return (
-    <button type="button" className={main ? "btn btn-main" : "btn"} disabled={disabled} onClick={onClick}>
+    <button type="button" className={main ? "btn btn-main" : "btn"} disabled={disabled} aria-label={label} onClick={onClick}>
       {children}
     </button>
   );
@@ -71,7 +74,9 @@ export function Switch({ on, label, onChange }: { on: boolean; label: string; on
 }
 
 export function Pill({ text, want = false }: { text: string; want?: boolean }) {
-  return <span className={want ? "pill pill-want" : "pill"}>{text}</span>;
+  return <span className={want ? "pill pill-want" : "pill"} title={text}>
+      {text}
+    </span>;
 }
 
 export function Arrow() {
