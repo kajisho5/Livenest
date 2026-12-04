@@ -34,6 +34,14 @@ jobs:
         run: cargo test -p livenest-core
       - name: 中核と OS の口の検査（clippy）
         run: cargo clippy -p livenest-core -p livenest-os-windows -p livenest-os-macos --all-targets -- -D warnings
+      - name: 作り物の読む口が、製品のソースに入っていないこと
+        run: |
+          # 作り物の口はテスト専用（設計書 8 章）。テストの外に名前か印の字があれば落とす。
+          if grep -rnE "FakeReader|livenest-fake-reader" crates/*/src src-tauri/src src; then
+            echo "the fake reader must stay in tests" && exit 1
+          fi
+          # 印の字がテストの中にあること（この確かめ方が空回りしていないこと）
+          grep -q "livenest-fake-reader" crates/core/tests/compare.rs
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -80,6 +88,14 @@ jobs:
         run: cargo test --workspace
       - name: 組み立て
         run: npx tauri build
+      - name: 作り物の読む口が、組み立てたアプリに入っていないこと
+        shell: bash
+        run: |
+          exe="target/release/livenest${{ runner.os == 'Windows' && '.exe' || '' }}"
+          test -f "$exe"
+          if grep -qa "livenest-fake-reader" "$exe"; then
+            echo "the fake reader is in $exe" && exit 1
+          fi
       - name: 起動して、動き続けることを確かめ、撮影する（Windows）
         if: runner.os == 'Windows'
         shell: pwsh
