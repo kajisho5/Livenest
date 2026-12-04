@@ -1,0 +1,171 @@
+//! Windows で値を書く（イシュー #10）。
+//!
+//! - 中核が作った許可（[`WritePermit`]）の値を、定義の `apply` に書かれた口で書くだけ。自分では何も決めない
+//! - 書けたかどうかは中核が読み直して確かめる。ここでは、OS が返した失敗を理由つきで返す
+//! - 書き込みの口はこのファイルの中にだけ置く（自動確認で確かめる）
+
+use serde_json::Value;
+use windows::core::{BOOL, GUID, HSTRING};
+use windows::Win32::Foundation::{ERROR_SUCCESS, WIN32_ERROR};
+use windows::Win32::System::Power::{PowerSetActiveScheme, PowerWriteACValueIndex};
+use windows::Win32::System::Registry::{
+    RegCloseKey, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_SET_VALUE,
+    KEY_WOW64_64KEY, REG_DWORD,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    SystemParametersInfoW, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_SETSCREENSAVEACTIVE,
+};
+
+use livenest_core::items::{ApplyKind, Item, ReadKind};
+use livenest_core::plan::{WritePermit, Writer};
+
+use crate::parse::{guid, read_str};
+use crate::read::active_scheme;
+
+/// Windows の書く口。
+#[derive(Debug, Default)]
+pub struct WindowsWriter;
+
+impl WindowsWriter {
+    pub fn new() -> Self {
+        WindowsWriter
+    }
+}
+
+impl Writer for WindowsWriter {
+    fn write(&mut self, permit: &WritePermit<'_>) -> Result<(), String> {
+        let item = permit.item();
+        if permit.device().is_some() {
+            return Err(format!(
+                "{}: writing to one device is not supported",
+                item.id
+            ));
+        }
+        let value = permit.value();
+        match item.apply.kind {
+            ApplyKind::PowerSetting => write_power_setting(item, value),
+            ApplyKind::PowerActiveScheme => write_active_scheme(value),
+            ApplyKind::Registry => write_registry(item, value),
+            ApplyKind::SystemParameter => write_system_parameter(item, value),
+            ApplyKind::Manual => Err(format!("{} is changed by hand", item.id)),
+        }
+    }
+}
+
+fn win32(what: &str, code: WIN32_ERROR) -> Result<(), String> {
+    if code == ERROR_SUCCESS {
+        Ok(())
+    } else {
+        Err(format!(
+            "{what} returned error {}: {}",
+            code.0,
+            windows::core::Error::from(code.to_hresult()).message()
+        ))
+    }
+}
+
+fn number(value: &Value) -> Result<u32, String> {
+    value
+        .as_u64()
+        .and_then(|n| u32::try_from(n).ok())
+        .ok_or_else(|| format!("{value} is not a whole number from 0 to 4294967295"))
+}
+
+/// 電源プランの中の、電源につないでいるときの値。読むときと同じ「いま有効なプラン」に書き、プランを有効にし直して効かせる。
+fn write_power_setting(item: &Item, value: &Value) -> Result<(), String> {
+    if item.read.kind != ReadKind::PowerSetting {
+        return Err(format!("{}: read.kind is not power-setting", item.id));
+    }
+    let subgroup = GUID::from_u128(guid(read_str(item, "subgroup")?)?);
+    let setting = GUID::from_u128(guid(read_str(item, "setting")?)?);
+    if read_str(item, "line")? != "ac" {
+        return Err(format!("{}: only read.line 'ac' is supported", item.id));
+    }
+    let index = number(value)?;
+    let scheme =
+        active_scheme().map_err(|e| format!("cannot read the active power plan: {e:?}"))?;
+    unsafe {
+        win32(
+            "PowerWriteACValueIndex",
+            PowerWriteACValueIndex(None, &scheme, Some(&subgroup), Some(&setting), index),
+        )?;
+        win32(
+            "PowerSetActiveScheme",
+            PowerSetActiveScheme(None, Some(&scheme)),
+        )
+    }
+}
+
+fn write_active_scheme(value: &Value) -> Result<(), String> {
+    let text = value
+        .as_str()
+        .ok_or_else(|| format!("{value} is not a power plan GUID"))?;
+    let scheme = GUID::from_u128(guid(text)?);
+    unsafe {
+        win32(
+            "PowerSetActiveScheme",
+            PowerSetActiveScheme(None, Some(&scheme)),
+        )
+    }
+}
+
+/// `HKLM` の `REG_DWORD`。値がもとからあるところにだけ書く（キーも値も作らない。定義の `apply.when_absent`）。
+fn write_registry(item: &Item, value: &Value) -> Result<(), String> {
+    if read_str(item, "hive")? != "HKLM" {
+        return Err(format!("{}: only HKLM is written", item.id));
+    }
+    if read_str(item, "type")? != "REG_DWORD" {
+        return Err(format!("{}: only REG_DWORD is written", item.id));
+    }
+    let key = HSTRING::from(read_str(item, "key")?);
+    let name = HSTRING::from(read_str(item, "name")?);
+    let data = number(value)?.to_le_bytes();
+    unsafe {
+        let mut handle = HKEY::default();
+        // キーがなければ開けずに失敗する（作らない）
+        win32(
+            "RegOpenKeyExW",
+            RegOpenKeyExW(
+                HKEY_LOCAL_MACHINE,
+                &key,
+                None,
+                KEY_SET_VALUE | KEY_WOW64_64KEY,
+                &mut handle,
+            ),
+        )?;
+        let written = win32(
+            "RegSetValueExW",
+            RegSetValueExW(handle, &name, None, REG_DWORD, Some(&data)),
+        );
+        let _ = RegCloseKey(handle);
+        written
+    }
+}
+
+/// スクリーン セーバーを使うか。サインインしている利用者の設定に保存し、ほかのアプリに知らせる。
+fn write_system_parameter(item: &Item, value: &Value) -> Result<(), String> {
+    let action = item
+        .apply
+        .details
+        .get("action")
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("{}: apply.action is missing", item.id))?;
+    if action != "SPI_SETSCREENSAVEACTIVE" {
+        return Err(format!(
+            "{}: apply.action '{action}' is not supported",
+            item.id
+        ));
+    }
+    let on = value
+        .as_bool()
+        .ok_or_else(|| format!("{value} is not true or false"))?;
+    unsafe {
+        SystemParametersInfoW(
+            SPI_SETSCREENSAVEACTIVE,
+            BOOL::from(on).0 as u32,
+            None,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        )
+    }
+    .map_err(|e| format!("SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE) failed: {e}"))
+}

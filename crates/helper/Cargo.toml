@@ -1,0 +1,17 @@
+[package]
+name = "livenest-helper"
+description = "Livenest helper: the small program that runs with administrator rights, only to carry out a checked plan. Windows only."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "livenest-helper"
+path = "src/main.rs"
+
+[dependencies]
+livenest-core = { path = "../core" }
+
+[target.'cfg(windows)'.dependencies]
+livenest-os-windows = { path = "../os-windows" }

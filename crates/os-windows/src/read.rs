@@ -269,7 +269,7 @@ fn definition(text: String) -> Unread {
 
 // ---- 電源 ----
 
-fn active_scheme() -> Result<GUID, Unread> {
+pub(crate) fn active_scheme() -> Result<GUID, Unread> {
     unsafe {
         let mut pointer: *mut GUID = std::ptr::null_mut();
         let code = PowerGetActiveScheme(None, &mut pointer);

@@ -41,6 +41,31 @@ pub fn guid_text(value: u128) -> String {
     )
 }
 
+/// 引数の1つを、Windows の決まり（CommandLineToArgvW）どおりに引用符で囲む。
+/// 引用符の前の `\` と、終わりの `\` を2倍にし、`"` の前に `\` を足す。
+pub fn quote_argument(text: &str) -> String {
+    let mut out = String::from("\"");
+    let mut slashes = 0;
+    for c in text.chars() {
+        match c {
+            '\\' => slashes += 1,
+            '"' => {
+                out.push_str(&"\\".repeat(slashes * 2 + 1));
+                out.push('"');
+                slashes = 0;
+            }
+            _ => {
+                out.push_str(&"\\".repeat(slashes));
+                out.push(c);
+                slashes = 0;
+            }
+        }
+    }
+    out.push_str(&"\\".repeat(slashes * 2));
+    out.push('"');
+    out
+}
+
 /// `{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5` の形の、プロパティの鍵。
 pub fn property_key(text: &str) -> Result<(u128, u32), String> {
     let (id, pid) = text
@@ -74,6 +99,18 @@ mod tests {
             guid_text(0x0012ee47_9041_4b5d_9b77_535fba8b1442),
             "0012ee47-9041-4b5d-9b77-535fba8b1442"
         );
+    }
+
+    #[test]
+    fn arguments_are_quoted_the_way_windows_splits_them() {
+        assert_eq!(
+            quote_argument(r"C:\Users\a b\plan.json"),
+            r#""C:\Users\a b\plan.json""#
+        );
+        assert_eq!(quote_argument(r"C:\dir\"), r#""C:\dir\\""#);
+        assert_eq!(quote_argument(r#"a"b"#), r#""a\"b""#);
+        assert_eq!(quote_argument(r#"a\"b"#), r#""a\\\"b""#);
+        assert_eq!(quote_argument(""), "\"\"");
     }
 
     #[test]
