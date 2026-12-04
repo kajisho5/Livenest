@@ -1,0 +1,82 @@
+{
+  "id": "mac.time.set-automatically",
+  "os": {
+    "family": "macos",
+    "min_version": "15",
+    "max_version": "26",
+    "note": {
+      "en": "Checked on macOS 15 (Sequoia) and macOS 26 (Tahoe) only. Outside this range Livenest shows the item as unknown.",
+      "ja": "確かめたのは macOS 15（Sequoia）と macOS 26（Tahoe）だけ。この範囲の外では、Livenest は「分からない」と出す。"
+    }
+  },
+  "title": {
+    "en": "Set the date and time automatically (Livenest cannot check this)",
+    "ja": "日付と時刻を自動で合わせる（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "The Mac can set its date and time automatically using a network time server. Apple's page says to be sure your time is correct so that time stamps on emails, messages and files are correct.",
+    "ja": "Macは、ネットワークタイムサーバを使って、日付と時刻を自動で合わせられる。Apple の説明は、メール・メッセージ・ファイルのタイムスタンプが正しくなるように、時刻が正しいことを確かめるよう書いている。"
+  },
+  "source": [
+    {
+      "url": "https://support.apple.com/guide/mac-help/mchlp2996/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "You can have the date and time set automatically using a network time server. System Settings > General > Date & Time: turn on 'Set time and date automatically', click Set, then enter a network time server for your region.",
+        "ja": "日付と時刻を、ネットワークタイムサーバを使って自動で設定できる。「システム設定」＞「一般」＞「日付と時刻」で、「日付と時刻を自動的に設定」をオンにして、「設定」をクリックし、自分の地域のネットワークタイムサーバを入力する。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/remote-desktop/about-systemsetup-apd95406b8d/mac",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "The command-line tool systemsetup is installed with macOS. 'Make sure you precede systemsetup with sudo.' -setusingnetworktime ( on | off ) specifies whether network time use is on or off.",
+        "ja": "コマンドラインのツール systemsetup は、macOS に入っている。systemsetup の前には必ず sudo を付ける。-setusingnetworktime ( on | off ) は、ネットワークの時刻を使うかどうかを決める。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "The value can be read only with administrator rights: 'systemsetup -getusingnetworktime' answers 'You need administrator access to run this tool' without sudo. On macOS Livenest does not ask for administrator rights for now, and the answer of the tool is a sentence for people, not a value for programs. Livenest shows the steps only and never shows this item as set.",
+      "ja": "この値は、管理者の権限がないと読めない。systemsetup -getusingnetworktime は、sudo なしでは「管理者の権限が要る」と答える。macOS では当面、Livenest は管理者の権限を求めない。また、このツールの答えは人が読む文で、プログラム向けの値ではない。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "'Set time and date automatically' is turned on",
+      "ja": "「日付と時刻を自動的に設定」がオンになっている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open System Settings, click General in the sidebar, then click Date & Time. Turn on 'Set time and date automatically'. To use another time server, click Set and enter it. The wording on screen was taken from Apple's pages and was not checked on a real screen.",
+      "ja": "「システム設定」を開き、サイドバーで「一般」をクリックして、「日付と時刻」をクリックする。「日付と時刻を自動的に設定」をオンにする。別のタイムサーバを使うときは、「設定」をクリックして入力する。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": true,
+      "apply": true
+    },
+    "restart": "none",
+    "note": {
+      "en": "Reading with systemsetup needs administrator rights (checked on the verification machines). Apple's page does not say whether System Settings asks for an administrator's password for this change; Livenest treats it as needed.",
+      "ja": "systemsetup で読むには、管理者の権限が要る（検証の環境で確かめた）。「システム設定」でこの変更に管理者のパスワードを求められるかどうかは、Apple の説明に書かれていない。Livenest は「要る」として扱う。"
+    }
+  },
+  "risk": {
+    "en": "The Mac contacts the time server over the network. If the time server cannot be reached at the venue, the time is not corrected.",
+    "ja": "Macは、ネットワーク越しにタイムサーバとやり取りする。会場でタイムサーバに届かなければ、時刻は直らない。"
+  }
+}

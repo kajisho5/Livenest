@@ -124,6 +124,7 @@ note "> man softwareupdate (lines about --schedule, as installed on this machine
 man softwareupdate 2>/dev/null | col -bx | grep -i -A3 -e '--schedule' | sed 's/^/    /'
 note "for reference only (this file is not described on Apple's pages as the place to read the setting):"
 run defaults read /Library/Preferences/com.apple.SoftwareUpdate
+run ls -l /Library/Preferences/com.apple.SoftwareUpdate.plist
 
 section "H. automatic login and FileVault"
 run fdesetup status
@@ -135,6 +136,43 @@ section "I. screen saver"
 note "for reference only (Apple documents the key idleTime for configuration profiles, not for this command):"
 run defaults -currentHost read com.apple.screensaver idleTime
 run defaults -currentHost read com.apple.screensaver
+
+section "I2. screen saver: does the per-user value do anything here? (for reference only; put back afterwards)"
+# Livenest はこの方法を使わない。構成プロファイル向けに説明されているキーを、利用者ごとの設定として書いたときに、
+# 実際にスクリーンセーバが始まるかどうかを見るだけ。終わったら、書く前の状態に戻す。
+saver_running() { pgrep -lf 'ScreenSaverEngine|legacyScreenSaver' 2>/dev/null; }
+hid_idle() { ioreg -c IOHIDSystem | awk '/HIDIdleTime/ { printf "%d", $NF / 1000000000; exit }'; }
+if defaults -currentHost read com.apple.screensaver >/dev/null 2>&1; then domain_before=present; else domain_before=absent; fi
+if value_before=$(defaults -currentHost read com.apple.screensaver idleTime 2>/dev/null); then key_before=present; else key_before=absent; value_before=""; fi
+note "before: domain ${domain_before}, idleTime ${key_before} ${value_before}"
+note "seconds since the last keyboard or mouse input (HIDIdleTime): $(hid_idle)"
+note "screen saver processes before: $(saver_running | tr '\n' ';')"
+run pmset -g assertions
+run defaults -currentHost write com.apple.screensaver idleTime -int 60
+run defaults -currentHost read com.apple.screensaver idleTime
+started=no
+for i in 1 2 3 4 5 6 7 8 9; do
+  sleep 10
+  if [ -n "$(saver_running)" ]; then started=yes; break; fi
+done
+note "after waiting $((i * 10)) seconds with idleTime 60: screen saver started: ${started}"
+note "screen saver processes: $(saver_running | tr '\n' ';')"
+note "seconds since the last keyboard or mouse input (HIDIdleTime): $(hid_idle)"
+if [ "$domain_before" = "absent" ]; then
+  run defaults -currentHost delete com.apple.screensaver
+elif [ "$key_before" = "absent" ]; then
+  run defaults -currentHost delete com.apple.screensaver idleTime
+else
+  run defaults -currentHost write com.apple.screensaver idleTime -int "$value_before"
+fi
+if [ "$started" = "yes" ]; then run killall ScreenSaverEngine legacyScreenSaver; fi
+if defaults -currentHost read com.apple.screensaver >/dev/null 2>&1; then domain_after=present; else domain_after=absent; fi
+if value_after=$(defaults -currentHost read com.apple.screensaver idleTime 2>/dev/null); then key_after=present; else key_after=absent; value_after=""; fi
+note "after putting it back: domain ${domain_after}, idleTime ${key_after} ${value_after}"
+if [ "$domain_after" != "$domain_before" ] || [ "$key_after" != "$key_before" ] || [ "$value_after" != "$value_before" ]; then
+  note "NG: the screen saver setting was not put back"
+  FAILED=1
+fi
 
 section "J. displays"
 run system_profiler SPDisplaysDataType

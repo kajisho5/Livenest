@@ -1,0 +1,91 @@
+{
+  "id": "mac.screen.screen-saver-off",
+  "os": {
+    "family": "macos",
+    "min_version": "15",
+    "max_version": "15",
+    "note": {
+      "en": "macOS 15 (Sequoia) only. Apple's Lock Screen settings page for macOS 15 describes 'Start Screen Saver when inactive'. The same page for macOS 26 no longer lists that option, and no Apple page for macOS 26 that says where to set the time was found, so macOS 26 is not covered.",
+      "ja": "macOS 15（Sequoia）だけ。macOS 15 向けの「ロック画面」設定の説明には、「使用していない場合はスクリーンセーバを開始」がある。macOS 26 向けの同じ説明からは、この項目がなくなっている。macOS 26 で時間をどこで決めるかを書いた Apple の説明は見つからなかったので、macOS 26 は対象にしていない。"
+    }
+  },
+  "title": {
+    "en": "Do not start the screen saver automatically (Livenest cannot check this)",
+    "ja": "スクリーンセーバを自動で始めない（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "The screen saver starts automatically when the Mac sits idle for the amount of time you choose, and it hides the desktop. Playout is not keyboard or mouse activity, so on a playout Mac the screen saver could cover the output during the show.",
+    "ja": "スクリーンセーバは、Macを使わないまま決めた時間が過ぎると自動で始まり、デスクトップを隠す。再生はキーボードやマウスの操作ではないので、送出機では、本番中にスクリーンセーバが出力を隠すことがある。"
+  },
+  "source": [
+    {
+      "url": "https://support.apple.com/guide/mac-help/mh11784/15.0/mac/15.0",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Lock Screen settings (macOS 15): 'Start Screen Saver when inactive' — choose how long your Mac can be inactive before the screen saver starts.",
+        "ja": "「ロック画面」設定（macOS 15）：「使用していない場合はスクリーンセーバを開始」。Macを使わない状態がどのくらい続いたらスクリーンセーバを始めるかを選ぶ。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/mac-help/mchl4b68853d/15.0/mac/15.0",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "You can use a screen saver to hide the desktop when you're away from your Mac. The screen saver automatically starts whenever your Mac sits idle for the amount of time you choose. To change how long, choose Apple menu > System Settings, then click Lock Screen.",
+        "ja": "Macから離れている間、スクリーンセーバでデスクトップを隠せる。スクリーンセーバは、Macを使わないまま決めた時間が過ぎると自動で始まる。時間を変えるには、アップルメニュー＞「システム設定」で「ロック画面」をクリックする。"
+      }
+    },
+    {
+      "url": "https://developer.apple.com/documentation/devicemanagement/screensaver",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Configuration profile payload com.apple.screensaver: idleTime is the number of seconds of inactivity before the screen saver activates (0 = Never activate). This page is about configuration profiles; it is not used as a way to read or change the user's own setting.",
+        "ja": "構成プロファイルのペイロード com.apple.screensaver：idleTime は、スクリーンセーバが始まるまでの、操作がない秒数（0 は「始めない」）。このページは構成プロファイルの説明で、利用者自身の設定を読む・変える方法としては使っていない。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Apple's page describes this setting and how to change it on screen. No way to read it from a program that Apple documents was found. Livenest shows the steps only and never shows this item as set. (Apple documents the key idleTime for configuration profiles only.)",
+      "ja": "Apple の説明には、この設定の意味と画面での変え方がある。プログラムから読む方法で、Apple が説明しているものは見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。（Apple が idleTime というキーを説明しているのは、構成プロファイルについてだけ。）"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "'Start Screen Saver when inactive' is set so that the screen saver never starts",
+      "ja": "「使用していない場合はスクリーンセーバを開始」が、始めない設定になっている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open System Settings and click Lock Screen in the sidebar. Click the pop-up menu next to 'Start Screen Saver when inactive' and choose the option that never starts it. Apple's page describes the menu but does not list its choices. The wording on screen was taken from Apple's pages and was not checked on a real screen.",
+      "ja": "「システム設定」を開き、サイドバーで「ロック画面」をクリックする。「使用していない場合はスクリーンセーバを開始」の横のポップアップメニューをクリックし、始めない選択肢を選ぶ。Apple の説明にはメニューのことが書かれているが、選択肢は書かれていない。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "The setting belongs to the logged-in user.",
+      "ja": "この設定は、ログインしているユーザーごとのもの。"
+    }
+  },
+  "risk": {
+    "en": "The desktop is no longer hidden when the Mac is left unattended; whatever is on screen stays visible.",
+    "ja": "放っておいてもデスクトップが隠れなくなる。画面に出ているものが見えたままになる。"
+  }
+}

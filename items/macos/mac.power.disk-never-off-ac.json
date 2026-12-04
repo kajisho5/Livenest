@@ -1,0 +1,105 @@
+{
+  "id": "mac.power.disk-never-off-ac",
+  "os": {
+    "family": "macos",
+    "min_version": "15",
+    "max_version": "26",
+    "note": {
+      "en": "Checked on macOS 15 (Sequoia) and macOS 26 (Tahoe) only. Outside this range Livenest shows the item as unknown.",
+      "ja": "確かめたのは macOS 15（Sequoia）と macOS 26（Tahoe）だけ。この範囲の外では、Livenest は「分からない」と出す。"
+    }
+  },
+  "title": {
+    "en": "Never put hard disks to sleep, on wall power (check only; set by hand)",
+    "ja": "ハードディスクをスリープさせない（電源アダプタにつないでいるとき。確かめるだけ。設定は手で行う）"
+  },
+  "why": {
+    "en": "This setting is the disk spindown timer: hard disks are put to sleep after this many minutes of inactivity. The value 0 disables the timer. On a playout Mac the disks that hold the material should not be put to sleep during the show.",
+    "ja": "この設定は、ディスクを止めるタイマー。操作がないまま、この分数が過ぎるとハードディスクがスリープする。0 にするとタイマーが止まる。送出機では、素材を置いたディスクを本番中にスリープさせたくない。"
+  },
+  "source": [
+    {
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/PowerManagement/main/pmset/pmset.1",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "pmset(1), Apple's manual page (the same text is installed on the Mac: man pmset): 'disksleep - disk spindown timer (value in minutes, or 0 to disable).' 'pmset -g custom displays custom settings for all power sources.' 'pmset -g cap displays which power management features the machine supports.' The -c flag applies a setting to charger (wall power). 'pmset must be run as root in order to modify any settings.'",
+        "ja": "pmset(1)（Apple のマニュアル。同じ文がMacにも入っている：man pmset）：disksleep はディスクを止めるタイマー（値は分。0 で無効）。pmset -g custom は、すべての電源について、設定されている値を表示する。pmset -g cap は、そのMacが対応している電源管理の機能を表示する。-c は、設定を電源アダプタ（壁の電源）のときに当てる。設定を変えるには、root として実行しなければならない。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/mac-help/mchle41a6ccd/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Put hard disks to sleep: turn on 'Put hard disks to sleep when possible' (Energy on a desktop; Battery > Options on a laptop).",
+        "ja": "ハードディスクをスリープ状態にする：「可能な場合はハードディスクをスリープさせる」をオンにする（デスクトップは「エネルギー」、ノートブックは「バッテリー」＞「オプション」）。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/mac-help/mchlfc3b7879/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "'Put hard disks to sleep when possible': put the hard drive to sleep whenever the computer is inactive.",
+        "ja": "「可能な場合はハードディスクをスリープさせる」：コンピュータを使っていないときは、ハードドライブをスリープさせる。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "pmset-custom",
+    "power_source": "AC Power",
+    "setting": "disksleep",
+    "command": "pmset -g custom",
+    "capability_command": "pmset -g cap",
+    "values": {
+      "0": {
+        "en": "Never (the timer is disabled)",
+        "ja": "しない（タイマーが止まっている）"
+      },
+      "other": {
+        "en": "Minutes of inactivity",
+        "ja": "操作がない時間（分）"
+      }
+    },
+    "not_applicable_when": "'disksleep' is not listed under 'Capabilities for AC Power:' in the output of pmset -g cap (this Mac does not support the setting)",
+    "unverified": {
+      "en": "Not verified on a real Mac. The value was read on GitHub Actions virtual machines only, which have no battery, never sleep in practice and have no real disks or displays.",
+      "ja": "本物のMacでは確かめていない。値を読んだのは GitHub Actions の仮想のMacだけ。バッテリーがなく、実際にスリープすることもなく、本物のディスクや画面もない。"
+    },
+    "policy": null
+  },
+  "want": {
+    "value": 0,
+    "profiles": {
+      "streamer": 0,
+      "video-playout": 0,
+      "audio-playout": 0
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Terminal as a user who is an administrator and run: sudo pmset -c disksleep 0  (to go back, run the same command with the previous number of minutes). In System Settings, Apple's page describes 'Put hard disks to sleep when possible' under Energy (desktop) and under Battery > Options (laptop); turn it off. The wording on screen was taken from Apple's page and was not checked on a real screen; Apple's page does not say that this option and the pmset value are the same setting. Then let Livenest read the value again.",
+      "ja": "管理者のユーザーで「ターミナル」を開き、sudo pmset -c disksleep 0 を実行する（元に戻すときは、同じコマンドに前の分数を書く）。「システム設定」では、Apple の説明に「可能な場合はハードディスクをスリープさせる」がある（デスクトップは「エネルギー」、ノートブックは「バッテリー」＞「オプション」）。これをオフにする。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。この画面の設定と pmset の値が同じものだとは、Apple の説明には書かれていない。そのあと、Livenest で値を読み直す。"
+    },
+    "command": "sudo pmset -c disksleep 0",
+    "undo_command": "sudo pmset -c disksleep <previous value>"
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "none",
+    "note": {
+      "en": "Reads and changes the value for wall power (AC Power) only. The value on battery is not looked at. Changing it needs root, so on macOS Livenest only shows the steps for now.",
+      "ja": "読むのも変えるのも、電源アダプタにつないでいるとき（AC Power）の値だけ。バッテリーのときの値は見ない。変えるには root の権限が要るので、macOS では当面、Livenest は手順を見せるだけ。"
+    }
+  },
+  "risk": {
+    "en": "Hard disks keep running when the Mac is left unattended, and keep using power.",
+    "ja": "放っておいてもハードディスクが動き続け、電力を使い続ける。"
+  }
+}

@@ -8,6 +8,7 @@
   - 機材ごとの項目（each）には、kind・filter・key・label がある
   - 手順だけの項目（read.kind = none）は、確かめられないことを定義と名前に書いていて、自動の変え方を持たない
   - id が重ならない。ファイル名が id と同じ
+  - OSのバージョンの範囲がある。Windows はビルド番号（min_build・max_build）、macOS はバージョン（min_version・max_version）
   - 人が読む文は、英語と日本語の両方がある
   - 日本語の文に「版」を使っていない
 
@@ -23,6 +24,9 @@ import sys
 REQUIRED = ["id", "os", "title", "why", "source", "read", "want", "apply", "revert", "needs", "risk"]
 OS_FAMILIES = {"windows", "macos"}
 ID_PATTERN = re.compile(r"^(win|mac)\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$")
+ID_PREFIX = {"windows": "win.", "macos": "mac."}
+# macOS のバージョン。「15」「15.6」「15.6.1」の形。数字だけの「15」は、15 で始まるすべてのバージョンを指す。
+MACOS_VERSION = re.compile(r"^[0-9]+(?:\.[0-9]+){0,2}$")
 RESTART = {"none", "sign-out", "restart"}
 EACH_KINDS = {"audio-endpoint", "network-adapter", "usb-hub", "display"}
 # 手順だけの項目の名前に、必ず入れる言葉（画面で「確かめられない」と分かるように）
@@ -38,6 +42,39 @@ def is_text(value):
         and set(value.keys()) == {"en", "ja"}
         and all(isinstance(value[k], str) and value[k].strip() for k in ("en", "ja"))
     )
+
+
+def is_number(value):
+    """整数か（true・false は数として扱わない）。"""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def version_key(text):
+    """「15.6」を (15, 6) にする。比べるために使う。"""
+    return tuple(int(part) for part in text.split("."))
+
+
+def check_macos_range(os_field):
+    """macOS のバージョンの範囲。下限は必須。上限は、バージョンか null（上限なし）。"""
+    errors = []
+    low = os_field.get("min_version")
+    low_ok = isinstance(low, str) and bool(MACOS_VERSION.match(low))
+    if not low_ok:
+        errors.append("os.min_version must be a macOS version such as '15' or '15.6' (the range of OS versions is required)")
+    if "max_version" not in os_field:
+        errors.append("os.max_version must be a macOS version or null")
+        return errors
+    high = os_field["max_version"]
+    if high is None:
+        return errors
+    if not (isinstance(high, str) and MACOS_VERSION.match(high)):
+        errors.append("os.max_version must be a macOS version or null")
+    elif low_ok:
+        # 「15」は 15 で始まるすべてを指すので、同じ長さにそろえてから比べる
+        size = min(len(version_key(low)), len(version_key(high)))
+        if version_key(low)[:size] > version_key(high)[:size]:
+            errors.append("os.min_version must not be later than os.max_version")
+    return errors
 
 
 def walk_text(node, path, errors):
@@ -76,12 +113,16 @@ def check_item(item, filename):
     if not isinstance(os_field, dict) or os_field.get("family") not in OS_FAMILIES:
         errors.append("os.family must be 'windows' or 'macos'")
     else:
-        if not isinstance(os_field.get("min_build"), int):
-            errors.append("os.min_build must be a number (the range of OS versions is required)")
-        if "max_build" not in os_field or not (os_field["max_build"] is None or isinstance(os_field["max_build"], int)):
-            errors.append("os.max_build must be a number or null")
-        if isinstance(item_id, str) and item_id.startswith("win.") and os_field.get("family") != "windows":
-            errors.append("an id that starts with 'win.' must have os.family 'windows'")
+        family = os_field["family"]
+        if family == "windows":
+            if not is_number(os_field.get("min_build")):
+                errors.append("os.min_build must be a number (the range of OS versions is required)")
+            if "max_build" not in os_field or not (os_field["max_build"] is None or is_number(os_field["max_build"])):
+                errors.append("os.max_build must be a number or null")
+        else:
+            errors.extend(check_macos_range(os_field))
+        if isinstance(item_id, str) and not item_id.startswith(ID_PREFIX[family]):
+            errors.append(f"an item with os.family '{family}' must have an id that starts with '{ID_PREFIX[family]}'")
 
     for field in ("title", "why", "risk"):
         if not is_text(item[field]):

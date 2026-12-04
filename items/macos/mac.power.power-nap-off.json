@@ -1,0 +1,96 @@
+{
+  "id": "mac.power.power-nap-off",
+  "os": {
+    "family": "macos",
+    "min_version": "15",
+    "max_version": "26",
+    "note": {
+      "en": "Checked on macOS 15 (Sequoia) and macOS 26 (Tahoe) only. Outside this range Livenest shows the item as unknown.",
+      "ja": "確かめたのは macOS 15（Sequoia）と macOS 26（Tahoe）だけ。この範囲の外では、Livenest は「分からない」と出す。"
+    }
+  },
+  "title": {
+    "en": "Turn off Power Nap, on wall power (check only; set by hand)",
+    "ja": "Power Nap を切る（電源アダプタにつないでいるとき。確かめるだけ。設定は手で行う）"
+  },
+  "why": {
+    "en": "Power Nap works while the Mac is asleep: it activates periodically to check for mail, calendar and other iCloud updates, and on a power adapter it can also download software updates and make Time Machine backups. With Power Nap off, a playout Mac that has been put to sleep (for example between rehearsal and show) does not do that work. Not every Mac has this setting; where it is missing, Livenest shows the item as not applicable.",
+    "ja": "Power Nap は、Macがスリープしている間に働く。定期的に動いて、メール、カレンダー、そのほかの iCloud の更新を確かめる。電源アダプタにつないでいるときは、ソフトウェアアップデートのダウンロードや Time Machine のバックアップも行うことがある。Power Nap を切っておくと、スリープさせた送出機（たとえばリハーサルと本番の間）が、その仕事をしない。この設定がないMacもある。ないMacでは、Livenest は「当てはまらない」と出す。"
+  },
+  "source": [
+    {
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/PowerManagement/main/pmset/pmset.1",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "pmset(1), Apple's manual page (the same text is installed on the Mac: man pmset): 'powernap - enable/disable Power Nap on supported machines (value = 0/1).' 'pmset -g custom displays custom settings for all power sources.' 'pmset -g cap displays which power management features the machine supports.' The -c flag applies a setting to charger (wall power). 'pmset must be run as root in order to modify any settings.'",
+        "ja": "pmset(1)（Apple のマニュアル。同じ文がMacにも入っている：man pmset）：powernap は、対応しているMacで Power Nap を有効・無効にする（値は 0 か 1）。pmset -g custom は、すべての電源について、設定されている値を表示する。pmset -g cap は、そのMacが対応している電源管理の機能を表示する。-c は、設定を電源アダプタ（壁の電源）のときに当てる。設定を変えるには、root として実行しなければならない。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/mac-help/mh40774/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Power Nap lets Mac computers stay up to date even while they're sleeping. When your Mac goes to sleep, Power Nap activates periodically to update information. Plugged into a power adapter, Power Nap can also do activities such as downloading software updates and performing Time Machine backups. If your Mac supports it, Power Nap is on by default when plugged into a power adapter. Laptop: Battery > Options > 'Enable Power Nap'. Desktop: Energy > 'Enable Power Nap' (only available on Intel-based Mac computers).",
+        "ja": "Power Nap を使うと、Macはスリープ中も最新の状態を保てる。Macがスリープすると、Power Nap が定期的に動いて情報を更新する。電源アダプタにつないでいるときは、ソフトウェアアップデートのダウンロードや Time Machine のバックアップなども行うことがある。対応しているMacでは、電源アダプタにつないでいるとき、最初からオンになっている。ノートブック：「バッテリー」＞「オプション」の「Power Napを有効にする」。デスクトップ：「エネルギー」の「Power Napを有効にする」（Intel プロセッサのMacだけ）。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "pmset-custom",
+    "power_source": "AC Power",
+    "setting": "powernap",
+    "command": "pmset -g custom",
+    "capability_command": "pmset -g cap",
+    "values": {
+      "0": {
+        "en": "Off",
+        "ja": "オフ"
+      },
+      "1": {
+        "en": "On",
+        "ja": "オン"
+      }
+    },
+    "not_applicable_when": "'powernap' is not listed under 'Capabilities for AC Power:' in the output of pmset -g cap (this Mac does not support the setting)",
+    "unverified": {
+      "en": "Not verified on a real Mac. The value was read on GitHub Actions virtual machines only, which have no battery, never sleep in practice and have no real disks or displays.",
+      "ja": "本物のMacでは確かめていない。値を読んだのは GitHub Actions の仮想のMacだけ。バッテリーがなく、実際にスリープすることもなく、本物のディスクや画面もない。"
+    },
+    "policy": null
+  },
+  "want": {
+    "value": 0,
+    "profiles": {
+      "streamer": 0,
+      "video-playout": 0,
+      "audio-playout": 0
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Terminal as a user who is an administrator and run: sudo pmset -c powernap 0  (to go back: sudo pmset -c powernap 1). In System Settings, Apple's page describes 'Enable Power Nap' under Battery > Options (laptop) and under Energy (desktop, Intel-based Mac computers only). The wording on screen was taken from Apple's page and was not checked on a real screen; Apple's page does not say that this option and the pmset value are the same setting. Then let Livenest read the value again.",
+      "ja": "管理者のユーザーで「ターミナル」を開き、sudo pmset -c powernap 0 を実行する（元に戻すときは sudo pmset -c powernap 1）。「システム設定」では、Apple の説明に「Power Napを有効にする」がある（ノートブックは「バッテリー」＞「オプション」。デスクトップは「エネルギー」で、Intel プロセッサのMacだけ）。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。この画面の設定と pmset の値が同じものだとは、Apple の説明には書かれていない。そのあと、Livenest で値を読み直す。"
+    },
+    "command": "sudo pmset -c powernap 0",
+    "undo_command": "sudo pmset -c powernap <previous value>"
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "none",
+    "note": {
+      "en": "Reads and changes the value for wall power (AC Power) only. The value on battery is not looked at. Changing it needs root, so on macOS Livenest only shows the steps for now.",
+      "ja": "読むのも変えるのも、電源アダプタにつないでいるとき（AC Power）の値だけ。バッテリーのときの値は見ない。変えるには root の権限が要るので、macOS では当面、Livenest は手順を見せるだけ。"
+    }
+  },
+  "risk": {
+    "en": "While asleep on wall power, the Mac no longer checks mail, calendar and iCloud, and does not download software updates or make Time Machine backups.",
+    "ja": "電源アダプタにつないでスリープしている間、メール・カレンダー・iCloud の確認をしなくなる。ソフトウェアアップデートのダウンロードと Time Machine のバックアップも、その間は行わない。"
+  }
+}

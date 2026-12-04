@@ -1,0 +1,82 @@
+{
+  "id": "mac.notify.do-not-disturb-on",
+  "os": {
+    "family": "macos",
+    "min_version": "15",
+    "max_version": "26",
+    "note": {
+      "en": "Checked on macOS 15 (Sequoia) and macOS 26 (Tahoe) only. Outside this range Livenest shows the item as unknown.",
+      "ja": "確かめたのは macOS 15（Sequoia）と macOS 26（Tahoe）だけ。この範囲の外では、Livenest は「分からない」と出す。"
+    }
+  },
+  "title": {
+    "en": "Turn on the Do Not Disturb Focus during the show (Livenest cannot check this)",
+    "ja": "本番の間、「おやすみモード」集中モードをオンにする（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "A Focus pauses and silences notifications. Apple's page gives the Do Not Disturb Focus as the quick way to silence all notifications. Turning it on for the show keeps notifications from interrupting a playout Mac.",
+    "ja": "集中モードは、通知を一時停止して、知らされないようにする。Apple の説明は、すべての通知を素早く止める方法として、「おやすみモード」集中モードを挙げている。本番の間オンにしておくと、通知が送出機の邪魔をしない。"
+  },
+  "source": [
+    {
+      "url": "https://support.apple.com/guide/mac-help/mchl613dc43f/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "You can use a Focus to pause and silence all notifications or allow only certain notifications. Tip: Need to quickly silence all notifications? Turn on the Do Not Disturb Focus in Control Center.",
+        "ja": "集中モードを使うと、すべての通知を一時停止して知らされないようにしたり、特定の通知だけを許可したりできる。ヒント：すべての通知を素早く止めたいときは、コントロールセンターで「おやすみモード」集中モードをオンにする。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/mac-help/mchl999b7c1a/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "In the menu bar, click Control Center, then click anywhere in the Focus section. Turn on a Focus: click the Focus. Turn off a Focus: click the Focus. You can choose a duration. If you keep Focus up to date across your Apple devices, turning a Focus on or off on your Mac turns it on or off on your other devices.",
+        "ja": "メニューバーでコントロールセンターをクリックし、「集中モード」のところをクリックする。集中モードをクリックするとオンになり、もう一度クリックするとオフになる。続ける時間を選べる。Apple のデバイスの間で集中モードをそろえている場合、Macでオン・オフを切り替えると、ほかのデバイスでも切り替わる。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Apple's page describes this setting and how to change it on screen. No way to read it from a program that Apple documents was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Apple の説明には、この設定の意味と画面での変え方がある。プログラムから読む方法で、Apple が説明しているものは見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "The Do Not Disturb Focus is on",
+      "ja": "「おやすみモード」集中モードがオンになっている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "In the menu bar, click Control Center, click anywhere in the Focus section, then click Do Not Disturb. Its icon is highlighted in the list and is shown in the menu bar. Do not choose a duration that ends before the show does. Turn it off the same way after the show. The wording on screen was taken from Apple's pages and was not checked on a real screen.",
+      "ja": "メニューバーでコントロールセンターをクリックし、「集中モード」のところをクリックして、「おやすみモード」をクリックする。オンになると、一覧でアイコンが強調され、メニューバーにも出る。本番より先に終わる時間は選ばない。本番が終わったら、同じ手順でオフにする。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "The setting belongs to the logged-in user.",
+      "ja": "この設定は、ログインしているユーザーごとのもの。"
+    }
+  },
+  "risk": {
+    "en": "Notifications you may want during the show (for example a warning from another app) are silenced too, unless you allow them in Focus settings. If Focus is kept up to date across your Apple devices, it is turned on on those devices as well.",
+    "ja": "本番中に見たい通知（たとえば、ほかのアプリの警告）も、「集中モード」設定で許可しない限り、知らされない。Apple のデバイスの間で集中モードをそろえている場合は、ほかのデバイスでもオンになる。"
+  }
+}
