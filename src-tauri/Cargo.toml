@@ -15,12 +15,6 @@ tauri = { version = "2.13.0", features = [] }
 
 [target.'cfg(windows)'.dependencies]
 livenest-os-windows = { path = "../crates/os-windows" }
-# 窓の大きなアイコンを設定するためだけに使う（src/main.rs の windows_icon）。Tauri が使っているのと同じバージョン。
-windows = { version = "0.62.2", features = [
-    "Win32_Foundation",
-    "Win32_System_LibraryLoader",
-    "Win32_UI_WindowsAndMessaging",
-] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 livenest-os-macos = { path = "../crates/os-macos" }

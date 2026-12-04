@@ -1764,7 +1764,6 @@ dependencies = [
  "livenest-os-windows",
  "tauri",
  "tauri-build",
- "windows",
 ]
 
 [[package]]
