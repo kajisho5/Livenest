@@ -22,11 +22,37 @@ $AltValues = @{
     'win.power.disk-never-off-ac'     = 1200
     'win.power.usb-selective-suspend' = 1
     'win.power.fast-startup-off'      = 1
-    'win.power.hibernate-off'         = $true
     'win.screen.screen-saver-off'     = $true
 }
 
 function Show([string]$Text) { Write-Host $Text }
+
+# スクリーンセーバーの確認のための下ごしらえ。
+# スクリーンセーバーが1つも選ばれていないPC（GitHub Actions の環境がそう）では、有効にしても
+# SPI_GETSCREENSAVEACTIVE は False のままで、変わったことを確かめられない。
+# そこで、確認の間だけ、Windows に入っているスクリーンセーバーを選んだ状態にする。
+# 置き場所は公式の説明にある HKCU\Control Panel\Desktop の SCRNSAVE.EXE。終わったら必ず元に戻す。
+function Enter-ScreenSaverFixture {
+    $before = Get-LnRegistryValue 'HKCU' 'Control Panel\Desktop' 'SCRNSAVE.EXE'
+    $state = @{ changed = $false; before = $before }
+    if ($before -ne 'absent') {
+        Show "  (a screen saver is already selected: $before)"
+        return $state
+    }
+    $scr = Join-Path $env:SystemRoot 'System32\scrnsave.scr'
+    if (-not (Test-Path -LiteralPath $scr)) { throw "no screen saver is selected and $scr does not exist; cannot exercise the change here" }
+    Show "  (test setup: no screen saver is selected on this machine; select $scr for the duration of the check)"
+    Set-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name 'SCRNSAVE.EXE' -Value $scr -Type String
+    $state.changed = $true
+    return $state
+}
+
+function Exit-ScreenSaverFixture($State) {
+    if ($State -and $State.changed) {
+        Remove-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name 'SCRNSAVE.EXE'
+        Show "  (test setup removed: SCRNSAVE.EXE -> $(Get-LnRegistryValue 'HKCU' 'Control Panel\Desktop' 'SCRNSAVE.EXE'))"
+    }
+}
 
 function Invoke-Cli([string]$Exe, [string[]]$Arguments) {
     Show ("    > $Exe " + ($Arguments -join ' '))
@@ -87,11 +113,6 @@ function Write-Item($Item, $Value) {
             } else {
                 Invoke-Cli 'reg.exe' @('add', $path, '/v', $r.name, '/t', $Item.apply.type, '/d', [string]$Value, '/f')
             }
-        }
-        'command' {
-            # 休止状態：false にするのが apply、true にするのが revert
-            if ([bool]$Value) { Invoke-Cli 'powercfg.exe' @('/hibernate', 'on') }
-            else { Invoke-Cli 'powercfg.exe' @('/hibernate', 'off') }
         }
         'system-parameter' {
             Show "    > SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, $([bool]$Value), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)"
@@ -160,7 +181,14 @@ foreach ($file in $files) {
             Show '  not applicable here: change and revert are NOT exercised'
         } else {
             $want = $item.want.value
+            $fixture = $null
             try {
+                if ($item.id -eq 'win.screen.screen-saver-off') {
+                    $fixture = Enter-ScreenSaverFixture
+                    $before = Read-Item $item
+                    $res.before = $before.value
+                    Show "  READ (with the test setup) -> $(Format-Read $before)"
+                }
                 if (Same $before.value $want) {
                     $alt = $AltValues[$item.id]
                     if ($null -eq $alt) { throw "no alternate value for $($item.id)" }
@@ -192,6 +220,8 @@ foreach ($file in $files) {
                     Show "  could not restore: $($_.Exception.Message)"
                 }
                 $failed = $true
+            } finally {
+                Exit-ScreenSaverFixture $fixture
             }
         }
     } catch {

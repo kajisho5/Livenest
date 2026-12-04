@@ -10,8 +10,8 @@
     }
   },
   "title": {
-    "en": "Make hibernation unavailable",
-    "ja": "休止状態を使えなくする"
+    "en": "Make hibernation unavailable (check only; set by hand)",
+    "ja": "休止状態を使えなくする（確かめるだけ。設定は手で行う）"
   },
   "why": {
     "en": "When hibernation is unavailable, the PC cannot enter hibernation, whether by a timer or by a user action, so it cannot hibernate during a show. The hibernation file, about as large as the installed memory, is also removed from the system drive.",
@@ -63,14 +63,13 @@
     }
   },
   "apply": {
-    "kind": "command",
-    "command": "powercfg /hibernate off"
+    "kind": "manual",
+    "steps": {
+      "en": "Open Command Prompt as administrator and run: powercfg.exe /hibernate off  (to make hibernation available again: powercfg.exe /hibernate on). Then let Livenest read the value again. Livenest does not run this by itself yet, because the change could not be exercised on the machines used for verification (their firmware does not support hibernation).",
+      "ja": "コマンド プロンプトを管理者として開き、powercfg.exe /hibernate off を実行する（もう一度使えるようにするときは powercfg.exe /hibernate on）。そのあと、Livenest で値を読み直す。Livenest は、まだこのコマンドを自分では実行しない。検証に使った環境は休止状態に対応しておらず、変えて戻す確認ができなかったため。"
+    }
   },
-  "revert": {
-    "kind": "command",
-    "command": "powercfg /hibernate on",
-    "only_if_previous": true
-  },
+  "revert": null,
   "needs": {
     "admin": {
       "read": false,

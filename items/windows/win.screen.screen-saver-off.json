@@ -46,12 +46,12 @@
     "scope": "current-user",
     "values": {
       "false": {
-        "en": "Off",
-        "ja": "無効"
+        "en": "Off, or no screen saver is selected. Either way no screen saver starts.",
+        "ja": "無効、またはスクリーンセーバーが1つも選ばれていない。どちらでも、スクリーンセーバーは始まらない。"
       },
       "true": {
-        "en": "On",
-        "ja": "有効"
+        "en": "On (a screen saver is selected and enabled)",
+        "ja": "有効（スクリーンセーバーが選ばれていて、有効になっている）"
       }
     },
     "policy": {

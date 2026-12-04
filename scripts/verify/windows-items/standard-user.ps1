@@ -11,9 +11,10 @@ $work = Join-Path $env:SystemDrive 'lnverify-work'
 $outFile = Join-Path $work 'standard-user-output.txt'
 
 # パスワードはその場で作り、どこにも出さない
-$bytes = New-Object byte[] 18
+# （net user は 14 文字を超えるパスワードで確認を求めて止まるので、14 文字にする）
+$bytes = New-Object byte[] 8
 [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-$plain = 'Ln!' + [Convert]::ToBase64String($bytes)
+$plain = 'Ln!' + [Convert]::ToBase64String($bytes).Substring(0, 11)
 $secure = ConvertTo-SecureString $plain -AsPlainText -Force
 
 New-Item -ItemType Directory -Path $work -Force | Out-Null

@@ -61,8 +61,16 @@ Section 'A. machine' {
     [void](Run 'powercfg.exe' @('/availablesleepstates'))
 }
 
-Section 'B. powercfg built-in help for /attributes' {
-    [void](Run 'powercfg.exe' @('/attributes', '/?') 40)
+Section 'B. powercfg built-in help: is /attributes listed?' {
+    $ErrorActionPreference = 'Continue'
+    $help = @(& powercfg.exe '/?' 2>&1 | ForEach-Object { "$_" })
+    $ErrorActionPreference = 'Stop'
+    Show "  powercfg /? -> $($help.Count) lines"
+    $hits = @($help | Where-Object { $_ -match '(?i)attrib' })
+    Show "  lines that mention 'attrib': $($hits.Count)"
+    foreach ($h in $hits) { Show "    $h" }
+    $options = @($help | Where-Object { $_ -match '^\s+/[A-Za-z]' } | ForEach-Object { ($_.Trim() -split '\s+')[0] })
+    Show "  options listed: $($options -join ' ')"
 }
 
 Section 'C1. USB selective suspend: as found' {
@@ -150,6 +158,77 @@ Section 'D1. group policy: where a policy for a power setting shows up' {
         [void](Run 'powercfg.exe' @('/setactive', 'SCHEME_CURRENT'))
         $x = Get-LnPowerAcIndex $DiskSub $DiskSetting
         Show "  after removing the policy value: PowerSettingAccessCheck -> $(Test-LnPowerPolicy 0 $DiskSetting)  PowerReadACValueIndex -> rc=$($x.rc) value=$($x.value) (was $($x0.value))"
+    }
+}
+
+Section 'D1b. group policy: a real local policy (Registry.pol + gpupdate) for the same power setting' {
+    # 手で書いた値ではなく、グループポリシーのしくみを通した値で確かめる。
+    # ローカルのグループポリシーの置き場所（%SystemRoot%\System32\GroupPolicy）に、公式に形式が公開されている
+    # Registry.pol を書き、gpupdate で当てる。終わったら、ファイルを元に戻してもう一度 gpupdate する。
+    $gpRoot = Join-Path $env:SystemRoot 'System32\GroupPolicy'
+    $machine = Join-Path $gpRoot 'Machine'
+    $pol = Join-Path $machine 'Registry.pol'
+    $ini = Join-Path $gpRoot 'gpt.ini'
+    $polKey = "Software\Policies\Microsoft\Power\PowerSettings\$DiskSetting"
+    $x0 = Get-LnPowerAcIndex $DiskSub $DiskSetting
+    $hadPol = Test-Path -LiteralPath $pol
+    $hadIni = Test-Path -LiteralPath $ini
+    Show "  before: Registry.pol exists=$hadPol gpt.ini exists=$hadIni  PowerReadACValueIndex -> $($x0.value)"
+    if ($hadPol) { Copy-Item -LiteralPath $pol -Destination "$pol.lnbak" -Force }
+    if ($hadIni) { Copy-Item -LiteralPath $ini -Destination "$ini.lnbak" -Force; Show ("  gpt.ini before: " + ((Get-Content -LiteralPath $ini) -join ' | ')) }
+
+    function Write-GptIni([int]$Version) {
+        $text = "[General]`r`ngPCMachineExtensionNames=[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{D02B1F72-3407-48AE-BA88-E8213C6761F1}]`r`nVersion=$Version`r`n"
+        [IO.File]::WriteAllText($ini, $text, [Text.Encoding]::ASCII)
+    }
+    $version = 1
+    if ($hadIni) {
+        $m = Select-String -LiteralPath $ini -Pattern '^Version=(\d+)' | Select-Object -First 1
+        if ($m) { $version = [int]$m.Matches[0].Groups[1].Value + 1 }
+    }
+    try {
+        New-Item -ItemType Directory -Path $machine -Force | Out-Null
+        $u = [Text.Encoding]::Unicode
+        $ms = New-Object IO.MemoryStream
+        $bw = New-Object IO.BinaryWriter($ms)
+        $bw.Write([uint32]0x67655250)   # "PReg"
+        $bw.Write([uint32]1)
+        $bw.Write($u.GetBytes('['))
+        $bw.Write($u.GetBytes($polKey + "`0"))
+        $bw.Write($u.GetBytes(';'))
+        $bw.Write($u.GetBytes('ACSettingIndex' + "`0"))
+        $bw.Write($u.GetBytes(';'))
+        $bw.Write([uint32]4)            # REG_DWORD
+        $bw.Write($u.GetBytes(';'))
+        $bw.Write([uint32]4)            # size
+        $bw.Write($u.GetBytes(';'))
+        $bw.Write([uint32]300)
+        $bw.Write($u.GetBytes(']'))
+        $bw.Flush()
+        [IO.File]::WriteAllBytes($pol, $ms.ToArray())
+        Write-GptIni $version
+        Show "  wrote $pol ($((Get-Item -LiteralPath $pol).Length) bytes) and gpt.ini Version=$version"
+        [void](Run 'gpupdate.exe' @('/target:computer', '/force') 12)
+        Reg 'HKLM' $polKey 'ACSettingIndex'
+        $x = Get-LnPowerAcIndex $DiskSub $DiskSetting
+        Show "  with the policy applied: PowerSettingAccessCheck(AC, disk idle) -> $(Test-LnPowerPolicy 0 $DiskSetting)  (1260 = ERROR_ACCESS_DISABLED_BY_POLICY)"
+        Show "  with the policy applied: PowerReadACValueIndex -> rc=$($x.rc) value=$($x.value)"
+        Show '  try to change the setting while the policy is applied:'
+        [void](Run 'powercfg.exe' @('/setacvalueindex', 'SCHEME_CURRENT', $DiskSub, $DiskSetting, '777'))
+        [void](Run 'powercfg.exe' @('/setactive', 'SCHEME_CURRENT'))
+        $x = Get-LnPowerAcIndex $DiskSub $DiskSetting
+        Show "  after the attempt: PowerReadACValueIndex -> rc=$($x.rc) value=$($x.value)"
+        [void](Run 'powercfg.exe' @('/query', 'SCHEME_CURRENT', $DiskSub, $DiskSetting) 20)
+        [void](Run 'gpresult.exe' @('/r', '/scope', 'computer') 30)
+    } finally {
+        if ($hadPol) { Move-Item -LiteralPath "$pol.lnbak" -Destination $pol -Force } else { Remove-Item -LiteralPath $pol -Force -ErrorAction SilentlyContinue }
+        Write-GptIni ($version + 1)
+        [void](Run 'gpupdate.exe' @('/target:computer', '/force') 12)
+        Reg 'HKLM' $polKey 'ACSettingIndex'
+        [void](Run 'powercfg.exe' @('/setacvalueindex', 'SCHEME_CURRENT', $DiskSub, $DiskSetting, "$($x0.value)"))
+        [void](Run 'powercfg.exe' @('/setactive', 'SCHEME_CURRENT'))
+        $x = Get-LnPowerAcIndex $DiskSub $DiskSetting
+        Show "  after removing the policy: PowerSettingAccessCheck -> $(Test-LnPowerPolicy 0 $DiskSetting)  PowerReadACValueIndex -> rc=$($x.rc) value=$($x.value) (was $($x0.value))"
     }
 }
 
@@ -284,6 +363,14 @@ namespace LnAudio
 '@
     foreach ($line in [LnAudio.Probe]::List()) { Show "  $line" }
     Reg 'HKCU' 'Software\Microsoft\Multimedia\Audio' 'UserDuckingPreference'
+}
+
+Section 'E2. screen saver: what SPI_GETSCREENSAVEACTIVE reflects' {
+    Show "  SPI_GETSCREENSAVEACTIVE -> $(Get-LnScreenSaveActive)"
+    Reg 'HKCU' 'Control Panel\Desktop' 'ScreenSaveActive'
+    Reg 'HKCU' 'Control Panel\Desktop' 'SCRNSAVE.EXE'
+    Reg 'HKCU' 'Control Panel\Desktop' 'ScreenSaveTimeOut'
+    Show "  $env:SystemRoot\System32\scrnsave.scr exists -> $(Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\scrnsave.scr'))"
 }
 
 Section 'F. network adapters (per-device settings)' {
