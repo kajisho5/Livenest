@@ -1,0 +1,58 @@
+name: verify-write
+
+# イシュー #10 の検証。自動で変える全項目を、使い捨ての Windows で、変える → 確かめる → 戻すの順に回す。
+# 権限つきの部分が決まりに合わない計画を拒むこと、権限の確認を断られたときに何も変わらないことも確かめる。
+# ここで動かす手順は利用者や開発者の PC では動かさない。
+
+on:
+  pull_request:
+    paths:
+      - "crates/**"
+      - "items/**"
+      - "scripts/verify/write/**"
+      - ".github/workflows/verify-write.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-write-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: 変える・戻す（${{ matrix.os }}）
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust（入っていなければ入れる）
+        shell: pwsh
+        run: |
+          if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+            $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'aarch64' } else { 'x86_64' }
+            Invoke-WebRequest "https://static.rust-lang.org/rustup/dist/$arch-pc-windows-msvc/rustup-init.exe" -OutFile rustup-init.exe
+            ./rustup-init.exe -y --profile minimal
+            "$env:USERPROFILE\.cargo\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          }
+      - uses: Swatinem/rust-cache@v2
+      - name: 権限つきの部分と、確かめる道具を組み立てる
+        run: |
+          cargo --version
+          cargo build --release --locked -p livenest-helper
+          cargo build --release --locked -p livenest-os-windows --example try_write
+      - name: 変える → 確かめる → 戻す
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File scripts/verify/write/run-windows.ps1 -BinDir "$PWD/target/release" 2>&1 | Tee-Object -FilePath write-${{ matrix.os }}.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: write-${{ matrix.os }}
+          path: write-${{ matrix.os }}.txt

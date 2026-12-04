@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/os-windows", "crates/os-macos", "src-tauri"]
+members = ["crates/core", "crates/os-windows", "crates/os-macos", "crates/helper", "src-tauri"]
 default-members = ["crates/core"]
 
 [workspace.package]
