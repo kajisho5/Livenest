@@ -28,42 +28,38 @@ $AltValues = @{
 function Show([string]$Text) { Write-Host $Text }
 
 # スクリーンセーバーの確認のための下ごしらえ。
-# スクリーンセーバーが1つも選ばれていないPC（GitHub Actions の環境がそう）では、有効にしても
-# SPI_GETSCREENSAVEACTIVE は False のままで、変わったことを確かめられない。
-# そこで、確認の間だけ、Windows に入っているスクリーンセーバーを選んだ状態にする。
-# 置き場所は公式の説明にある HKCU\Control Panel\Desktop の SCRNSAVE.EXE。終わったら必ず元に戻す。
+# GitHub Actions の環境は、スクリーンセーバーが1つも選ばれておらず、始まるまでの時間も 0 秒。
+# この状態では、有効にしても SPI_GETSCREENSAVEACTIVE は False のままで、変わったことを確かめられない。
+# そこで、確認の間だけ、Windows に入っているスクリーンセーバーを選び、時間を 600 秒にする。
+#   - 選ぶ：公式の説明にある HKCU\Control Panel\Desktop の SCRNSAVE.EXE
+#   - 時間：SystemParametersInfo の SPI_SETSCREENSAVETIMEOUT
+# 終わったら必ず元に戻す。
 function Enter-ScreenSaverFixture {
-    $before = Get-LnRegistryValue 'HKCU' 'Control Panel\Desktop' 'SCRNSAVE.EXE'
-    $state = @{ changed = $false; before = $before }
-    if ($before -ne 'absent') {
-        Show "  (a screen saver is already selected: $before)"
-        return $state
+    $state = @{ scrChanged = $false; timeoutChanged = $false; timeoutBefore = (Get-LnScreenSaveTimeout) }
+    $scrBefore = Get-LnRegistryValue 'HKCU' 'Control Panel\Desktop' 'SCRNSAVE.EXE'
+    Show "  (as found: SCRNSAVE.EXE=$scrBefore, time-out=$($state.timeoutBefore) seconds)"
+    if ($scrBefore -eq 'absent') {
+        $scr = Join-Path $env:SystemRoot 'System32\scrnsave.scr'
+        if (-not (Test-Path -LiteralPath $scr)) { throw "no screen saver is selected and $scr does not exist; cannot exercise the change here" }
+        Show "  (test setup: select $scr for the duration of the check)"
+        Set-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name 'SCRNSAVE.EXE' -Value $scr -Type String
+        $state.scrChanged = $true
     }
-    $scr = Join-Path $env:SystemRoot 'System32\scrnsave.scr'
-    if (-not (Test-Path -LiteralPath $scr)) { throw "no screen saver is selected and $scr does not exist; cannot exercise the change here" }
-    Show "  (test setup: no screen saver is selected on this machine; select $scr for the duration of the check)"
-    Set-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name 'SCRNSAVE.EXE' -Value $scr -Type String
-    $state.changed = $true
+    if ($state.timeoutBefore -eq 0) {
+        Show '  (test setup: set the screen saver time-out to 600 seconds for the duration of the check)'
+        Set-LnScreenSaveTimeout 600
+        $state.timeoutChanged = $true
+    }
     return $state
 }
 
 function Exit-ScreenSaverFixture($State) {
-    if ($State -and $State.changed) {
-        Remove-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name 'SCRNSAVE.EXE'
-        Show "  (test setup removed: SCRNSAVE.EXE -> $(Get-LnRegistryValue 'HKCU' 'Control Panel\Desktop' 'SCRNSAVE.EXE'))"
+    if (-not $State) { return }
+    if ($State.timeoutChanged) { Set-LnScreenSaveTimeout $State.timeoutBefore }
+    if ($State.scrChanged) { Remove-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name 'SCRNSAVE.EXE' }
+    if ($State.timeoutChanged -or $State.scrChanged) {
+        Show "  (test setup removed: SCRNSAVE.EXE=$(Get-LnRegistryValue 'HKCU' 'Control Panel\Desktop' 'SCRNSAVE.EXE'), time-out=$(Get-LnScreenSaveTimeout) seconds)"
     }
-}
-
-function Invoke-Cli([string]$Exe, [string[]]$Arguments) {
-    Show ("    > $Exe " + ($Arguments -join ' '))
-    # Windows PowerShell 5.1 では、外のコマンドのエラー出力が例外になる。終了コードで判定するので、ここでは止めない。
-    $ErrorActionPreference = 'Continue'
-    $out = & $Exe @Arguments 2>&1 | Out-String
-    $code = $LASTEXITCODE
-    $ErrorActionPreference = 'Stop'
-    foreach ($line in ($out -split "`r?`n")) { if ($line.Trim()) { Show ("      " + $line.TrimEnd()) } }
-    Show "      (exit code $code)"
-    if ($code -ne 0) { throw "$Exe exited with code $code" }
 }
 
 # 読む。戻り値：@{ state = 'read' | 'not-applicable'; value = ...; detail = ... }

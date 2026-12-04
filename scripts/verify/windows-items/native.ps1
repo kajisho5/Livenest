@@ -114,6 +114,21 @@ function Set-LnScreenSaveActive([bool]$Active) {
     }
 }
 
+# スクリーンセーバーが始まるまでの時間（秒）。SPI_GETSCREENSAVETIMEOUT = 0x000E、SPI_SETSCREENSAVETIMEOUT = 0x000F
+function Get-LnScreenSaveTimeout {
+    $v = 0
+    if (-not [LnNative]::SystemParametersInfoGet(0x000E, 0, [ref]$v, 0)) {
+        throw ('SystemParametersInfo(SPI_GETSCREENSAVETIMEOUT) failed: ' + [Runtime.InteropServices.Marshal]::GetLastWin32Error())
+    }
+    return $v
+}
+
+function Set-LnScreenSaveTimeout([int]$Seconds) {
+    if (-not [LnNative]::SystemParametersInfoSet(0x000F, [uint32]$Seconds, [IntPtr]::Zero, 3)) {
+        throw ('SystemParametersInfo(SPI_SETSCREENSAVETIMEOUT) failed: ' + [Runtime.InteropServices.Marshal]::GetLastWin32Error())
+    }
+}
+
 # レジストリの値を読む。値がなければ 'absent'、キーがなければ 'absent' を返す（推測で埋めない）。
 function Get-LnRegistryValue([string]$Hive, [string]$Key, [string]$Name) {
     $path = "${Hive}:\$Key"

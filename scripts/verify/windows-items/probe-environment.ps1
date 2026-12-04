@@ -367,6 +367,7 @@ namespace LnAudio
 
 Section 'E2. screen saver: what SPI_GETSCREENSAVEACTIVE reflects' {
     Show "  SPI_GETSCREENSAVEACTIVE -> $(Get-LnScreenSaveActive)"
+    Show "  SPI_GETSCREENSAVETIMEOUT -> $(Get-LnScreenSaveTimeout) seconds"
     Reg 'HKCU' 'Control Panel\Desktop' 'ScreenSaveActive'
     Reg 'HKCU' 'Control Panel\Desktop' 'SCRNSAVE.EXE'
     Reg 'HKCU' 'Control Panel\Desktop' 'ScreenSaveTimeOut'

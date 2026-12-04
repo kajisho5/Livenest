@@ -48,12 +48,19 @@ $ErrorActionPreference = 'Continue'
 
     Write-Host '[screen saver, for this user]'
     try {
+        # このユーザーは作ったばかりで、スクリーンセーバーが始まるまでの時間が 0 秒。
+        # 0 秒のままでは有効にならないので、確認の間だけ 600 秒にする（verify-items.ps1 の下ごしらえと同じ）。
+        $t0 = Get-LnScreenSaveTimeout
         $a0 = Get-LnScreenSaveActive
-        Write-Host "  before -> $a0"
-        Set-LnScreenSaveActive (-not $a0)
-        Write-Host "  after the attempt (wanted $(-not $a0)) -> $(Get-LnScreenSaveActive)"
+        Write-Host "  before -> active=$a0 time-out=$t0 seconds"
+        if ($t0 -eq 0) { Set-LnScreenSaveTimeout 600 }
+        Set-LnScreenSaveActive $true
+        Write-Host "  after turning on -> $(Get-LnScreenSaveActive)"
+        Set-LnScreenSaveActive $false
+        Write-Host "  after turning off -> $(Get-LnScreenSaveActive)"
         Set-LnScreenSaveActive $a0
-        Write-Host "  at the end -> $(Get-LnScreenSaveActive) (was $a0)"
+        if ($t0 -eq 0) { Set-LnScreenSaveTimeout 0 }
+        Write-Host "  at the end -> active=$(Get-LnScreenSaveActive) time-out=$(Get-LnScreenSaveTimeout) seconds (was active=$a0 time-out=$t0)"
     } catch { Write-Host "  FAILED: $($_.Exception.Message)" }
 
     Write-Host '[registry under HKLM: fast startup]'
