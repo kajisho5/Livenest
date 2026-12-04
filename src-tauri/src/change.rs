@@ -578,9 +578,13 @@ mod windows_side {
                 };
             }
             let launch = launch_helper(&helper, &file, &sha256_hex(&bytes), 120_000);
-            // 権限つきの部分は計画を1回だけ読む。終わったら消す（終わっていなければ残す）
+            // 権限つきの部分は計画を1回だけ読む。終わったら消す（終わっていなければ残す）。
+            // 消せずに残っても害はない：権限つきの部分は、渡された指紋と中身が合う計画しか行わず、
+            // 起動のたびに Windows が管理者の権限を確かめる。結果は記録から読むので、ここでは失敗を結果に混ぜない
             if !matches!(launch, Launch::StillRunning) {
-                let _ = fs::remove_file(&file);
+                if let Err(e) = fs::remove_file(&file) {
+                    eprintln!("the plan file {} was not removed: {e}", file.display());
+                }
             }
             match launch {
                 Launch::NotStarted { error } => HelperLaunch::NotStarted { error },

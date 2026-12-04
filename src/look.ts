@@ -51,6 +51,8 @@ export type Look = {
   summary: Summary;
   rows: Row[];
   problem: string | null;
+  /** この OS で、Livenest が設定を変えられるか（いまは Windows だけ） */
+  changes: boolean;
 };
 
 /** いまの PC を見る。読むだけで、何も変えない。 */

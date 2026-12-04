@@ -25,6 +25,8 @@ pub struct Look {
     rows: Vec<Row>,
     /// 一覧そのものを作れなかったときの理由（定義が読めない、OS のバージョンが読めない）
     problem: Option<String>,
+    /// この OS で、Livenest が設定を変えられるか（いまは Windows だけ。イシュー #11）
+    changes: bool,
 }
 
 #[derive(Serialize, Default)]
@@ -214,6 +216,7 @@ pub fn look_with(
         summary: SummaryView::default(),
         rows: Vec::new(),
         problem: Some(problem),
+        changes: false,
     };
     let set = match items() {
         Ok(set) => set,
@@ -242,6 +245,7 @@ pub fn look_with(
         summary,
         rows,
         problem: None,
+        changes: cfg!(windows),
     }
 }
 
