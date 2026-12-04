@@ -113,6 +113,7 @@ fn change(session: &str, items: &[(&str, Value)]) -> HelperPlan {
             .map(|(item, value)| ChangeRequest {
                 item: item.to_string(),
                 value: value.clone(),
+                seen: None,
             })
             .collect(),
     }

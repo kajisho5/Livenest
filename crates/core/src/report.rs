@@ -775,7 +775,8 @@ pub fn to_html(report: &Report, set: &ItemSet, lang: Lang) -> String {
         let _ = write!(
             h,
             "<section class=\"session\">\n<h3>{} · {}</h3>\n<table class=\"list\">\n<thead><tr><th>{}</th><th>{}</th><th>{}</th><th>{}</th></tr></thead>\n<tbody>\n",
-            escape(&shown_time(&s.time, offset)),
+            // 夏時間のある所では、そのときの時差が書き出したときと違うことがある。時差を添えて、どの時刻かを分かるようにする
+            escape(&format!("{}{}", shown_time(&s.time, offset), aside(&utc_offset_words(offset), lang))),
             escape(what),
             escape(&say(lang, "Item", "項目")),
             escape(&say(lang, "Result", "結果")),
