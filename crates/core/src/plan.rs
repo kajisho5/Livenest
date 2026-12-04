@@ -471,7 +471,7 @@ fn join(a: Option<String>, b: Option<String>) -> Option<String> {
 }
 
 /// 1つの値を読む。機材ごとの項目ではその機材の値。
-pub(crate) fn read_value(
+pub fn read_value(
     reader: &mut dyn Reader,
     item: &Item,
     device: Option<&DeviceRef>,

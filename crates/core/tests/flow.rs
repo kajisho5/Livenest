@@ -1,0 +1,538 @@
+//! 変える流れと、元に戻す流れのテスト（イシュー #11）。
+//!
+//! 作り物の PC・書く口・記録・権限つきの部分はこのテストの中にだけ置く。製品には入れない。
+//! 作り物の権限つきの部分は、本物と同じ検査と実行（`helper::run_plan`）を通す。
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use std::rc::Rc;
+
+use livenest_core::compare::{ReadResult, Reader, Reading, Unread};
+use livenest_core::flow::{
+    change, merged, plan_change, put_back, read_history, Chosen, Elevator, Failure, Fate,
+    HelperLaunch, Place, Skip, Tools, ERROR_CANCELLED,
+};
+use livenest_core::helper::{parse_plan, run_plan, sha256_hex, HelperExit, HelperPlan};
+use livenest_core::items::{Item, ItemSet, OsVersion};
+use livenest_core::plan::{Session, WritePermit, Writer};
+use livenest_core::record::{Action, RecordStore};
+use serde_json::{json, Value};
+
+const WINDOWS: OsVersion = OsVersion::Windows { build: 26100 };
+const SLEEP: &str = "win.power.sleep-never-ac";
+const DISPLAY: &str = "win.power.display-never-off-ac";
+const FAST: &str = "win.power.fast-startup-off";
+const SAVER: &str = "win.screen.screen-saver-off";
+
+fn windows_items() -> ItemSet {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../items/windows");
+    let mut files = Vec::new();
+    for entry in fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|e| e == "json") {
+            let name = format!("windows/{}", path.file_name().unwrap().to_string_lossy());
+            files.push((name, fs::read_to_string(&path).unwrap()));
+        }
+    }
+    ItemSet::load(files.iter().map(|(n, t)| (n.as_str(), t.as_str()))).unwrap()
+}
+
+// ---- 作り物の PC ----
+
+#[derive(Default)]
+struct Pc {
+    values: BTreeMap<String, Value>,
+    /// 権限なしでは Windows が断る項目
+    admin_only: Vec<String>,
+    writes: Vec<String>,
+}
+
+type SharedPc = Rc<RefCell<Pc>>;
+
+struct PcReader(SharedPc);
+
+impl Reader for PcReader {
+    fn read(&mut self, item: &Item) -> Reading {
+        Reading::Single(match self.0.borrow().values.get(&item.id) {
+            Some(v) => ReadResult::Value(v.clone()),
+            None => ReadResult::Failed(Unread::NoValue),
+        })
+    }
+}
+
+/// 書く口。`elevated` が偽なら、`admin_only` の項目は断る（値は変わらない）。
+struct PcWriter {
+    pc: SharedPc,
+    elevated: bool,
+}
+
+impl Writer for PcWriter {
+    fn write(&mut self, permit: &WritePermit<'_>) -> Result<(), String> {
+        let mut pc = self.pc.borrow_mut();
+        let id = permit.item().id.clone();
+        if !self.elevated && pc.admin_only.contains(&id) {
+            return Err("Access is denied (error 5)".into());
+        }
+        pc.writes.push(format!(
+            "{}{id} = {}",
+            if self.elevated { "admin: " } else { "" },
+            permit.value()
+        ));
+        pc.values.insert(id, permit.value().clone());
+        Ok(())
+    }
+}
+
+#[derive(Clone, Default)]
+struct Memory(Rc<RefCell<String>>);
+
+impl RecordStore for Memory {
+    fn read_all(&mut self) -> Result<String, String> {
+        Ok(self.0.borrow().clone())
+    }
+    fn append(&mut self, line: &str) -> Result<(), String> {
+        let mut text = self.0.borrow_mut();
+        text.push_str(line);
+        text.push('\n');
+        Ok(())
+    }
+}
+
+/// 権限の確認でどう答えるか。
+#[derive(Clone, Copy)]
+enum Answer {
+    Yes,
+    No,
+    /// 権限つきの部分が、この終了コードで終わる（何もしない）
+    Exit(u32),
+    /// 終わらない（何もしない）
+    Hang,
+}
+
+/// 作り物の権限つきの部分。本物と同じく、計画ファイルの中身を指紋で確かめ、検査して行う。
+struct FakeHelper {
+    items: ItemSet,
+    pc: SharedPc,
+    machine: Memory,
+    answers: Vec<Answer>,
+    launched: Vec<HelperPlan>,
+    /// アプリと同じ時計（1 秒ずつ進める）
+    clock: Rc<std::cell::Cell<u32>>,
+}
+
+impl Elevator for FakeHelper {
+    fn run(&mut self, plan: &HelperPlan) -> HelperLaunch {
+        self.launched.push(plan.clone());
+        let answer = if self.answers.is_empty() {
+            Answer::Yes
+        } else {
+            self.answers.remove(0)
+        };
+        match answer {
+            Answer::No => HelperLaunch::NotStarted {
+                error: ERROR_CANCELLED,
+            },
+            Answer::Exit(code) => HelperLaunch::Exited { code },
+            Answer::Hang => HelperLaunch::StillRunning,
+            Answer::Yes => {
+                let bytes = serde_json::to_vec(plan).unwrap();
+                let plan = parse_plan(&bytes, &sha256_hex(&bytes)).unwrap();
+                let mut reader = PcReader(self.pc.clone());
+                let mut writer = PcWriter {
+                    pc: self.pc.clone(),
+                    elevated: true,
+                };
+                let mut store = self.machine.clone();
+                // 本物の権限つきの部分は自分の時計で日時を書く。ここでは起動するたびに進める
+                self.clock.set(self.clock.get() + 1);
+                let time = format!("2026-12-04T01:12:{:02}Z", self.clock.get());
+                let run = run_plan(
+                    &self.items,
+                    &WINDOWS,
+                    &plan,
+                    &time,
+                    "0.0.0-test",
+                    &mut reader,
+                    &mut writer,
+                    &mut store,
+                );
+                let exit = match run {
+                    Ok(run) => run.exit,
+                    Err(rejected) => rejected.exit(),
+                };
+                HelperLaunch::Exited {
+                    code: exit.code() as u32,
+                }
+            }
+        }
+    }
+}
+
+struct World {
+    items: ItemSet,
+    pc: SharedPc,
+    user: Memory,
+    machine: Memory,
+    helper: FakeHelper,
+    clock: Rc<std::cell::Cell<u32>>,
+}
+
+impl World {
+    fn new(answers: &[Answer]) -> World {
+        let pc: SharedPc = Rc::default();
+        {
+            let mut p = pc.borrow_mut();
+            p.values.insert(SLEEP.into(), json!(1800));
+            p.values.insert(DISPLAY.into(), json!(600));
+            p.values.insert(FAST.into(), json!(1));
+            p.values.insert(SAVER.into(), json!(true));
+        }
+        let machine = Memory::default();
+        let clock: Rc<std::cell::Cell<u32>> = Rc::default();
+        World {
+            items: windows_items(),
+            pc: pc.clone(),
+            user: Memory::default(),
+            machine: machine.clone(),
+            helper: FakeHelper {
+                items: windows_items(),
+                pc,
+                machine,
+                answers: answers.to_vec(),
+                launched: Vec::new(),
+                clock: clock.clone(),
+            },
+            clock,
+        }
+    }
+
+    fn value(&self, id: &str) -> Value {
+        self.pc.borrow().values[id].clone()
+    }
+
+    /// 確かめの画面を出したときの値で、選ぶ。
+    fn chosen(&self, ids: &[&str]) -> Vec<Chosen> {
+        ids.iter()
+            .map(|id| Chosen {
+                item: id.to_string(),
+                seen: self.value(id),
+            })
+            .collect()
+    }
+
+    fn change(&mut self, chosen: &[Chosen]) -> livenest_core::flow::RunResult {
+        let mut reader = PcReader(self.pc.clone());
+        let mut writer = PcWriter {
+            pc: self.pc.clone(),
+            elevated: false,
+        };
+        let mut user = self.user.clone();
+        let mut machine = self.machine.clone();
+        let clock = self.clock.clone();
+        let mut session = |kind: &str| {
+            clock.set(clock.get() + 1);
+            let count = clock.get();
+            Session {
+                id: format!("{kind}-{count}"),
+                time: format!("2026-12-04T01:12:{count:02}Z"),
+                version: "0.0.0-test".into(),
+            }
+        };
+        let mut tools = Tools {
+            reader: &mut reader,
+            writer: &mut writer,
+            user: &mut user,
+            machine: &mut machine,
+            elevator: &mut self.helper,
+            session: &mut session,
+        };
+        change(&self.items, &WINDOWS, chosen, &mut tools)
+    }
+
+    fn put_back(
+        &mut self,
+        place: Place,
+        session: &str,
+        confirmed: &[Chosen],
+    ) -> livenest_core::flow::RunResult {
+        let mut reader = PcReader(self.pc.clone());
+        let mut writer = PcWriter {
+            pc: self.pc.clone(),
+            elevated: false,
+        };
+        let mut user = self.user.clone();
+        let mut machine = self.machine.clone();
+        let clock = self.clock.clone();
+        let mut session_fn = |kind: &str| {
+            clock.set(clock.get() + 1);
+            let count = clock.get();
+            Session {
+                id: format!("{kind}-{count}"),
+                time: format!("2026-12-04T01:12:{count:02}Z"),
+                version: "0.0.0-test".into(),
+            }
+        };
+        let mut tools = Tools {
+            reader: &mut reader,
+            writer: &mut writer,
+            user: &mut user,
+            machine: &mut machine,
+            elevator: &mut self.helper,
+            session: &mut session_fn,
+        };
+        put_back(&self.items, place, session, confirmed, &mut tools)
+    }
+}
+
+fn fate<'a>(result: &'a livenest_core::flow::RunResult, id: &str) -> &'a Fate {
+    &result.items.iter().find(|r| r.item == id).unwrap().fate
+}
+
+/// 確かめの画面の計画：選んだ項目だけが入り、いまの値・変えたあとの値・副作用・管理者の権限が分かる。
+#[test]
+fn the_confirm_plan_has_only_the_chosen_items() {
+    let w = World::new(&[]);
+    let mut reader = PcReader(w.pc.clone());
+    let plan = plan_change(&w.items, &WINDOWS, &[SLEEP.into(), FAST.into()], &mut reader);
+    let ids: Vec<&str> = plan.changes.iter().map(|c| c.item.id.as_str()).collect();
+    assert_eq!(ids, [SLEEP, FAST]);
+    assert_eq!(plan.changes[0].now, json!(1800));
+    assert_eq!(plan.changes[0].after, json!(0));
+    assert!(!plan.changes[0].risk().ja.is_empty());
+    assert!(!plan.changes[0].needs_admin());
+    assert!(plan.changes[1].needs_admin());
+}
+
+/// 権限が要る項目を先に変え、ほかはアプリが変える。選ばれていない項目は変えない。
+#[test]
+fn the_admin_item_goes_first_and_the_rest_is_changed_by_the_app() {
+    let mut w = World::new(&[Answer::Yes]);
+    let chosen = w.chosen(&[SLEEP, FAST, SAVER]);
+    let result = w.change(&chosen);
+    assert_eq!(result.stopped, None);
+    for id in [SLEEP, FAST, SAVER] {
+        assert_eq!(fate(&result, id), &Fate::Done, "{id}");
+    }
+    assert_eq!(w.value(FAST), json!(0));
+    assert_eq!(w.value(SLEEP), json!(0));
+    assert_eq!(w.value(SAVER), json!(false));
+    assert_eq!(w.value(DISPLAY), json!(600), "not chosen, not changed");
+    // 権限つきの部分は1回、高速スタートアップだけ
+    assert_eq!(w.helper.launched.len(), 1);
+    let writes = w.pc.borrow().writes.clone();
+    assert_eq!(writes[0], format!("admin: {FAST} = 0"), "{writes:?}");
+    // 記録は、権限つきの部分の分は PC 全体に、アプリの分は利用者ごとに
+    let machine = read_history(&mut w.machine.clone()).unwrap();
+    let user = read_history(&mut w.user.clone()).unwrap();
+    assert_eq!(machine.sessions()[0].changes[0].item, FAST);
+    let in_user: Vec<&str> = user.sessions()[0]
+        .changes
+        .iter()
+        .map(|c| c.item.as_str())
+        .collect();
+    assert_eq!(in_user, [SLEEP, SAVER]);
+}
+
+/// 権限の確認で「いいえ」：権限が要る項目も、要らない項目も、何も変えずに止める。
+#[test]
+fn when_permission_is_not_given_nothing_is_changed() {
+    let mut w = World::new(&[Answer::No]);
+    let chosen = w.chosen(&[SLEEP, FAST, SAVER]);
+    let result = w.change(&chosen);
+    assert_eq!(
+        result.stopped,
+        Some(Failure::PermissionNotGiven {
+            error: ERROR_CANCELLED
+        })
+    );
+    for id in [SLEEP, FAST, SAVER] {
+        assert_eq!(
+            fate(&result, id),
+            &Fate::Failed(Failure::PermissionNotGiven {
+                error: ERROR_CANCELLED
+            })
+        );
+    }
+    assert!(w.pc.borrow().writes.is_empty());
+    assert_eq!(w.user.0.borrow().as_str(), "");
+    assert_eq!(w.machine.0.borrow().as_str(), "");
+    assert_eq!(w.value(SLEEP), json!(1800));
+}
+
+/// 権限つきの部分が計画を拒んだとき（記録の入れ物が違う、など）も、何も変えずに止める。
+#[test]
+fn when_the_helper_refuses_nothing_is_changed() {
+    let mut w = World::new(&[Answer::Exit(HelperExit::RecordFolderUnsafe.code() as u32)]);
+    let chosen = w.chosen(&[SLEEP, FAST]);
+    let result = w.change(&chosen);
+    assert_eq!(
+        result.stopped,
+        Some(Failure::HelperRefused(HelperExit::RecordFolderUnsafe))
+    );
+    assert!(w.pc.borrow().writes.is_empty());
+}
+
+/// Windows が権限なしの変更を断った PC 全体の項目は、権限つきの部分で変え直す。
+#[test]
+fn a_change_refused_without_rights_is_retried_with_the_helper() {
+    let mut w = World::new(&[Answer::Yes]);
+    w.pc.borrow_mut().admin_only.push(SLEEP.into());
+    let chosen = w.chosen(&[SLEEP, SAVER]);
+    let result = w.change(&chosen);
+    assert_eq!(fate(&result, SLEEP), &Fate::Done);
+    assert_eq!(fate(&result, SAVER), &Fate::Done);
+    assert_eq!(w.value(SLEEP), json!(0));
+    assert_eq!(w.helper.launched.len(), 1);
+    // 利用者ごとの記録には「変わらなかった」、PC 全体の記録には「変えた」が残る
+    let user = read_history(&mut w.user.clone()).unwrap();
+    let sleep = user.sessions()[0].changes.iter().find(|c| c.item == SLEEP).unwrap();
+    assert_eq!(
+        sleep.result.as_ref().unwrap().kind,
+        livenest_core::record::ResultKind::NotChanged
+    );
+    let machine = read_history(&mut w.machine.clone()).unwrap();
+    assert_eq!(machine.sessions()[0].changes[0].item, SLEEP);
+}
+
+/// 変え直すときに「いいえ」：その項目だけが変えられなかった。ほかは変わっている（一部が失敗）。
+#[test]
+fn a_retry_without_permission_fails_only_that_item() {
+    let mut w = World::new(&[Answer::No]);
+    w.pc.borrow_mut().admin_only.push(SLEEP.into());
+    let chosen = w.chosen(&[SLEEP, SAVER]);
+    let result = w.change(&chosen);
+    assert_eq!(result.stopped, None);
+    assert_eq!(fate(&result, SAVER), &Fate::Done);
+    assert_eq!(
+        fate(&result, SLEEP),
+        &Fate::Failed(Failure::PermissionNotGiven {
+            error: ERROR_CANCELLED
+        })
+    );
+    assert_eq!(w.value(SLEEP), json!(1800));
+    let now = &result.items.iter().find(|r| r.item == SLEEP).unwrap().now;
+    assert_eq!(now, &Some(json!(1800)));
+}
+
+/// 確かめの画面を出したあとで値が変わっていたら、その項目は変えない。
+#[test]
+fn a_value_that_moved_after_the_confirm_screen_is_not_changed() {
+    let mut w = World::new(&[]);
+    let chosen = w.chosen(&[SLEEP, SAVER]);
+    w.pc.borrow_mut().values.insert(SLEEP.into(), json!(3600));
+    let result = w.change(&chosen);
+    assert_eq!(
+        fate(&result, SLEEP),
+        &Fate::Failed(Failure::MovedSinceShown { now: json!(3600) })
+    );
+    assert_eq!(w.value(SLEEP), json!(3600));
+    assert_eq!(fate(&result, SAVER), &Fate::Done);
+}
+
+/// 権限つきの部分が終わらず、記録に結果もないときは「分からない」。変えたとは言わない。
+#[test]
+fn a_helper_that_does_not_finish_is_unknown() {
+    let mut w = World::new(&[Answer::Hang]);
+    let chosen = w.chosen(&[FAST]);
+    let result = w.change(&chosen);
+    assert!(matches!(fate(&result, FAST), Fate::Unknown(_)));
+}
+
+/// すでに配信向けの値の項目は、何も書かずに「もともとそうだった」。
+#[test]
+fn an_item_already_set_is_not_written() {
+    let mut w = World::new(&[]);
+    w.pc.borrow_mut().values.insert(SLEEP.into(), json!(0));
+    let result = w.change(&[Chosen {
+        item: SLEEP.into(),
+        seen: json!(1800),
+    }]);
+    assert_eq!(fate(&result, SLEEP), &Fate::AlreadyThere);
+    assert!(w.pc.borrow().writes.is_empty());
+}
+
+/// 2か所の記録を合わせて新しい順に並べ、戻せるかが分かる。戻したあとは戻せない。
+#[test]
+fn the_two_records_are_shown_together_newest_first() {
+    let mut w = World::new(&[Answer::Yes, Answer::Yes]);
+    let chosen = w.chosen(&[SLEEP, FAST]);
+    w.change(&chosen);
+    let machine = read_history(&mut w.machine.clone()).unwrap();
+    let user = read_history(&mut w.user.clone()).unwrap();
+    let list = merged(Some(&machine), Some(&user));
+    assert_eq!(list.len(), 2);
+    assert_eq!(list[0].place, Place::User, "written after the helper ran");
+    assert!(list.iter().all(|e| e.can_put_back));
+
+    // PC 全体の分を戻す（権限つきの部分で）
+    let fast_session = list[1].session.id.clone();
+    let result = w.put_back(Place::Machine, &fast_session, &[]);
+    assert_eq!(fate(&result, FAST), &Fate::Done);
+    assert_eq!(w.value(FAST), json!(1));
+    let machine = read_history(&mut w.machine.clone()).unwrap();
+    let list = merged(Some(&machine), Some(&user));
+    let back = list
+        .iter()
+        .find(|e| e.session.id == fast_session)
+        .unwrap();
+    assert!(!back.can_put_back);
+    assert_eq!(list[0].session.action, Action::Revert);
+}
+
+/// 食い違い：選ばなければ戻さない。見た値のままなら戻す。見たあとでまた変わっていたら戻さない。
+#[test]
+fn a_conflict_is_put_back_only_when_the_user_chose_it() {
+    let mut w = World::new(&[]);
+    let chosen = w.chosen(&[SLEEP, SAVER]);
+    w.change(&chosen);
+    let session = read_history(&mut w.user.clone()).unwrap().sessions()[0].id.clone();
+    // 誰かが手で変えた
+    w.pc.borrow_mut().values.insert(SLEEP.into(), json!(3600));
+
+    let kept = w.put_back(Place::User, &session, &[]);
+    assert_eq!(fate(&kept, SLEEP), &Fate::Skipped(Skip::ConflictKept));
+    assert_eq!(fate(&kept, SAVER), &Fate::Done);
+    assert_eq!(w.value(SLEEP), json!(3600));
+
+    let moved = w.put_back(
+        Place::User,
+        &session,
+        &[Chosen {
+            item: SLEEP.into(),
+            seen: json!(60),
+        }],
+    );
+    assert_eq!(fate(&moved, SLEEP), &Fate::Failed(Failure::ConflictMoved));
+    assert_eq!(w.value(SLEEP), json!(3600));
+
+    let done = w.put_back(
+        Place::User,
+        &session,
+        &[Chosen {
+            item: SLEEP.into(),
+            seen: json!(3600),
+        }],
+    );
+    assert_eq!(fate(&done, SLEEP), &Fate::Done);
+    assert_eq!(w.value(SLEEP), json!(1800));
+    assert_eq!(fate(&done, SAVER), &Fate::Skipped(Skip::AlreadyReverted));
+}
+
+/// PC 全体の分を戻すときに「いいえ」：何も戻さない。
+#[test]
+fn putting_back_without_permission_changes_nothing() {
+    let mut w = World::new(&[Answer::Yes, Answer::No]);
+    let chosen = w.chosen(&[FAST]);
+    w.change(&chosen);
+    let session = read_history(&mut w.machine.clone()).unwrap().sessions()[0].id.clone();
+    let writes = w.pc.borrow().writes.len();
+    let result = w.put_back(Place::Machine, &session, &[]);
+    assert!(matches!(
+        result.stopped,
+        Some(Failure::PermissionNotGiven { .. })
+    ));
+    assert_eq!(w.pc.borrow().writes.len(), writes);
+    assert_eq!(w.value(FAST), json!(0));
+}

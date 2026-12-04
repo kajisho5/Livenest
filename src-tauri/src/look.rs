@@ -8,6 +8,7 @@ use livenest_core::compare::{
 };
 use livenest_core::display::{value_text, want_text};
 use livenest_core::items::{Item, ItemSet, OsVersion, Text};
+use livenest_core::plan::{make_plan, Selection};
 use serde::Serialize;
 
 include!(concat!(env!("OUT_DIR"), "/items.rs"));
@@ -47,6 +48,8 @@ struct Row {
     value: Option<Text>,
     want: Option<Text>,
     managed: bool,
+    /// 選んで変えられるか（中核の計画に入るか）
+    can_change: bool,
     devices: Vec<DeviceRow>,
     sources: Vec<SourceView>,
 }
@@ -128,7 +131,7 @@ pub fn is_source_url(url: &str) -> bool {
     })
 }
 
-fn row(checked: &Checked<'_>) -> Row {
+fn row(checked: &Checked<'_>, all: &[Checked<'_>]) -> Row {
     let item: &Item = checked.item;
     let (state, reason) = state_view(&checked.state);
     let want_value = checked.target.value;
@@ -165,6 +168,16 @@ fn row(checked: &Checked<'_>) -> Row {
         value,
         want,
         managed: checked.managed,
+        can_change: make_plan(
+            all,
+            &[Selection {
+                item: item.id.clone(),
+                device: None,
+            }],
+        )
+        .changes
+        .len()
+            == 1,
         devices,
         sources: item
             .source
@@ -212,7 +225,7 @@ pub fn look_with(
     };
     let checked = check(&set, &os, None, reader);
     let summary = summary_view(summarize(&checked));
-    let mut rows: Vec<Row> = checked.iter().map(row).collect();
+    let mut rows: Vec<Row> = checked.iter().map(|c| row(c, &checked)).collect();
     let group = |s: StateView| match s {
         StateView::Set | StateView::ShouldChange | StateView::Unknown => 0,
         StateView::NotApplicable => 1,
