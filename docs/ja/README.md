@@ -21,12 +21,12 @@
   <a href="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml"><img alt="Windows の項目の定義を GitHub Actions で確かめた結果" src="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml/badge.svg?branch=main"></a>
 </p>
 
-> **いまの状態：設計は承認済み。アプリ本体を作っているところです。配っているものはまだありません。**
-> 設計書、見た目、ロゴは 2026-12-04 に承認されました。いまあるのは下準備です。設定の定義が Windows に 22、macOS に 11 あり、それを確かめた記録があります。Windows と macOS で組み立てられる、空のアプリの窓もあります。
+> **いまの状態：Windows 向けのバージョン 0.1.0 を先行公開しています。見るだけで、何も変えません。本物のPCではまだ試していません。**
+> 設計書、見た目、ロゴは 2026-12-04 に承認されました。バージョン 0.1.0 は、このPCの設定を読み、配信向けになっていない項目を見せます。変えるボタンはまだありません。macOS ではまだ何も読みません。[Releases](https://github.com/kajisho5/Livenest/releases) から入手できます。
 
 ![Livenest の画面の見本。8つの設定が1本の線でつながっている。3つには、配信向けになっていないことを示すアンバーの印が付き、2つには、手で行うことを示す破線の輪が付いている](../design/screens/N1-Before.png)
 
-<p align="center"><sub>これは設計の見本で、実際の画面ではありません。アプリはまだありません。絵に出ているのは、下の一覧にある Windows の 22 項目のうちの 8 つで、名前は定義の英語の題のままです。値は見本用です。</sub></p>
+<p align="center"><sub>これは設計の見本で、実際の画面ではありません。バージョン 0.1.0 は一覧を見せますが、変えるボタンはまだありません。絵に出ているのは、下の一覧にある Windows の 22 項目のうちの 8 つで、名前は定義の英語の題のままです。値は見本用です。</sub></p>
 
 ## 何をするソフトか
 
