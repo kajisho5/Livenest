@@ -23,7 +23,7 @@
       "checked": "2026-12-04",
       "official": true,
       "says": {
-        "en": "pmset(1), Apple's manual page (the same text is installed on the Mac: man pmset): 'disksleep - disk spindown timer (value in minutes, or 0 to disable).' 'pmset -g custom displays custom settings for all power sources.' 'pmset -g cap displays which power management features the machine supports.' The -c flag applies a setting to charger (wall power). 'pmset must be run as root in order to modify any settings.'",
+        "en": "pmset(1), Apple's manual page (the same text is installed on the Mac: man pmset): 'disksleep - disk spindown timer; replaces 'spindown' argument in 10.4 (value in minutes, or 0 to disable)'. 'pmset -g custom displays custom settings for all power sources.' 'pmset -g cap displays which power management features the machine supports.' The -c flag applies a setting to charger (wall power). 'pmset must be run as root in order to modify any settings.'",
         "ja": "pmset(1)（Apple のマニュアル。同じ文がMacにも入っている：man pmset）：disksleep はディスクを止めるタイマー（値は分。0 で無効）。pmset -g custom は、すべての電源について、設定されている値を表示する。pmset -g cap は、そのMacが対応している電源管理の機能を表示する。-c は、設定を電源アダプタ（壁の電源）のときに当てる。設定を変えるには、root として実行しなければならない。"
       }
     },
