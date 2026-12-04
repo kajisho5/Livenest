@@ -6,9 +6,6 @@ mod look;
 
 use tauri::Manager;
 
-#[cfg(target_os = "macos")]
-use livenest_os_macos as _;
-
 /// いまの PC を見る。読むだけで、何も変えない（設計書 6.1）。
 #[tauri::command]
 async fn look() -> Result<look::Look, String> {

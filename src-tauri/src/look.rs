@@ -1,7 +1,7 @@
 //! 見る（設計書 6.1、イシュー #8）。項目を読み、中核が決めた状態を、窓に渡せる形にするだけ。
 //! 状態の判断はしない（中核の `compare` が決める）。何も変えない。
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 use livenest_core::compare::Reading;
 use livenest_core::compare::{
     check, summarize, target, Checked, ReadResult, Reader, Role, State, Summary, Unread,
@@ -292,11 +292,11 @@ pub fn look_with(
     }
 }
 
-/// まだ値を読めない OS で使う口。読まずに、理由つきの「分からない」を返す（推測で埋めない）。
-#[cfg(not(windows))]
+/// 値を読む口のない OS で使う口。読まずに、理由つきの「分からない」を返す（推測で埋めない）。
+#[cfg(not(any(windows, target_os = "macos")))]
 struct NotReadYet;
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 impl Reader for NotReadYet {
     fn read(&mut self, _item: &Item) -> Reading {
         Reading::Single(ReadResult::Failed(Unread::Error(
@@ -317,7 +317,17 @@ pub fn look_now() -> Look {
             &mut WindowsReader::new(),
         )
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        use livenest_os_macos::{os_label, os_version, pc_name, MacReader};
+        look_with(
+            os_version(),
+            pc_name().ok(),
+            os_label().ok(),
+            &mut MacReader::new(),
+        )
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         look_with(
             Err("Livenest does not read the OS version on this OS yet".to_string()),
