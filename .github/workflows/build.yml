@@ -1,0 +1,181 @@
+name: build
+
+# 自動確認と自動リリース。
+# - 中核のテストと検査、窓の中身の組み立て（Linux）
+# - アプリ本体の組み立て、起動の確認、撮影（Windows・macOS）
+# - main に入ったとき、そのバージョンの札（タグ）がまだ無ければリリースする
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: 中核のテストと、窓の中身の組み立て
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - name: Cargo.toml と package.json のバージョンが揃っていること
+        run: |
+          cargo_version=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          npm_version=$(jq -r .version package.json)
+          echo "Cargo.toml: $cargo_version / package.json: $npm_version"
+          test "$cargo_version" = "$npm_version"
+      - name: 中核のテスト
+        run: cargo test -p livenest-core
+      - name: 中核と OS の口の検査（clippy）
+        run: cargo clippy -p livenest-core -p livenest-os-windows -p livenest-os-macos --all-targets -- -D warnings
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 型の検査と、窓の中身の組み立て
+        run: npm run build
+      - name: 書体を外から読み込んでいないこと
+        run: |
+          # 書体は同梱する（DESIGN.md 4 章）。組み立てた CSS と HTML に、外の場所を読む指定があれば落とす。
+          if grep -nE "url\(['\"]?(https?:)?//|@import[^;]*(https?:)?//" dist/index.html dist/assets/*.css; then
+            echo "the built window loads something from outside" && exit 1
+          fi
+          ls dist/assets | grep -E "ibm-plex-sans-(latin|condensed|jp)" | head -3
+
+  app:
+    name: ${{ matrix.name }} のアプリの組み立てと起動
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            artifact: livenest-windows
+            path: target/release/bundle/nsis/*.exe
+          - name: macOS
+            os: macos-latest
+            artifact: livenest-macos
+            path: target/release/bundle/dmg/*.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: Swatinem/rust-cache@v2
+      - name: 窓の中身の組み立て（アプリの検査に要る）
+        run: npm run build
+      - name: すべての部品の検査（clippy）
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: すべての部品のテスト
+        run: cargo test --workspace
+      - name: 組み立て
+        run: npx tauri build
+      - name: 起動して、動き続けることを確かめ、撮影する（Windows）
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # 利用者と同じように、インストーラーで入れてから起動する。
+          # （組み立てたままの target/release/livenest.exe を直接起動すると、この環境ではタスクバーに
+          #   Windows の標準のアイコンが出た。インストーラーで入れたものはロゴが出た。イシュー #4 の調べ）
+          $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "the installer failed (exit code $($install.ExitCode))" }
+          $exe = Join-Path $env:LOCALAPPDATA "Livenest\livenest.exe"
+          if (-not (Test-Path $exe)) { throw "the installer did not put livenest.exe at $exe" }
+          $app = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 20
+          if ($app.HasExited) { throw "the app exited on its own (exit code $($app.ExitCode))" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $shot = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          New-Item -ItemType Directory -Force -Path screens | Out-Null
+          $shot.Save("screens/windows-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          # タスクバーの部分を拡大して残す（アイコンを目で確かめるため）
+          $barHeight = 48
+          $bar = $shot.Clone((New-Object System.Drawing.Rectangle 0, ($bounds.Height - $barHeight), $bounds.Width, $barHeight), $shot.PixelFormat)
+          $big2 = New-Object System.Drawing.Bitmap ($bounds.Width * 2), ($barHeight * 2)
+          $g2 = [System.Drawing.Graphics]::FromImage($big2)
+          $g2.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+          $g2.DrawImage($bar, 0, 0, $big2.Width, $big2.Height)
+          $big2.Save("screens/windows-taskbar.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          # 入れた実行ファイルに入っているアイコン
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+          $icon.ToBitmap().Save("screens/windows-exe-icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          Stop-Process -Id $app.Id
+      - name: 起動して、動き続けることを確かめ、撮影する（macOS）
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          bundle="target/release/bundle/macos/Livenest.app"
+          open "$bundle"
+          sleep 15
+          pgrep -x livenest || { echo "the app is not running"; exit 1; }
+          mkdir -p screens
+          screencapture -x screens/macos-window.png
+          # .app に入っているアイコン
+          sips -s format png "$bundle/Contents/Resources/icon.icns" --out screens/macos-app-icon.png
+          pkill -x livenest
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screens-${{ runner.os }}
+          path: screens/
+          if-no-files-found: error
+
+  release:
+    name: バージョンが新しければリリースする
+    needs: [core, app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: バージョンを読む
+        id: version
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$version" = "0.0.0" ]; then
+            # 0.0.0 は「まだ出さない」の印（Cargo.toml の説明）
+            echo "version 0.0.0: not released yet"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "v$version already exists"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v8
+        if: steps.version.outputs.new == 'true'
+        with:
+          pattern: livenest-*
+          path: artifacts
+          merge-multiple: true
+      - name: リリースする
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          notes="docs/release-notes/$VERSION.md"
+          test -f "$notes" || { echo "write $notes before releasing $VERSION" && exit 1; }
+          # 1.0 より前は、先行公開（pre-release）として出す。
+          flag=""
+          case "$VERSION" in 0.*) flag="--prerelease" ;; esac
+          gh release create "v$VERSION" artifacts/* --title "Livenest $VERSION" --notes-file "$notes" $flag

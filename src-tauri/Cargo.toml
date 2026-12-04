@@ -1,0 +1,20 @@
+[package]
+name = "livenest"
+description = "Livenest: checks and sets up a PC for streaming and playout, one item at a time"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+livenest-core = { path = "../crates/core" }
+tauri = { version = "2.13.0", features = [] }
+
+[target.'cfg(windows)'.dependencies]
+livenest-os-windows = { path = "../crates/os-windows" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+livenest-os-macos = { path = "../crates/os-macos" }

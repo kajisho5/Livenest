@@ -21,8 +21,8 @@ Livenest shows the current value of each setting, changes only the ones you pick
   <a href="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml"><img alt="Windows item definitions checked on GitHub Actions" src="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml/badge.svg?branch=main"></a>
 </p>
 
-> **Status: design approved, application not built yet. There is nothing to download.**
-> The design document, the look and the logo were approved on 2026-12-04. What exists today is the groundwork: 22 Windows and 11 macOS setting definitions, and the records of how they were checked.
+> **Status: design approved, the application is being built. There is nothing to download yet.**
+> The design document, the look and the logo were approved on 2026-12-04. What exists today is the groundwork: 22 Windows and 11 macOS setting definitions, the records of how they were checked, and an empty application window that builds on Windows and macOS.
 
 ![Design mock-up of the Livenest window: a list of eight settings joined by one line. Three are marked amber as not set for streaming, and two with a dashed ring are set by hand](docs/design/screens/N1-Before.png)
 
@@ -68,8 +68,8 @@ Checked against [`ROADMAP.md`](ROADMAP.md), the issue list and the verification 
 | | |
 |---|---|
 | Approved | Design document, screen mock-ups, design rules ([`DESIGN.md`](DESIGN.md)), logo |
-| Done | Windows items checked and written as definitions ([#1](https://github.com/kajisho5/Livenest/issues/1)). macOS items checked and written as definitions ([#2](https://github.com/kajisho5/Livenest/issues/2)). How to ask for administrator rights on Windows, decided with a prototype ([#3](https://github.com/kajisho5/Livenest/issues/3)). |
-| Not started | The application itself: the core, reading values, the window, changing and reverting |
+| Done | Windows items checked and written as definitions ([#1](https://github.com/kajisho5/Livenest/issues/1)). macOS items checked and written as definitions ([#2](https://github.com/kajisho5/Livenest/issues/2)). How to ask for administrator rights on Windows, decided with a prototype ([#3](https://github.com/kajisho5/Livenest/issues/3)). The base of the application: an empty window that builds and starts on Windows and macOS, automatic checks, automatic releases ([#4](https://github.com/kajisho5/Livenest/issues/4)). |
+| Not started | What the application does: the core, reading values, the list of items, changing and reverting |
 
 Planned versions:
 
@@ -128,7 +128,7 @@ Not checked:
 
 ## How it is planned to work
 
-This section is the plan in the design document. The application parts are not built.
+This section is the plan in the design document. The application is only an empty window so far.
 
 - **Platforms:** Windows first, then macOS. Tauri 2 with a Rust core and a React window.
 - **Looking:** each item is read as "read (value)", "could not read (reason)" or "does not apply to this OS", then compared with the value suited to streaming.
@@ -146,7 +146,7 @@ Three small tools for the streaming PC. Each one works alone.
 |---|---|---|
 | [Livecanary](https://github.com/kajisho5/Livecanary) | Watches the streaming PC and warns early | Available as pre-release builds for Windows and macOS. The newest is [0.4.0](https://github.com/kajisho5/Livecanary/releases/tag/v0.4.0) (2026-12-04). |
 | [Livecarrier](https://github.com/kajisho5/Livecarrier) | Sends the stream | Design approved, not built |
-| **Livenest** | Prepares the PC | Design approved, application not built |
+| **Livenest** | Prepares the PC | Design approved, being built (an empty window so far) |
 
 ## Licence
 

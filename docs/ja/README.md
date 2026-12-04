@@ -21,8 +21,8 @@
   <a href="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml"><img alt="Windows の項目の定義を GitHub Actions で確かめた結果" src="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml/badge.svg?branch=main"></a>
 </p>
 
-> **いまの状態：設計は承認済み。アプリ本体はまだ作っていません。配っているものはありません。**
-> 設計書、見た目、ロゴは 2026-12-04 に承認されました。いまあるのは下準備です。設定の定義が Windows に 22、macOS に 11 あり、それを確かめた記録があります。
+> **いまの状態：設計は承認済み。アプリ本体を作っているところです。配っているものはまだありません。**
+> 設計書、見た目、ロゴは 2026-12-04 に承認されました。いまあるのは下準備です。設定の定義が Windows に 22、macOS に 11 あり、それを確かめた記録があります。Windows と macOS で組み立てられる、空のアプリの窓もあります。
 
 ![Livenest の画面の見本。8つの設定が1本の線でつながっている。3つには、配信向けになっていないことを示すアンバーの印が付き、2つには、手で行うことを示す破線の輪が付いている](../design/screens/N1-Before.png)
 
@@ -68,8 +68,8 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 | | |
 |---|---|
 | 承認済み | 設計書、画面の見本、見た目の決まり（[`DESIGN.md`](../../DESIGN.md)）、ロゴ |
-| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。macOS の項目を確かめて定義にした（[#2](https://github.com/kajisho5/Livenest/issues/2)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。 |
-| まだ | アプリ本体。中核、値を読む部分、画面、変える・元に戻す部分 |
+| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。macOS の項目を確かめて定義にした（[#2](https://github.com/kajisho5/Livenest/issues/2)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。アプリの土台を作った。Windows と macOS で組み立てて起動できる空の窓、自動の確認、自動のリリース（[#4](https://github.com/kajisho5/Livenest/issues/4)）。 |
+| まだ | アプリの働き。中核、値を読む部分、項目の一覧、変える・元に戻す部分 |
 
 予定しているバージョンは次のとおりです。
 
@@ -128,7 +128,7 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 
 ## 予定している仕組み
 
-この章は設計書にある予定です。アプリの部分はまだ作っていません。
+この章は設計書にある予定です。アプリは、いまは空の窓だけです。
 
 - **対応OS：** まず Windows、次に macOS。Tauri 2 を使い、中核は Rust、画面は React で作ります。
 - **見る：** 項目ごとに読みます。結果は「読めた（値）」「読めなかった（理由）」「このOSには当てはまらない」のどれかです。そのあと、配信向けの値と比べます。
@@ -146,7 +146,7 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 |---|---|---|
 | [Livecanary](https://github.com/kajisho5/Livecanary) | 配信PCを見張り、先に知らせる | Windows と macOS 向けに、プレリリースを配っています。最新は [0.4.0](https://github.com/kajisho5/Livecanary/releases/tag/v0.4.0)（2026-12-04）。 |
 | [Livecarrier](https://github.com/kajisho5/Livecarrier) | 送る | 設計は承認済み。まだ作っていません |
-| **Livenest** | PCを整える | 設計は承認済み。アプリ本体はまだ作っていません |
+| **Livenest** | PCを整える | 設計は承認済み。作っているところ（いまは空の窓だけ） |
 
 ## ライセンス
 

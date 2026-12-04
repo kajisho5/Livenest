@@ -1,0 +1,9 @@
+[package]
+name = "livenest-os-macos"
+description = "Livenest on macOS: reads and writes the values the core asks for. Decides nothing."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
