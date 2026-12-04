@@ -234,7 +234,7 @@ fn values_facts_and_history_are_written() {
     assert!(ja.contains("High performance"));
     assert!(ja.contains("会社の管理で決められている"));
     assert!(ja.contains("前の値に戻した（the value did not change）"));
-    assert!(ja.contains("2026-12-04 18:30 · 変えた"));
+    assert!(ja.contains("2026-12-04 18:30（UTC+09:00） · 変えた"));
 }
 
 #[test]

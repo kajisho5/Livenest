@@ -75,7 +75,8 @@ export function App() {
     }
   };
 
-  /** 手で行ったあとに読み直す。一覧は出したまま、用途と選んだ項目はそのまま（選べなくなった項目だけ外す）。 */
+  /** 手で行ったあとに読み直す。一覧は出したまま、用途と選んだ項目はそのまま（選べなくなった項目だけ外す）。
+   *  読めなかったら、ほかの頼みごとと同じく理由を出し、一覧へ戻るボタンを置く。 */
   const readAgain = () => {
     setRereading(true);
     look()
@@ -84,7 +85,7 @@ export function App() {
           setResult(fresh);
           setChosen((old) => new Set(fresh.rows.filter((r) => r.canChange && old.has(r.id)).map((r) => r.id)));
         },
-        (e: unknown) => setFailure(String(e)),
+        (e: unknown) => setScreen({ kind: "failed", detail: String(e) }),
       )
       .finally(() => setRereading(false));
   };

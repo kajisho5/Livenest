@@ -25,6 +25,16 @@ const SLEEP: &str = "win.power.sleep-never-ac";
 const DISPLAY: &str = "win.power.display-never-off-ac";
 const FAST: &str = "win.power.fast-startup-off";
 const SAVER: &str = "win.screen.screen-saver-off";
+const PLAN: &str = "win.power.plan-high-performance";
+const BALANCED: &str = "381b4222-f694-41f0-9685-ff5bb260df2e";
+const HIGH: &str = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+/// 有効な電源プランの中にある値（電源の項目）
+const IN_PLAN: [&str; 4] = [
+    SLEEP,
+    DISPLAY,
+    "win.power.disk-never-off-ac",
+    "win.power.usb-selective-suspend",
+];
 
 fn windows_items() -> ItemSet {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../items/windows");
@@ -47,6 +57,20 @@ struct Pc {
     /// 権限なしでは Windows が断る項目
     admin_only: Vec<String>,
     writes: Vec<String>,
+    /// 本物と同じく、電源の項目の値を電源プランごとに持つ（`values` の名前は「プラン/項目」）
+    per_plan: bool,
+}
+
+impl Pc {
+    /// 値の置き場所の名前。電源プランごとに持つときは、いま有効なプランの中
+    fn key(&self, id: &str) -> String {
+        if self.per_plan && IN_PLAN.contains(&id) {
+            let plan = self.values[PLAN].as_str().unwrap().to_string();
+            format!("{plan}/{id}")
+        } else {
+            id.to_string()
+        }
+    }
 }
 
 type SharedPc = Rc<RefCell<Pc>>;
@@ -55,7 +79,8 @@ struct PcReader(SharedPc);
 
 impl Reader for PcReader {
     fn read(&mut self, item: &Item) -> Reading {
-        Reading::Single(match self.0.borrow().values.get(&item.id) {
+        let pc = self.0.borrow();
+        Reading::Single(match pc.values.get(&pc.key(&item.id)) {
             Some(v) => ReadResult::Value(v.clone()),
             None => ReadResult::Failed(Unread::NoValue),
         })
@@ -80,7 +105,8 @@ impl Writer for PcWriter {
             if self.elevated { "admin: " } else { "" },
             permit.value()
         ));
-        pc.values.insert(id, permit.value().clone());
+        let key = pc.key(&id);
+        pc.values.insert(key, permit.value().clone());
         Ok(())
     }
 }
@@ -118,6 +144,8 @@ struct FakeHelper {
     machine: Memory,
     answers: Vec<Answer>,
     launched: Vec<HelperPlan>,
+    /// 権限の確認が出ているあいだに、ほかの人が変える値（起動したときに書く）
+    moved_during_prompt: Vec<(String, Value)>,
     /// アプリと同じ時計（1 秒ずつ進める）
     clock: Rc<std::cell::Cell<u32>>,
 }
@@ -137,6 +165,11 @@ impl Elevator for FakeHelper {
             Answer::Exit(code) => HelperLaunch::Exited { code },
             Answer::Hang => HelperLaunch::StillRunning,
             Answer::Yes => {
+                for (id, value) in self.moved_during_prompt.drain(..) {
+                    let mut pc = self.pc.borrow_mut();
+                    let key = pc.key(&id);
+                    pc.values.insert(key, value);
+                }
                 let bytes = serde_json::to_vec(plan).unwrap();
                 let plan = parse_plan(&bytes, &sha256_hex(&bytes)).unwrap();
                 let mut reader = PcReader(self.pc.clone());
@@ -202,6 +235,7 @@ impl World {
                 machine,
                 answers: answers.to_vec(),
                 launched: Vec::new(),
+                moved_during_prompt: Vec::new(),
                 clock: clock.clone(),
             },
             clock,
@@ -209,7 +243,29 @@ impl World {
     }
 
     fn value(&self, id: &str) -> Value {
-        self.pc.borrow().values[id].clone()
+        let pc = self.pc.borrow();
+        pc.values[&pc.key(id)].clone()
+    }
+
+    /// 電源プランごとに値を持つ PC にする。「バランス」と「高パフォーマンス」で値が違う
+    fn with_power_plans(answers: &[Answer]) -> World {
+        let w = World::new(answers);
+        {
+            let mut pc = w.pc.borrow_mut();
+            pc.per_plan = true;
+            pc.values.remove(SLEEP);
+            pc.values.remove(DISPLAY);
+            pc.values.insert(PLAN.into(), json!(BALANCED));
+            pc.values.insert(format!("{BALANCED}/{SLEEP}"), json!(1800));
+            pc.values.insert(format!("{BALANCED}/{DISPLAY}"), json!(600));
+            pc.values.insert(format!("{HIGH}/{SLEEP}"), json!(3600));
+            pc.values.insert(format!("{HIGH}/{DISPLAY}"), json!(900));
+        }
+        w
+    }
+
+    fn value_in(&self, plan: &str, id: &str) -> Value {
+        self.pc.borrow().values[&format!("{plan}/{id}")].clone()
     }
 
     /// 確かめの画面を出したときの値で、選ぶ。
@@ -605,4 +661,86 @@ fn use_values_of_automatic_items_equal_the_wanted_value() {
             );
         }
     }
+}
+
+// ---- 電源プランと、ほかの電源の項目（バグの直し。電源の項目は、有効なプランの中の値を変える） ----
+
+/// プランとほかの電源の項目を一緒に選ぶ：プランを先に変え、ほかの項目は新しいプランの中で変える。
+/// 確かめの画面の値は前のプランの値なので、「確かめたあとで変わった」にはしない。
+#[test]
+fn power_items_chosen_with_the_plan_are_changed_in_the_new_plan() {
+    let mut w = World::with_power_plans(&[]);
+    let chosen = w.chosen(&[DISPLAY, PLAN]);
+    assert_eq!(chosen[0].seen, json!(600), "the confirm screen shows the Balanced value");
+    let result = w.change(&chosen);
+    assert_eq!(fate(&result, PLAN), &Fate::Done);
+    assert_eq!(fate(&result, DISPLAY), &Fate::Done);
+    assert_eq!(w.value(PLAN), json!(HIGH));
+    assert_eq!(w.value_in(HIGH, DISPLAY), json!(0));
+    assert_eq!(w.value_in(BALANCED, DISPLAY), json!(600), "the old plan is not touched");
+    // 記録の前の値は、新しいプランの中の値
+    let user = read_history(&mut w.user.clone()).unwrap();
+    let display = user
+        .sessions()
+        .iter()
+        .flat_map(|s| s.changes.iter())
+        .find(|c| c.item == DISPLAY)
+        .unwrap();
+    assert_eq!(display.before, json!(900));
+}
+
+/// プランの変更が権限なしで断られたら、権限つきの部分でプランを変えてから、ほかの電源の項目を変える。
+#[test]
+fn a_refused_plan_is_switched_with_the_helper_before_the_other_power_items() {
+    let mut w = World::with_power_plans(&[Answer::Yes]);
+    w.pc.borrow_mut().admin_only.push(PLAN.into());
+    let chosen = w.chosen(&[PLAN, DISPLAY]);
+    let result = w.change(&chosen);
+    assert_eq!(fate(&result, PLAN), &Fate::Done);
+    assert_eq!(fate(&result, DISPLAY), &Fate::Done);
+    assert_eq!(w.value(PLAN), json!(HIGH));
+    assert_eq!(w.value_in(HIGH, DISPLAY), json!(0));
+    assert_eq!(w.value_in(BALANCED, DISPLAY), json!(600), "nothing written into the old plan");
+}
+
+/// プランを変えられなかったら、ほかの電源の項目は、確かめの画面で見たいまのプランの中で変える。
+#[test]
+fn when_the_plan_cannot_be_switched_the_other_power_items_stay_in_the_current_plan() {
+    let mut w = World::with_power_plans(&[Answer::No]);
+    w.pc.borrow_mut().admin_only.push(PLAN.into());
+    let chosen = w.chosen(&[PLAN, DISPLAY]);
+    let result = w.change(&chosen);
+    assert!(matches!(fate(&result, PLAN), Fate::Failed(_)));
+    assert_eq!(fate(&result, DISPLAY), &Fate::Done);
+    assert_eq!(w.value(PLAN), json!(BALANCED));
+    assert_eq!(w.value_in(BALANCED, DISPLAY), json!(0));
+    assert_eq!(w.value_in(HIGH, DISPLAY), json!(900));
+}
+
+/// 権限の確認が出ているあいだに値が変わったら、権限つきの部分はその項目を変えない。
+#[test]
+fn the_helper_does_not_change_a_value_that_moved_during_the_permission_prompt() {
+    let mut w = World::new(&[Answer::Yes]);
+    w.helper.moved_during_prompt.push((FAST.into(), json!(2)));
+    let chosen = w.chosen(&[FAST]);
+    let result = w.change(&chosen);
+    assert_eq!(
+        fate(&result, FAST),
+        &Fate::Failed(Failure::MovedSinceShown { now: json!(2) })
+    );
+    assert_eq!(w.value(FAST), json!(2));
+}
+
+/// 権限つきの部分で戻すとき、権限の確認のあいだに前の値に戻っていたら「もともとそうだった」。
+#[test]
+fn putting_back_a_value_that_is_already_back_is_already_there() {
+    let mut w = World::new(&[Answer::Yes, Answer::Yes]);
+    let chosen = w.chosen(&[FAST]);
+    assert_eq!(fate(&w.change(&chosen), FAST), &Fate::Done);
+    let machine = read_history(&mut w.machine.clone()).unwrap();
+    let session = machine.sessions()[0].id.clone();
+    w.helper.moved_during_prompt.push((FAST.into(), json!(1)));
+    let result = w.put_back(Place::Machine, &session, &[]);
+    assert_eq!(fate(&result, FAST), &Fate::AlreadyThere);
+    assert_eq!(w.value(FAST), json!(1));
 }

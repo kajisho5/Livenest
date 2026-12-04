@@ -83,6 +83,7 @@ mod windows_only {
                             .find(|x| x.id == *i)
                             .map(|x| x.want.value.clone())
                             .unwrap_or(Value::Null),
+                        seen: None,
                     })
                     .collect();
                 write_plan(

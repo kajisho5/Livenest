@@ -12,6 +12,13 @@
 //! 3. 権限が要らない項目を、アプリが権限なしで変える。記録は利用者ごとの場所に書く
 //! 4. 3 で Windows に断られた PC 全体の項目は、権限つきの部分で変え直す（定義の `needs.note`）。
 //!    このとき起動できなければ、その項目だけを「変えられなかった」とする
+//!
+//! 電源プランと、ほかの電源の項目を一緒に変えるとき（ほかの電源の項目は、有効なプランの中の値を変える）
+//!
+//! - 3・4 を、プランを変える項目だけで先に行う。断られて権限つきの部分で変え直すのも、ほかの項目より先
+//! - プランが変わったら、ほかの電源の項目の値を新しいプランから読み直し、その値を前の値として変える。
+//!   確かめの画面の値は前のプランの値なので、「確かめたあとで変わった」とはしない
+//! - プランが変わらなかったら、ほかの電源の項目は、確かめの画面で見たいまのプランの中で変える
 
 use serde_json::Value;
 
@@ -19,10 +26,10 @@ use crate::compare::{check, same, target, Checked, Reader, Role};
 use crate::helper::{
     helper_may_change, ChangeRequest, HelperExit, HelperPlan, RevertRequest, SCHEMA,
 };
-use crate::items::{Item, ItemSet, OsVersion, Restart};
+use crate::items::{ApplyKind, Item, ItemSet, OsVersion, Restart};
 use crate::plan::{
-    execute, make_plan, read_value, Outcome, Plan, ReadProblem, Refusal, Selection, Session,
-    Writer,
+    execute, make_plan, read_value, Outcome, Plan, PlannedChange, ReadProblem, Refusal, Selection,
+    Session, Writer,
 };
 use crate::record::{Action, History, RecordStore, ResultKind};
 use crate::revert::{execute_revert, plan_revert, RevertPlan, RevertState, RevertTarget};
@@ -260,6 +267,7 @@ pub fn change(items: &ItemSet, os: &OsVersion, chosen: &[Chosen], tools: &mut To
             .map(|c| ChangeRequest {
                 item: c.item.id.clone(),
                 value: c.after.clone(),
+                seen: Some(c.now.clone()),
             })
             .collect();
         let ids: Vec<&Item> = helper_first.iter().map(|c| c.item).collect();
@@ -280,54 +288,44 @@ pub fn change(items: &ItemSet, os: &OsVersion, chosen: &[Chosen], tools: &mut To
         }
     }
 
-    // 3. 権限が要らない項目を、アプリが変える
-    let mut retry: Vec<&Item> = Vec::new();
-    if !by_app.is_empty() {
-        let subset = Plan {
-            changes: by_app.clone(),
-            refused: Vec::new(),
-        };
-        let session = (tools.session)("change");
-        let report = execute(&subset, &session, tools.reader, tools.writer, tools.user);
-        if let Some(why) = &report.not_started {
-            let failure = Failure::RecordUnusable(format!("{why:?}"));
-            for c in &by_app {
-                set(&c.item.id, Fate::Failed(failure.clone()));
-            }
+    // 3・4. 権限が要らない項目を、アプリが変える。電源プランを変える項目があれば、それを先に（このファイルの始め）
+    let is_scheme = |c: &PlannedChange<'_>| c.item.apply.kind == ApplyKind::PowerActiveScheme;
+    let in_plan = |c: &PlannedChange<'_>| c.item.apply.kind == ApplyKind::PowerSetting;
+    let (scheme, mut rest): (Vec<_>, Vec<_>) = by_app.into_iter().partition(is_scheme);
+    if !scheme.is_empty() && rest.iter().any(in_plan) {
+        let list = change_by_app(&scheme, os, tools);
+        let switched = list.iter().any(|(_, fate)| *fate == Fate::Done);
+        for (id, fate) in list {
+            set(&id, fate);
         }
-        for r in &report.items {
-            let item = by_app.iter().find(|c| c.item.id == r.item).map(|c| c.item);
-            // 4. Windows に断られた PC 全体の項目は、権限つきの部分で変え直す
-            let refused_by_os = matches!(&r.outcome, Outcome::NotChanged { reason: Some(_) });
-            if let Some(item) = item {
-                if refused_by_os && helper_may_change(item, os).is_ok() {
-                    retry.push(item);
-                    continue;
+        if switched {
+            let mut fresh = Vec::new();
+            for mut c in rest {
+                if in_plan(&c) {
+                    match read_value(tools.reader, c.item, c.device.as_ref()) {
+                        Ok(now) if same(&now, &c.after) => {
+                            set(&c.item.id, Fate::AlreadyThere);
+                            continue;
+                        }
+                        Ok(now) => c.now = now,
+                        Err(problem) => {
+                            set(&c.item.id, Fate::Failed(Failure::CannotRead(problem_text(&problem))));
+                            continue;
+                        }
+                    }
                 }
+                fresh.push(c);
             }
-            set(&r.item, fate_of(&r.outcome));
+            rest = fresh;
         }
+    } else {
+        // 並びは計画の順のまま（プランを変える項目が先）
+        let mut all = scheme;
+        all.extend(rest);
+        rest = all;
     }
-    if !retry.is_empty() {
-        let requests: Vec<ChangeRequest> = retry
-            .iter()
-            .map(|i| ChangeRequest {
-                item: i.id.clone(),
-                value: i.want.value.clone(),
-            })
-            .collect();
-        match run_helper_change(requests, &retry, tools) {
-            Err(failure) => {
-                for item in &retry {
-                    set(&item.id, Fate::Failed(failure.clone()));
-                }
-            }
-            Ok(list) => {
-                for (id, fate) in list {
-                    set(&id, fate);
-                }
-            }
-        }
+    for (id, fate) in change_by_app(&rest, os, tools) {
+        set(&id, fate);
     }
 
     // 計画の順に並べ、読み直した値を添える
@@ -353,6 +351,64 @@ pub fn change(items: &ItemSet, os: &OsVersion, chosen: &[Chosen], tools: &mut To
         stopped,
         restart,
     }
+}
+
+/// アプリが権限なしで変える（変える順の 3）。Windows に断られた PC 全体の項目は、
+/// 権限つきの部分で変え直す（4）。項目ごとの結果を返す。
+fn change_by_app(
+    changes: &[PlannedChange<'_>],
+    os: &OsVersion,
+    tools: &mut Tools<'_>,
+) -> Vec<(String, Fate)> {
+    let mut out = Vec::new();
+    if changes.is_empty() {
+        return out;
+    }
+    let subset = Plan {
+        changes: changes.to_vec(),
+        refused: Vec::new(),
+    };
+    let session = (tools.session)("change");
+    let report = execute(&subset, &session, tools.reader, tools.writer, tools.user);
+    if let Some(why) = &report.not_started {
+        let failure = Failure::RecordUnusable(format!("{why:?}"));
+        for c in changes {
+            out.push((c.item.id.clone(), Fate::Failed(failure.clone())));
+        }
+    }
+    let mut retry: Vec<&PlannedChange<'_>> = Vec::new();
+    for r in &report.items {
+        let change = changes.iter().find(|c| c.item.id == r.item);
+        let refused_by_os = matches!(&r.outcome, Outcome::NotChanged { reason: Some(_) });
+        if let Some(change) = change {
+            if refused_by_os && helper_may_change(change.item, os).is_ok() {
+                retry.push(change);
+                continue;
+            }
+        }
+        out.push((r.item.clone(), fate_of(&r.outcome)));
+    }
+    if !retry.is_empty() {
+        // Windows が断ったので、値は確かめたときのまま（変わっていれば、権限つきの部分が変えない）
+        let requests: Vec<ChangeRequest> = retry
+            .iter()
+            .map(|c| ChangeRequest {
+                item: c.item.id.clone(),
+                value: c.after.clone(),
+                seen: Some(c.now.clone()),
+            })
+            .collect();
+        let items: Vec<&Item> = retry.iter().map(|c| c.item).collect();
+        match run_helper_change(requests, &items, tools) {
+            Err(failure) => {
+                for item in &items {
+                    out.push((item.id.clone(), Fate::Failed(failure.clone())));
+                }
+            }
+            Ok(list) => out.extend(list),
+        }
+    }
+    out
 }
 
 /// 2つのうち重いほう（再起動 > サインアウト > なし）。
@@ -411,18 +467,29 @@ fn run_helper_change(
         session: session.id.clone(),
         items: requests,
     };
+    let HelperPlan::Change { items: requests, .. } = &plan else {
+        unreachable!("the plan was made as a change just above")
+    };
+    let requests = requests.clone();
     let launch = tools.elevator.run(&plan);
     let ids: Vec<&str> = items.iter().map(|i| i.id.as_str()).collect();
     let results = helper_results(launch, &session.id, &ids, tools)?;
     Ok(results
         .into_iter()
         .map(|(id, fate)| {
-            // 記録になかった項目は、何も書いていない。いまの値が狙った値ならもともとそうだった
+            // 記録になかった項目は、何も書いていない。いまの値が狙った値ならもともとそうだった。
+            // 確かめたときの値から変わっていたら、権限つきの部分は変えていない
             let fate = match fate {
                 Fate::Failed(Failure::NotTouched) => {
+                    let request = requests.iter().find(|r| r.item == id);
                     let item = items.iter().find(|i| i.id == id);
-                    match item.map(|i| (i, read_value(tools.reader, i, None))) {
-                        Some((i, Ok(now))) if same(&now, &i.want.value) => Fate::AlreadyThere,
+                    match (request, item.map(|i| read_value(tools.reader, i, None))) {
+                        (Some(r), Some(Ok(now))) if same(&now, &r.value) => Fate::AlreadyThere,
+                        (Some(r), Some(Ok(now)))
+                            if r.seen.as_ref().is_some_and(|seen| !same(&now, seen)) =>
+                        {
+                            Fate::Failed(Failure::MovedSinceShown { now })
+                        }
                         _ => Fate::Failed(Failure::NotTouched),
                     }
                 }
@@ -627,7 +694,29 @@ pub fn put_back(
                     items: requests,
                 };
                 let launch = tools.elevator.run(&helper_plan);
-                helper_results(launch, &session_new.id, &work, tools)
+                helper_results(launch, &session_new.id, &work, tools).map(|list| {
+                    // 記録になかった項目は、何も書いていない。いまの値が前の値なら、もう戻っている
+                    list.into_iter()
+                        .map(|(id, fate)| {
+                            let fate = match fate {
+                                Fate::Failed(Failure::NotTouched) => {
+                                    let step = plan.steps.iter().find(|s| s.item_id == id);
+                                    let now = step.and_then(|s| {
+                                        s.item.map(|i| read_value(tools.reader, i, s.device.as_ref()))
+                                    });
+                                    match (step, now) {
+                                        (Some(s), Some(Ok(now))) if same(&now, &s.before) => {
+                                            Fate::AlreadyThere
+                                        }
+                                        _ => Fate::Failed(Failure::NotTouched),
+                                    }
+                                }
+                                other => other,
+                            };
+                            (id, fate)
+                        })
+                        .collect()
+                })
             }
             Place::User => {
                 let session_new = (tools.session)("revert");

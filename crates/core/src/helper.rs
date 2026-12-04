@@ -54,6 +54,10 @@ pub enum HelperPlan {
 pub struct ChangeRequest {
     pub item: String,
     pub value: Value,
+    /// 利用者が確かめたときに見た値。権限つきの部分が読んだ値がこれと違えば、その項目は変えない
+    /// （権限の確認が出ているあいだに、ほかの人が変えた）。書く値には使わない
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<Value>,
 }
 
 /// 戻す1項目。戻す値は書けない（記録から読む）。
@@ -363,7 +367,17 @@ pub fn run_plan(
                     device: None,
                 })
                 .collect();
-            let planned = make_plan(&checked, &selected);
+            let mut planned = make_plan(&checked, &selected);
+            // 確かめたときの値から変わっていた項目は変えない。記録にも書かない（アプリは値を読み直して知らせる）
+            let before = planned.changes.len();
+            planned.changes.retain(|c| {
+                let seen = list
+                    .iter()
+                    .find(|r| r.item == c.item.id)
+                    .and_then(|r| r.seen.as_ref());
+                seen.is_none_or(|seen| same(seen, &c.now))
+            });
+            let moved = planned.changes.len() != before;
             let session = Session {
                 id: session.clone(),
                 time: time.to_string(),
@@ -378,7 +392,7 @@ pub fn run_plan(
                 execute(&planned, &session, reader, writer, store)
             };
             let refused_ok = planned.refused.iter().all(|r| r.why == Refusal::AlreadySet);
-            let exit = if refused_ok && report_ok(&report) {
+            let exit = if refused_ok && !moved && report_ok(&report) {
                 HelperExit::Done
             } else {
                 HelperExit::NotAllDone
