@@ -35,15 +35,17 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::Power::{
     GetPwrCapabilities, PowerEnumerate, PowerGetActiveScheme, PowerReadACValueIndex,
-    PowerSettingAccessCheck, ACCESS_ACTIVE_SCHEME, ACCESS_AC_POWER_SETTING_INDEX, ACCESS_SCHEME,
-    SYSTEM_POWER_CAPABILITIES,
+    PowerReadFriendlyName, PowerSettingAccessCheck, ACCESS_ACTIVE_SCHEME,
+    ACCESS_AC_POWER_SETTING_INDEX, ACCESS_SCHEME, SYSTEM_POWER_CAPABILITIES,
 };
 use windows::Win32::System::Registry::{
     RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_ROUTINE_FLAGS, RRF_RT_ANY,
     RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
 };
 use windows::Win32::System::Rpc::{RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE};
-use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
+use windows::Win32::System::SystemInformation::{
+    ComputerNameDnsHostname, GetComputerNameExW, OSVERSIONINFOW,
+};
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::Win32::System::Variant::{
     VariantClear, VariantToUInt32, VARIANT, VT_EMPTY, VT_NULL, VT_UI4,
@@ -77,6 +79,49 @@ pub fn os_version() -> Result<OsVersion, String> {
         })
     } else {
         Err(format!("RtlGetVersion failed: 0x{:08X}", status.0))
+    }
+}
+
+/// PC の名前（ホスト名）。読めなければ理由を返す。
+pub fn pc_name() -> Result<String, String> {
+    let mut size = 0u32;
+    // 1回目は要る大きさを知るためだけに呼ぶ（失敗するのが決まり）
+    let _ = unsafe { GetComputerNameExW(ComputerNameDnsHostname, None, &mut size) };
+    let mut buffer = vec![0u16; size as usize + 1];
+    unsafe {
+        GetComputerNameExW(
+            ComputerNameDnsHostname,
+            Some(PWSTR(buffer.as_mut_ptr())),
+            &mut size,
+        )
+    }
+    .map_err(|e| format!("GetComputerNameExW failed: {e}"))?;
+    String::from_utf16(&buffer[..size as usize])
+        .map_err(|_| "the PC name is not valid UTF-16".into())
+}
+
+/// 画面に出す OS の名前。クライアントの Windows はビルド番号で 10 と 11 を分ける（11 は 22000 から）。
+/// サーバーなどはレジストリの製品名をそのまま出す。読めなければ理由を返す。
+pub fn os_label() -> Result<String, String> {
+    let build = match os_version()? {
+        OsVersion::Windows { build } => build,
+        OsVersion::Macos { .. } => return Err("not Windows".into()),
+    };
+    let key = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion";
+    let text = |name: &str| match registry_value("HKLM", key, name, "REG_SZ") {
+        Ok(Some(Value::String(text))) => Ok(text),
+        Ok(_) => Err(format!("{name} is not there")),
+        Err(why) => Err(format!("{name}: {why:?}")),
+    };
+    if text("InstallationType")? == "Client" {
+        Ok(if build >= 22000 {
+            "Windows 11"
+        } else {
+            "Windows 10"
+        }
+        .to_string())
+    } else {
+        text("ProductName")
     }
 }
 
@@ -149,6 +194,48 @@ impl Reader for WindowsReader {
             )),
         }
     }
+
+    fn value_name(&mut self, item: &Item, value: &Value) -> Option<String> {
+        // 電源プランは、Windows が持っているプランの名前で出す（GUID を出さない）
+        if item.read.kind != ReadKind::PowerActiveScheme {
+            return None;
+        }
+        let scheme = GUID::from_u128(guid(value.as_str()?).ok()?);
+        scheme_name(&scheme)
+    }
+}
+
+/// 電源プランの名前。この PC にないプランなら `None`。
+fn scheme_name(scheme: &GUID) -> Option<String> {
+    let mut size = 0u32;
+    let code = unsafe { PowerReadFriendlyName(None, Some(scheme), None, None, None, &mut size) };
+    if code != ERROR_SUCCESS || size < 2 {
+        return None;
+    }
+    let mut buffer = vec![0u8; size as usize];
+    let code = unsafe {
+        PowerReadFriendlyName(
+            None,
+            Some(scheme),
+            None,
+            None,
+            Some(buffer.as_mut_ptr()),
+            &mut size,
+        )
+    };
+    if code != ERROR_SUCCESS {
+        return None;
+    }
+    let wide: Vec<u16> = buffer
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&pair| u16::from_le_bytes(pair))
+        .take_while(|&c| c != 0)
+        .collect();
+    String::from_utf16(&wide)
+        .ok()
+        .filter(|name| !name.is_empty())
 }
 
 /// 1つの値の項目の結果。定義の誤りなど、読む前に分かった失敗も理由つきで返す。

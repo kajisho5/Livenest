@@ -9,4 +9,4 @@ pub mod parse;
 mod read;
 
 #[cfg(windows)]
-pub use read::{is_elevated, os_version, WindowsReader};
+pub use read::{is_elevated, os_label, os_version, pc_name, WindowsReader};

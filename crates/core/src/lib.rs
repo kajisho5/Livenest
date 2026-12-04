@@ -5,4 +5,5 @@
 //! 中身は ROADMAP の M1 以降のイシューで足す。
 
 pub mod compare;
+pub mod display;
 pub mod items;

@@ -64,6 +64,16 @@
         "ja": "操作がない時間（秒）"
       }
     },
+    "labels": {
+      "0": {
+        "en": "Never",
+        "ja": "なし（止めない）"
+      }
+    },
+    "unit": {
+      "en": " seconds",
+      "ja": " 秒"
+    },
     "not_applicable_when": "PowerReadACValueIndex returns a nonzero error for this setting (the setting is not registered on this PC)",
     "policy": {
       "kind": "power-setting-access-check",

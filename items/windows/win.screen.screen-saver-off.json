@@ -54,6 +54,16 @@
         "ja": "有効（スクリーンセーバーが選ばれていて、有効になっている）"
       }
     },
+    "labels": {
+      "false": {
+        "en": "Off",
+        "ja": "無効"
+      },
+      "true": {
+        "en": "On",
+        "ja": "有効"
+      }
+    },
     "policy": {
       "kind": "registry",
       "registry": {

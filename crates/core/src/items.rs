@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 /// 英語と日本語の文。どちらも空ではない。
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Text {
     pub en: String,
@@ -458,6 +458,7 @@ fn check_file(file: &str, text: &str, found: &mut Vec<ProblemKind>) -> Option<It
     walk_text(&raw, "item", found);
     check_sources_raw(&raw, found);
     check_revert_raw(&raw, found);
+    check_display_raw(&raw, found);
     if raw.get("each").is_some_and(Value::is_null) {
         // 機材ごとでない項目は、欄そのものを書かない
         found.push(ProblemKind::Invalid(
@@ -508,6 +509,42 @@ fn walk_text(node: &Value, path: &str, found: &mut Vec<ProblemKind>) {
             }
         }
         _ => {}
+    }
+}
+
+/// 値を画面に出すときの言葉（`read.labels`・`read.unit`）。書くなら、どれも英語と日本語の文。
+/// 形が違うものを黙って読み飛ばすと、画面に値がそのまま出てしまうため、読み込みで落とす。
+fn check_display_raw(raw: &Value, found: &mut Vec<ProblemKind>) {
+    let Some(read) = raw.get("read") else {
+        return;
+    };
+    let is_text = |value: &Value| {
+        value
+            .as_object()
+            .is_some_and(|map| map.contains_key("en") && map.contains_key("ja"))
+    };
+    if let Some(labels) = read.get("labels") {
+        match labels.as_object() {
+            Some(map) if !map.is_empty() => {
+                for (key, label) in map {
+                    if !is_text(label) {
+                        found.push(ProblemKind::Invalid(format!(
+                            "read.labels.{key} must have en and ja"
+                        )));
+                    }
+                }
+            }
+            _ => found.push(ProblemKind::Invalid(
+                "read.labels must be a non-empty object of names for values".to_string(),
+            )),
+        }
+    }
+    if let Some(unit) = read.get("unit") {
+        if !is_text(unit) {
+            found.push(ProblemKind::Invalid(
+                "read.unit must have en and ja".to_string(),
+            ));
+        }
     }
 }
 
