@@ -1,0 +1,69 @@
+{
+  "id": "win.audio.communications-do-nothing",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Do not lower other sounds during a call (Livenest cannot check this)",
+    "ja": "通話のときに、ほかの音を下げない（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "When Windows detects a communication stream (for example a call), it automatically reduces the volume of the other sounds; the default reduction is 80%. On a streaming or playout PC that would lower the program sound. The user can disable this on the Communications tab.",
+    "ja": "Windows は、通話などの通信の音を見つけると、ほかの音の音量を自動で下げる。既定では 80% 下げる。配信機・送出機では、本番の音が下がってしまう。利用者は「通信」のタブで、この動きを止められる。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/coreaudio/stream-attenuation",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Depending on the options in the Sound control panel, the operating system automatically reduces the volume of other streams during a communication session. On the Communications tab, the user can choose an attenuation level (default value is 80%), mute all non-communication streams, or disable the default stream attenuation experience.",
+        "ja": "サウンドのコントロール パネルの設定に応じて、OSは通信の間、ほかの音の音量を自動で下げる。「通信」のタブで、利用者は下げる量（既定は 80%）を選ぶ、通信以外の音をすべて消す、またはこの動きを無効にする、のどれかを選べる。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Microsoft's documentation describes this setting and how to change it on screen, but no documented way to read its value was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Microsoft の説明には、この設定の意味と画面での変え方がある。しかし、値を読む公式の方法は見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "On the Communications tab, the option that leaves other sounds unchanged is selected",
+      "ja": "「通信」のタブで、ほかの音を変えない選択肢が選ばれている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Run mmsys.cpl (the Sound control panel) and open the Communications tab. Select the option that does nothing to other sounds, then select OK. (Microsoft's page describes the choices but not their exact labels; on English Windows the label is 'Do nothing'. The label was not checked on the verification machines.)",
+      "ja": "mmsys.cpl（サウンドのコントロール パネル）を開き、「通信」のタブを開く。ほかの音を変えない選択肢を選び、「OK」を押す。（Microsoft の説明には選択肢の中身が書かれているが、画面の文言そのものは書かれていない。日本語の Windows では「何もしない」、英語の Windows では Do nothing と表示される、という利用者からの情報がある。この文言は、検証の環境では確かめていない。）"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none"
+  },
+  "risk": {
+    "en": "During a call on this PC, other sounds stay at full volume.",
+    "ja": "このPCで通話をしている間も、ほかの音は元の音量のまま鳴る。"
+  }
+}

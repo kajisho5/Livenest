@@ -1,0 +1,73 @@
+{
+  "id": "win.notify.welcome-experience-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Turn off the Windows welcome experience (Livenest cannot check this)",
+    "ja": "Windows のウェルカムの案内を出さない（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "With this setting on, Windows shows a welcome screen with new features and suggestions after updates or when you sign in. On a playout PC that screen could appear on top of the desktop after a restart. Turning it off prevents that.",
+    "ja": "この設定がオンだと、Windows は、更新のあとやサインインのときに、新しい機能と提案の案内の画面を出す。送出機では、再起動のあと、その画面がデスクトップの上に出ることがある。オフにしておくと、それが起きない。"
+  },
+  "source": [
+    {
+      "url": "https://support.microsoft.com/en-us/windows/experience/notifications-and-do-not-disturb-in-windows",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Settings > System > Notifications > Additional settings: 'Show the Windows welcome experience after updates and when signed in to show what's new and suggested' — enable this checkbox to get a welcome screen with new features and suggestions after updates or when you sign in.",
+        "ja": "「設定」＞「システム」＞「通知」＞「追加設定」の「更新後およびサインイン時に Windows へようこそエクスペリエンスを表示して、新機能や推奨事項を表示する」。チェックを入れると、更新のあとやサインインのときに、新しい機能と提案の案内の画面が出る。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Microsoft's page describes this setting and how to change it on screen. No documented way to read it from a program was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Microsoft の説明には、この設定の意味と画面での変え方がある。プログラムから読む公式の方法は、見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "The 'Show the Windows welcome experience…' check box is cleared",
+      "ja": "「…Windows へようこそエクスペリエンスを表示…」のチェックが外れている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Settings > System > Notifications and expand Additional settings. Clear 'Show the Windows welcome experience after updates and when signed in to show what's new and suggested'.",
+      "ja": "「設定」＞「システム」＞「通知」を開き、「追加設定」を広げる。「更新後およびサインイン時に Windows へようこそエクスペリエンスを表示して、新機能や推奨事項を表示する」（Show the Windows welcome experience…）のチェックを外す。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "The setting belongs to the signed-in user.",
+      "ja": "この設定は、サインインしているユーザーごとのもの。"
+    }
+  },
+  "risk": {
+    "en": "You no longer see the screen that introduces new features after an update.",
+    "ja": "更新のあと、新しい機能を紹介する画面が出なくなる。"
+  }
+}

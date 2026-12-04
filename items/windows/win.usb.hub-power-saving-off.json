@@ -1,0 +1,69 @@
+{
+  "id": "win.usb.hub-power-saving-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Do not let Windows turn off USB hubs to save power, for each hub (Livenest cannot check this)",
+    "ja": "USB ハブを省電力で止めさせない（ハブごと）（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "Each USB root hub has a check box, 'Allow the computer to turn off this device to save power'. With it selected, Windows may turn off the hub. Capture devices, audio interfaces and controllers are connected through these hubs. Microsoft's page describes where the check box is; it does not say that the setting causes problems.",
+    "ja": "USB ルート ハブには、「電力の節約のために、コンピューターでこのデバイスの電源をオフにできるようにする」というチェックがある。入っていると、Windows がハブを止めることがある。キャプチャー機器・オーディオ機器・操作卓は、このハブを通してつながっている。Microsoft の説明は、チェックの場所を書いている。この設定で問題が起きるとは書いていない。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/power-management-option-isnt-selected",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "To view the 'Allow the computer to turn off this device to save power' check box: open Device Manager, expand Universal Serial Bus controllers, right-click USB Root Hub, select Properties, then the Power Management tab. (The page is written for Windows Vista.)",
+        "ja": "「電力の節約のために、コンピューターでこのデバイスの電源をオフにできるようにする」のチェックを見るには、デバイス マネージャーを開き、「ユニバーサル シリアル バス コントローラー」を広げ、「USB ルート ハブ」を右クリックして「プロパティ」を選び、「電源の管理」のタブを開く。（このページは Windows Vista 向けに書かれている。）"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Microsoft's documentation describes this setting and how to change it on screen, but no documented way to read its value was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Microsoft の説明には、この設定の意味と画面での変え方がある。しかし、値を読む公式の方法は見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "'Allow the computer to turn off this device to save power' is cleared, on each USB root hub",
+      "ja": "USB ルート ハブごとに、「電力の節約のために、コンピューターでこのデバイスの電源をオフにできるようにする」のチェックが外れている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Device Manager and expand Universal Serial Bus controllers. For each USB Root Hub: right-click it, select Properties, open the Power Management tab, clear 'Allow the computer to turn off this device to save power' and select OK. (The steps come from a page written for Windows Vista; they were not checked on Windows 11, because the verification machines have no USB devices.)",
+      "ja": "デバイス マネージャーを開き、「ユニバーサル シリアル バス コントローラー」を広げる。「USB ルート ハブ」ごとに、右クリックして「プロパティ」を選び、「電源の管理」（Power Management）のタブを開き、「電力の節約のために、コンピューターでこのデバイスの電源をオフにできるようにする」（Allow the computer to turn off this device to save power）のチェックを外して「OK」を押す。（この手順は Windows Vista 向けのページのもの。検証の環境には USB の機器がなく、Windows 11 では確かめていない。）"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "none"
+  },
+  "risk": {
+    "en": "USB hubs keep using power while the PC is on.",
+    "ja": "PCが動いている間、USB ハブが電力を使い続ける。"
+  }
+}

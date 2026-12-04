@@ -1,0 +1,88 @@
+{
+  "id": "win.screen.scale-100",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). GetDpiForMonitor exists since Windows 8.1.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。GetDpiForMonitor は Windows 8.1 からある。"
+    }
+  },
+  "each": {
+    "kind": "display",
+    "filter": {},
+    "key": "device-name",
+    "label": "device-name"
+  },
+  "title": {
+    "en": "Display scale is 100%, for each display (check only; set by hand)",
+    "ja": "表示の拡大率が 100%（画面ごと。確かめるだけ。設定は手で行う）"
+  },
+  "why": {
+    "en": "The Scale setting changes the size of text and apps on a display. At 100% nothing is enlarged, so a picture sent to an output display is drawn at the size the playout software intends. Livenest shows the scale of each display so that an enlarged output is noticed before the show.",
+    "ja": "「スケール」（拡大率）の設定は、画面の文字とアプリの大きさを変える。100% なら何も拡大されないので、出力の画面に出す絵は、送出のソフトが意図した大きさで描かれる。Livenest は画面ごとの拡大率を見せ、拡大されている出力に、本番の前に気づけるようにする。"
+  },
+  "source": [
+    {
+      "url": "https://support.microsoft.com/en-us/windows/hardware/display-graphics/change-your-screen-resolution-and-layout-in-windows",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "To change the size of text and apps in Windows 11: Settings > System > Display, scroll to Scale & layout, select Scale, then select an option. Typically, it's best to choose the one that's marked (Recommended).",
+        "ja": "Windows 11 で文字とアプリの大きさを変えるには、「設定」＞「システム」＞「ディスプレイ」の「スケールとレイアウト」で「スケール」を選び、値を選ぶ。ふつうは「（推奨）」と付いた値を選ぶのがよい。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/shellscalingapi/nf-shellscalingapi-getdpiformonitor",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "GetDpiForMonitor queries the dots per inch (dpi) of a display. With MDT_EFFECTIVE_DPI, a per-monitor DPI aware caller receives the DPI value set by the user for that display. 96 DPI corresponds to 100%.",
+        "ja": "GetDpiForMonitor は、画面の DPI を返す。MDT_EFFECTIVE_DPI を指定し、画面ごとの DPI に対応した呼び出し方をすると、利用者がその画面に設定した DPI が返る。96 DPI が 100% に当たる。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "display-scale",
+    "api": "SetThreadDpiAwarenessContext(PER_MONITOR_AWARE_V2) + EnumDisplayMonitors + GetDpiForMonitor(MDT_EFFECTIVE_DPI); percent = DPI * 100 / 96",
+    "command": null,
+    "unit": "percent",
+    "unverified": {
+      "en": "Not verified on a real PC. The verification machines have one virtual display at 100%; a display with another scale, and a PC with two or more displays, were not read.",
+      "ja": "実機では確かめていない。検証の環境にあるのは、100% の仮想の画面が1つだけ。ほかの拡大率の画面と、画面が2つ以上あるPCは、読んでいない。"
+    },
+    "policy": null
+  },
+  "want": {
+    "value": 100,
+    "profiles": {
+      "streamer": null,
+      "video-playout": 100,
+      "audio-playout": null
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Settings > System > Display and select the display. Under Scale & layout, set Scale to 100%. Then let Livenest read the values again. Livenest does not change this by itself: no documented way to set the scale of a display was found.",
+      "ja": "「設定」＞「システム」＞「ディスプレイ」を開き、画面を選ぶ。「スケールとレイアウト」の「スケール」（Scale）を 100% にする。そのあと、Livenest で値を読み直す。Livenest は、この設定を自分では変えない。画面の拡大率を設定する公式の方法が見つからなかったため。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "Selected by default only for the video playout profile. Some apps may need a sign-out before they follow the new scale.",
+      "ja": "最初から選ばれているのは、用途の組「映像送出機」だけ。アプリによっては、サインアウトするまで新しい拡大率にならないことがある。"
+    }
+  },
+  "risk": {
+    "en": "Text and controls become small on high-resolution displays. Microsoft's support page says it is typically best to choose the scale marked (Recommended).",
+    "ja": "解像度の高い画面では、文字や操作の部品が小さくなる。Microsoft のサポートの説明では、ふつうは「（推奨）」と付いた拡大率を選ぶのがよい、とされている。"
+  }
+}

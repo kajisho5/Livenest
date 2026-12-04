@@ -1,0 +1,69 @@
+{
+  "id": "win.notify.do-not-disturb-on",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Turn on Do not disturb during the show (Livenest cannot check this)",
+    "ja": "本番の間、応答不可をオンにする（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "Do not disturb silences notifications. With it on, only banners for alarms, reminders and the apps you choose appear; other notifications go straight to the notification center. This keeps notification banners off the screen of a playout PC during the show.",
+    "ja": "応答不可は、通知を静かにする。オンの間、画面に出るのは、アラーム、リマインダー、選んだアプリの通知だけ。ほかの通知は、そのまま通知センターに入る。本番の間、送出機の画面に通知が出るのを避けられる。"
+  },
+  "source": [
+    {
+      "url": "https://support.microsoft.com/en-us/windows/experience/notifications-and-do-not-disturb-in-windows",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "To manually turn on do not disturb, open the notification center and select the bell icon. This silences all notifications until you turn it off. With do not disturb on, you will only receive banners for alarms, reminders, and apps of your choice. Other notifications are sent directly to the notification center.",
+        "ja": "応答不可を手でオンにするには、通知センターを開き、ベルのアイコンを選ぶ。オフにするまで、すべての通知が静かになる。オンの間、画面に出るのは、アラーム、リマインダー、選んだアプリの通知だけ。ほかの通知は、そのまま通知センターに入る。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Microsoft's page describes this setting and how to change it on screen. No documented way to read it from a program was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Microsoft の説明には、この設定の意味と画面での変え方がある。プログラムから読む公式の方法は、見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "Do not disturb is on",
+      "ja": "応答不可がオンになっている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open the notification center (select the date and time on the taskbar) and select the bell icon to turn on do not disturb. In Settings > System > Notifications you can choose which calls, reminders and apps are still allowed. Turn it off the same way after the show.",
+      "ja": "通知センターを開き（タスク バーの日付と時刻を選ぶ）、ベルのアイコンを選んで、応答不可をオンにする。「設定」＞「システム」＞「通知」で、オンの間も通す通話・リマインダー・アプリを選べる。本番が終わったら、同じ方法でオフにする。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none"
+  },
+  "risk": {
+    "en": "Notifications you may want during the show (for example a warning from another app) are not shown as banners either, unless you allow that app.",
+    "ja": "本番中に見たい通知（たとえば、ほかのアプリの警告）も、そのアプリを許可しない限り、画面には出ない。"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "win.audio.exclusive-mode-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Do not allow exclusive mode, for each audio device (Livenest cannot check this)",
+    "ja": "排他モードを使わせない（音の機材ごと）（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "When exclusive-mode use of a device is enabled, one application can take exclusive control of the device. While it does, other applications cannot play or record through that device. With exclusive mode disabled, the device plays and records only shared-mode streams, so no application can take the device away from the others.",
+    "ja": "排他モードが使える機材は、1つのアプリが独り占めできる。その間、ほかのアプリはその機材で音を出すことも録ることもできない。排他モードを使えなくすると、その機材は共有モードの音だけを扱う。どのアプリも、機材をほかのアプリから取り上げられなくなる。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/coreaudio/exclusive-mode-streams",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "For each playback and capture device, the user can control whether the device can be used in exclusive mode. If the user disables exclusive-mode use of the device, the device can be used to play or record only shared-mode streams. To change it: Sound control panel (Mmsys.cpl) > device > Properties > Advanced > 'Allow applications to take exclusive control of this device'.",
+        "ja": "再生・録音の機材ごとに、排他モードで使えるかどうかを利用者が決められる。使えなくすると、その機材は共有モードの音だけを扱う。変えるには、サウンドのコントロール パネル（Mmsys.cpl）＞機材＞「プロパティ」＞「詳細」＞「アプリケーションによりこのデバイスを排他的に制御できるようにする」。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Microsoft's documentation describes this setting and how to change it on screen, but no documented way to read its value was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Microsoft の説明には、この設定の意味と画面での変え方がある。しかし、値を読む公式の方法は見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "'Allow applications to take exclusive control of this device' is cleared, on each device you use",
+      "ja": "使う機材ごとに、「アプリケーションによりこのデバイスを排他的に制御できるようにする」のチェックが外れている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": null
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Run mmsys.cpl (the Sound control panel). On the Playback tab (and then the Recording tab), select a device, select Properties, then the Advanced tab. Clear 'Allow applications to take exclusive control of this device' and select OK. Do this for each device you use.",
+      "ja": "mmsys.cpl（サウンドのコントロール パネル）を開く。「再生」のタブ（そのあと「録音」のタブ）で機材を選び、「プロパティ」＞「詳細」のタブを開く。「アプリケーションによりこのデバイスを排他的に制御できるようにする」（Allow applications to take exclusive control of this device）のチェックを外し、「OK」を押す。使う機材ごとに行う。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "Not selected by default for the audio playout profile, because playback software there may rely on exclusive mode.",
+      "ja": "用途の組「音響送出機」では、最初は選ばれていない。再生ソフトが排他モードに頼っていることがあるため。"
+    }
+  },
+  "risk": {
+    "en": "Applications that play sound through WASAPI exclusive mode (some playback software) can no longer use that device in exclusive mode and may fail to play. Software that uses ASIO is a different path and is not covered by Microsoft's page.",
+    "ja": "WASAPI の排他モードで音を出すソフト（一部の再生ソフト）は、その機材を排他モードで使えなくなり、音を出せなくなることがある。ASIO を使うソフトは別の経路で、Microsoft の説明の対象ではない。"
+  }
+}

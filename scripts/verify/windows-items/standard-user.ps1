@@ -43,6 +43,11 @@ try {
         Write-Host '----- output written by the standard user -----'
         Get-Content -LiteralPath $outFile -Encoding UTF8 | ForEach-Object { Write-Host $_ }
         Write-Host '----- end -----'
+        # 管理者ではないユーザーでの読みが失敗していたら、この確認も失敗にする
+        if (-not (Select-String -LiteralPath $outFile -Pattern 'verify-items.ps1 exit code 0' -SimpleMatch -Quiet)) {
+            Write-Host 'the read as a standard user did not finish with exit code 0'
+            $status = 'failed'
+        }
     } else {
         Write-Host 'no output file was written by the standard user'
         if ($status -eq 'ran') { $status = 'failed' }

@@ -1,0 +1,78 @@
+{
+  "id": "win.update.active-hours",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Set Windows Update active hours to cover the show (Livenest cannot check this)",
+    "ja": "更新のアクティブ時間を、本番の時間に合わせる（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "A PC might need to restart to finish installing updates. Active hours tell Windows when the PC is usually in use, to help prevent inconvenient restarts. Setting them to cover the show helps keep such a restart away from it.",
+    "ja": "更新を仕上げるために、PCの再起動が要ることがある。アクティブ時間は、PCをふだん使っている時間を Windows に知らせ、都合の悪い再起動を避けやすくするもの。本番の時間を含むように設定すると、その再起動が本番に重なりにくくなる。"
+  },
+  "source": [
+    {
+      "url": "https://support.microsoft.com/en-us/windows/deployment/updates-lifecycle/keep-your-pc-up-to-date-with-active-hours",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Occasionally, your PC might need to restart to finish installing updates. You can set active hours to let Windows know when you're usually using your PC to help prevent inconvenient restarts. Settings > Windows Update > Advanced options > Active hours > Manually.",
+        "ja": "更新を仕上げるために、PCの再起動が要ることがある。アクティブ時間を設定すると、PCをふだん使っている時間を Windows に知らせ、都合の悪い再起動を避けやすくなる。「設定」＞「Windows Update」＞「詳細オプション」＞「アクティブ時間」＞「手動」。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/deployment/update/waas-restart",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "For programs, the documented registry values for active hours are under the policy key HKLM\\Software\\Policies\\Microsoft\\Windows\\WindowsUpdate. Microsoft says not to use the registry unless group policy or MDM cannot be used.",
+        "ja": "プログラム向けに説明されているアクティブ時間のレジストリの値は、ポリシーのキー HKLM\\Software\\Policies\\Microsoft\\Windows\\WindowsUpdate の下にある。Microsoft は、グループポリシーやMDMが使えない場合を除いて、レジストリを使わないように、としている。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "The only documented way to read or set this from a program is a policy location, and Livenest does not write there. No documented place holds the value that the Settings app uses. Livenest shows the steps only and never shows this item as set.",
+      "ja": "プログラムから読む・変える公式の方法は、ポリシーの置き場所だけで、Livenest はそこに書かない。設定の画面が使う値の置き場所は、公式の説明に見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "Active hours are set manually and include the hours of the show",
+      "ja": "アクティブ時間が「手動」で、本番の時間を含んでいる"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Settings > Windows Update > Advanced options. Select Active hours, choose Manually from the Adjust active hours dropdown, and set the start and end times so that they include the show.",
+      "ja": "「設定」＞「Windows Update」＞「詳細オプション」を開く。「アクティブ時間」を選び、「アクティブ時間の調整」で「手動」を選んで、開始と終了の時刻を、本番の時間を含むように設定する。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none"
+  },
+  "risk": {
+    "en": "Active hours help prevent restarts; the page does not say that a restart can never happen. Updates that need a restart finish later.",
+    "ja": "アクティブ時間は、再起動を避けやすくするもの。再起動が決して起きない、とは書かれていない。再起動が要る更新は、仕上がるのが遅くなる。"
+  }
+}

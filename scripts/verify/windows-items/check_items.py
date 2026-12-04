@@ -5,6 +5,8 @@
   - 5.1 の欄（id, os, title, why, source, read, want, apply, revert, needs, risk）がすべてある
   - source に根拠URL（https）と確認日（YYYY-MM-DD）がある
   - 自動の apply があるなら revert がある。手で行う項目（apply.kind = manual）には手順がある
+  - 機材ごとの項目（each）には、kind・filter・key・label がある
+  - 手順だけの項目（read.kind = none）は、確かめられないことを定義と名前に書いていて、自動の変え方を持たない
   - id が重ならない。ファイル名が id と同じ
   - 人が読む文は、英語と日本語の両方がある
   - 日本語の文に「版」を使っていない
@@ -22,6 +24,10 @@ REQUIRED = ["id", "os", "title", "why", "source", "read", "want", "apply", "reve
 OS_FAMILIES = {"windows", "macos"}
 ID_PATTERN = re.compile(r"^(win|mac)\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$")
 RESTART = {"none", "sign-out", "restart"}
+EACH_KINDS = {"audio-endpoint", "network-adapter", "usb-hub", "display"}
+# 手順だけの項目の名前に、必ず入れる言葉（画面で「確かめられない」と分かるように）
+CANNOT_CHECK_EN = "cannot check"
+CANNOT_CHECK_JA = "確かめられない"
 BANNED_JA = "版"  # 「バージョン」と書く決まりの字
 
 
@@ -106,6 +112,31 @@ def check_item(item, filename):
     read = item["read"]
     if not isinstance(read, dict) or not isinstance(read.get("kind"), str):
         errors.append("read.kind is required")
+
+    steps_only = isinstance(read, dict) and read.get("kind") == "none"
+    if steps_only:
+        if not is_text(read.get("cannot_check")):
+            errors.append("a steps-only item needs read.cannot_check in 'en' and 'ja'")
+        title = item["title"]
+        if is_text(title) and (CANNOT_CHECK_EN not in title["en"].lower() or CANNOT_CHECK_JA not in title["ja"]):
+            errors.append(f"the title of a steps-only item must say '{CANNOT_CHECK_EN}' (en) and '{CANNOT_CHECK_JA}' (ja)")
+        if not (isinstance(item["apply"], dict) and item["apply"].get("kind") == "manual"):
+            errors.append("a steps-only item must have apply.kind 'manual'")
+        if "each" in item:
+            errors.append("a steps-only item cannot have 'each' (there is nothing to read for each device)")
+
+    if "each" in item:
+        each = item["each"]
+        if not isinstance(each, dict):
+            errors.append("each must be an object")
+        else:
+            if each.get("kind") not in EACH_KINDS:
+                errors.append(f"each.kind must be one of {sorted(EACH_KINDS)}")
+            if not isinstance(each.get("filter"), dict):
+                errors.append("each.filter must be an object (use {} for no filter)")
+            for field in ("key", "label"):
+                if not isinstance(each.get(field), str) or not each[field].strip():
+                    errors.append(f"each.{field} is required")
 
     want = item["want"]
     if not isinstance(want, dict) or "value" not in want or not isinstance(want.get("profiles"), dict):

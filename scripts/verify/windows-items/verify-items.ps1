@@ -78,6 +78,13 @@ function Invoke-Cli([string]$Exe, [string[]]$Arguments) {
 function Read-Item($Item) {
     $r = $Item.read
     switch ($r.kind) {
+        'none' {
+            # 手順だけの項目。値を読む方法がないので、読まない。「設定済み」とも出さない
+            return @{ state = 'cannot-check'; value = $null; detail = 'steps-only item: there is no value to read' }
+        }
+        'display-scale' { return (Read-Each (Get-LnDisplayScales)) }
+        'audio-endpoint-property' { return (Read-Each (Get-LnAudioEnhancements)) }
+        'network-adapter-power' { return (Read-Each (Get-LnAdapterPowerSaving)) }
         'power-active-scheme' {
             return @{ state = 'read'; value = (Get-LnActiveScheme) }
         }
@@ -101,6 +108,14 @@ function Read-Item($Item) {
         }
         default { throw "unknown read kind: $($r.kind)" }
     }
+}
+
+# 機材ごとの項目の結果。機材が1つもなければ「当てはまらない」（「設定済み」とは出さない）
+function Read-Each($Devices) {
+    if (@($Devices).Count -eq 0) {
+        return @{ state = 'not-applicable'; value = $null; detail = 'no device of this kind on this machine'; devices = @() }
+    }
+    return @{ state = 'read-each'; value = "$(@($Devices).Count) device(s)"; devices = @($Devices) }
 }
 
 # 値を書く。変えるときも戻すときも、同じ口を使う。
@@ -137,6 +152,7 @@ function Same($A, $B) {
 
 function Format-Read($R) {
     if ($R.state -eq 'not-applicable') { return "not applicable ($($R.detail))" }
+    if ($R.state -eq 'cannot-check') { return "cannot check ($($R.detail))" }
     return "$($R.value)"
 }
 
@@ -168,6 +184,12 @@ foreach ($file in $files) {
         $res.read = $before.state
         $res.before = $before.value
         Show "  READ -> $(Format-Read $before)"
+        if ($before.state -eq 'read-each') {
+            foreach ($d in $before.devices) {
+                if ($d.state -eq 'read') { Show "    device: $($d.label) | key=$($d.key) | value=$($d.value) $($d.detail)" }
+                else { Show "    device: $($d.label) | key=$($d.key) | could not read ($($d.detail))" }
+            }
+        }
         $policy = $item.read.policy
         if ($policy -and $policy.kind -eq 'power-setting-access-check') {
             if ($item.read.kind -eq 'power-setting') { $rc = Test-LnPowerPolicy 0 $item.read.setting }
@@ -184,6 +206,8 @@ foreach ($file in $files) {
         } elseif ($item.apply.kind -eq 'manual') {
             $res.change = 'manual item (nothing to change)'
             Show '  manual item: nothing is changed'
+        } elseif ($before.state -eq 'read-each') {
+            throw "item $($item.id) has an automatic apply for each device; this script cannot exercise that yet"
         } elseif ($before.state -ne 'read') {
             $res.change = 'not exercised (not applicable on this machine)'
             Show '  not applicable here: change and revert are NOT exercised'
@@ -233,10 +257,16 @@ foreach ($file in $files) {
             }
         }
     } catch {
-        $res.read = 'FAILED'
         $res.error = $_.Exception.Message
-        Show "  READ FAILED: $($_.Exception.Message)"
-        $failed = $true
+        if (-not $isAdmin -and $item.needs.admin.read -eq $true) {
+            # 定義に「読むのに管理者の権限が要る」と書いてある項目。権限がないので「分からない」になる
+            $res.read = 'needs-administrator'
+            Show "  READ -> unknown: needs administrator, as the definition says ($($_.Exception.Message))"
+        } else {
+            $res.read = 'FAILED'
+            Show "  READ FAILED: $($_.Exception.Message)"
+            $failed = $true
+        }
     }
     $results += [pscustomobject]$res
     Show ''

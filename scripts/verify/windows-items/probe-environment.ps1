@@ -259,110 +259,23 @@ Section 'E. audio endpoints (per-device settings)' {
             Show "  registry $path -> (key not present)"
         }
     }
-    Add-Type -TypeDefinition @'
-using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-
-namespace LnAudio
-{
-    [StructLayout(LayoutKind.Sequential)]
-    public struct PropertyKey { public Guid fmtid; public uint pid; }
-
-    [StructLayout(LayoutKind.Explicit, Size = 24)]
-    public struct PropVariant
-    {
-        [FieldOffset(0)] public ushort vt;
-        [FieldOffset(8)] public uint ulVal;
-        [FieldOffset(8)] public IntPtr pointer;
-    }
-
-    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    public interface IPropertyStore
-    {
-        [PreserveSig] int GetCount(out int count);
-        [PreserveSig] int GetAt(int index, out PropertyKey key);
-        [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value);
-    }
-
-    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    public interface IMMDevice
-    {
-        [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, out IntPtr iface);
-        [PreserveSig] int OpenPropertyStore(int access, out IPropertyStore properties);
-        [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
-        [PreserveSig] int GetState(out int state);
-    }
-
-    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    public interface IMMDeviceCollection
-    {
-        [PreserveSig] int GetCount(out int count);
-        [PreserveSig] int Item(int index, out IMMDevice device);
-    }
-
-    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    public interface IMMDeviceEnumerator
-    {
-        [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection devices);
-    }
-
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    public class MMDeviceEnumerator { }
-
-    public static class Probe
-    {
-        [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant pv);
-
-        static string Read(IPropertyStore store, string fmtid, uint pid)
-        {
-            PropertyKey key = new PropertyKey { fmtid = new Guid(fmtid), pid = pid };
-            PropVariant pv;
-            int hr = store.GetValue(ref key, out pv);
-            if (hr != 0) return "hr=0x" + hr.ToString("X8");
-            string s;
-            if (pv.vt == 0) s = "(empty)";
-            else if (pv.vt == 31) s = Marshal.PtrToStringUni(pv.pointer);
-            else if (pv.vt == 19 || pv.vt == 11) s = "vt=" + pv.vt + " value=" + pv.ulVal;
-            else s = "vt=" + pv.vt;
-            PropVariantClear(ref pv);
-            return s;
-        }
-
-        // dataFlow 2 = eAll, stateMask 0xF = DEVICE_STATEMASK_ALL, access 0 = STGM_READ
-        public static List<string> List()
-        {
-            List<string> lines = new List<string>();
-            IMMDeviceEnumerator en = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-            IMMDeviceCollection col;
-            int hr = en.EnumAudioEndpoints(2, 0xF, out col);
-            if (hr != 0) { lines.Add("EnumAudioEndpoints failed hr=0x" + hr.ToString("X8")); return lines; }
-            int count;
-            col.GetCount(out count);
-            lines.Add("IMMDeviceEnumerator::EnumAudioEndpoints(eAll, all states) -> " + count + " endpoints");
-            for (int i = 0; i < count; i++)
-            {
-                IMMDevice dev;
-                col.Item(i, out dev);
-                string id; int state;
-                dev.GetId(out id);
-                dev.GetState(out state);
-                IPropertyStore store;
-                hr = dev.OpenPropertyStore(0, out store);
-                if (hr != 0) { lines.Add("  [" + i + "] " + id + " state=" + state + " OpenPropertyStore hr=0x" + hr.ToString("X8")); continue; }
-                lines.Add("  [" + i + "] id=" + id + " state=" + state);
-                lines.Add("      PKEY_Device_FriendlyName = " + Read(store, "a45c254e-df1c-4efd-8020-67d146a850e0", 14));
-                lines.Add("      PKEY_AudioEndpoint_Disable_SysFx {1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5 = " + Read(store, "1da5d803-d492-4edd-8c23-e0c0ffee7f0e", 5));
-                lines.Add("      (not documented) {b3f8fa53-0004-438e-9003-51a46e139bfc},3 = " + Read(store, "b3f8fa53-0004-438e-9003-51a46e139bfc", 3));
-                lines.Add("      (not documented) {b3f8fa53-0004-438e-9003-51a46e139bfc},4 = " + Read(store, "b3f8fa53-0004-438e-9003-51a46e139bfc", 4));
-            }
-            return lines;
-        }
-    }
-}
-'@
-    foreach ($line in [LnAudio.Probe]::List()) { Show "  $line" }
+    $all = @([LnDevices]::AudioEndpoints(0xF))
+    Show "  IMMDeviceEnumerator::EnumAudioEndpoints(eAll, all states) -> $($all.Count) endpoints"
+    foreach ($line in $all) { Show "    id|name|PKEY_AudioEndpoint_Disable_SysFx = $line" }
     Reg 'HKCU' 'Software\Microsoft\Multimedia\Audio' 'UserDuckingPreference'
+}
+
+Section 'E1b. audio enhancements: the numbers behind ENDPOINT_SYSFX_ENABLED / DISABLED (Windows SDK header)' {
+    $roots = @("${env:ProgramFiles(x86)}\Windows Kits\10\Include", "$env:ProgramFiles\Windows Kits\10\Include") | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+    $headers = @()
+    foreach ($root in $roots) { $headers += @(Get-ChildItem -LiteralPath $root -Recurse -Filter 'mmdeviceapi.h' -ErrorAction SilentlyContinue) }
+    if ($headers.Count -eq 0) {
+        Show '  mmdeviceapi.h was not found on this machine (no Windows SDK); the numbers could not be read here'
+        return
+    }
+    $h = $headers | Sort-Object FullName | Select-Object -Last 1
+    Show "  $($h.FullName)"
+    Select-String -LiteralPath $h.FullName -Pattern 'ENDPOINT_SYSFX_(ENABLED|DISABLED)' | ForEach-Object { Show "    line $($_.LineNumber): $($_.Line.Trim())" }
 }
 
 Section 'E2. screen saver: what SPI_GETSCREENSAVEACTIVE reflects' {
@@ -374,10 +287,20 @@ Section 'E2. screen saver: what SPI_GETSCREENSAVEACTIVE reflects' {
     Show "  $env:SystemRoot\System32\scrnsave.scr exists -> $(Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\scrnsave.scr'))"
 }
 
+Section 'E3. displays (per-device settings)' {
+    $d = @([LnDevices]::Displays())
+    Show "  EnumDisplayMonitors -> $($d.Count) displays"
+    foreach ($line in $d) { Show "    device|primary|effective DPI|GetDpiForMonitor result = $line" }
+    Reg 'HKCU' 'Control Panel\Desktop' 'LogPixels'
+}
+
 Section 'F. network adapters (per-device settings)' {
     Get-NetAdapter | ForEach-Object { Show "  adapter: $($_.Name) | $($_.InterfaceDescription) | $($_.Status)" }
     $pm = @(Get-NetAdapterPowerManagement)
     Show "  Get-NetAdapterPowerManagement -> $($pm.Count) objects"
+    $rows = @(Get-CimInstance -Namespace 'root/StandardCimv2' -ClassName 'MSFT_NetAdapterPowerManagementSettingData')
+    Show "  MSFT_NetAdapterPowerManagementSettingData -> $($rows.Count) objects"
+    foreach ($r in $rows) { Show "    $($r.Name): InstanceID=$($r.InstanceID) AllowComputerToTurnOffDevice=$($r.AllowComputerToTurnOffDevice) (0=Unsupported 1=Disabled 2=Enabled)" }
     foreach ($p in $pm) {
         Show "    $($p.Name): AllowComputerToTurnOffDevice=$($p.AllowComputerToTurnOffDevice) SelectiveSuspend=$($p.SelectiveSuspend) DeviceSleepOnDisconnect=$($p.DeviceSleepOnDisconnect) WakeOnMagicPacket=$($p.WakeOnMagicPacket)"
     }
