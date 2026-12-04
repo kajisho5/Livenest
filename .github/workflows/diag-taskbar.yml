@@ -34,10 +34,11 @@ jobs:
           }
           Shot "0-before"
           # 1. 対照：Git に付いてくる、アイコン付きのアプリ（タスクバーに留めていないもの）
-          $mintty = Start-Process -FilePath "C:\Program Files\Git\usr\bin\mintty.exe" -PassThru
+          # mintty は起動した直後に別のプロセスに入れ替わるので、名前で止める
+          Start-Process -FilePath "C:\Program Files\Git\usr\bin\mintty.exe"
           Start-Sleep -Seconds 15
           Shot "1-mintty"
-          Stop-Process -Id $mintty.Id
+          Get-Process -Name mintty | Stop-Process
           Start-Sleep -Seconds 3
           # 2. 組み立てたままの Livenest
           $app = Start-Process -FilePath "target/release/livenest.exe" -PassThru
@@ -55,6 +56,7 @@ jobs:
           Shot "3-livenest-installed"
           Stop-Process -Id $app2.Id
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: diag-taskbar
           path: diag/
