@@ -1,0 +1,73 @@
+{
+  "id": "mac.startup.automatic-login",
+  "os": {
+    "family": "macos",
+    "min_version": "15",
+    "max_version": "26",
+    "note": {
+      "en": "Checked on macOS 15 (Sequoia) and macOS 26 (Tahoe) only. Outside this range Livenest shows the item as unknown.",
+      "ja": "確かめたのは macOS 15（Sequoia）と macOS 26（Tahoe）だけ。この範囲の外では、Livenest は「分からない」と出す。"
+    }
+  },
+  "title": {
+    "en": "Automatic login (Livenest cannot check this)",
+    "ja": "自動ログイン（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "When automatic login is turned on for a user account, the Mac logs in to that account by itself during startup. A playout Mac can then come back to the desktop after a restart without anyone typing a password. Apple's page says automatic login is not available while FileVault is turned on. No profile selects this item by default, because anyone who can start the Mac gets into the account.",
+    "ja": "ユーザーアカウントの自動ログインをオンにすると、Macは起動のとき、そのアカウントに自分でログインする。送出機が再起動したあと、誰もパスワードを入力しなくてもデスクトップまで戻れる。Apple の説明によると、FileVault がオンの間は、自動ログインを使えない。Macを起動できる人は誰でもそのアカウントに入れてしまうので、どの用途の組でも、最初は選ばれていない。"
+  },
+  "source": [
+    {
+      "url": "https://support.apple.com/en-us/102316",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "When automatic login is turned on for a macOS user account, the Mac automatically logs in to that account during startup. macOS Ventura 13 or later: System Settings > Users & Groups, choose an account from the 'Automatically log in as' menu, then enter the account password. If the setting is dimmed, manual login is required, for example when FileVault is turned on, when a profile from your organization prohibits automatic login, or when the account uses an Apple Account password to log in. You might still need to log in after logging out, switching users or locking the screen.",
+        "ja": "macOS のユーザーアカウントで自動ログインをオンにすると、Macは起動のとき、そのアカウントに自動でログインする。macOS Ventura 13 以降：「システム設定」＞「ユーザとグループ」で、「自動ログインのアカウント」メニューからアカウントを選び、アカウントのパスワードを入力する。設定がグレイ表示のときは、手動のログインが必須になっている。たとえば、FileVault がオンのとき、組織のプロファイルが自動ログインを禁じているとき、アカウントが Apple Account のパスワードでログインする設定のとき。ログアウトしたあと、ユーザーを切り替えたあと、画面をロックしたあとは、ログインが要ることがある。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Apple's page describes this setting and how to change it on screen. No way to read it from a program that Apple documents was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Apple の説明には、この設定の意味と画面での変え方がある。プログラムから読む方法で、Apple が説明しているものは見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "An account is chosen in the 'Automatically log in as' menu",
+      "ja": "「自動ログインのアカウント」メニューでアカウントが選ばれている"
+    },
+    "profiles": {
+      "streamer": null,
+      "video-playout": null,
+      "audio-playout": null
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Use this only on a Mac that is physically secured. Open System Settings, click Users & Groups in the sidebar, choose the account from the 'Automatically log in as' menu, then enter the account password. If the menu is dimmed, manual login is required: Apple's page gives FileVault being turned on, a profile from your organization, and an account that logs in with an Apple Account password as examples. Livenest does not turn FileVault off and does not ask you to. The wording on screen was taken from Apple's pages and was not checked on a real screen.",
+      "ja": "物理的に守られているMacに限って使う。「システム設定」を開き、サイドバーで「ユーザとグループ」をクリックする。「自動ログインのアカウント」メニューからアカウントを選び、アカウントのパスワードを入力する。メニューがグレイ表示のときは、手動のログインが必須になっている。Apple の説明は、FileVault がオンの場合、組織のプロファイルが禁じている場合、Apple Account のパスワードでログインするアカウントの場合を例に挙げている。Livenest は FileVault を切らないし、切るように勧めもしない。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "restart",
+    "note": {
+      "en": "No profile selects this item by default. Livenest never reads or stores a password. The change shows at the next startup.",
+      "ja": "どの用途の組でも、最初は選ばれていない。Livenest はパスワードを読まないし、保存しない。変えた結果は、次に起動したときに出る。"
+    }
+  },
+  "risk": {
+    "en": "Anyone who can start the Mac gets into that account without a password.",
+    "ja": "Macを起動できる人は誰でも、パスワードなしでそのアカウントに入れてしまう。"
+  }
+}

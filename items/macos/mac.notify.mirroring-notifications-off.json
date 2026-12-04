@@ -1,0 +1,82 @@
+{
+  "id": "mac.notify.mirroring-notifications-off",
+  "os": {
+    "family": "macos",
+    "min_version": "15",
+    "max_version": "26",
+    "note": {
+      "en": "Checked on macOS 15 (Sequoia) and macOS 26 (Tahoe) only. Outside this range Livenest shows the item as unknown.",
+      "ja": "確かめたのは macOS 15（Sequoia）と macOS 26（Tahoe）だけ。この範囲の外では、Livenest は「分からない」と出す。"
+    }
+  },
+  "title": {
+    "en": "Pause notifications while mirroring or sharing the display (Livenest cannot check this)",
+    "ja": "画面のミラーリング中・共有中は通知を止める（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "Notifications settings can pause or allow notifications while you mirror or share the display. Apple's page gives a presentation as the example. On a playout Mac whose display is mirrored to the output, pausing them keeps notifications off the mirrored picture. Apple's page speaks of mirroring and sharing only; it does not say that the setting covers a display used as an extended desktop.",
+    "ja": "「通知」設定で、画面をミラーリング・共有している間の通知を、止めるか許可するかを選べる。Apple の説明は、プレゼンテーションを例に挙げている。画面を出力にミラーリングしている送出機では、止めておくと、ミラーリングした映像に通知が出ない。Apple の説明が言っているのは、ミラーリングと共有だけ。デスクトップを広げて使う画面（拡張）にも効くとは書かれていない。"
+  },
+  "source": [
+    {
+      "url": "https://support.apple.com/guide/mac-help/mh40583/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "macOS 26: 'Show Notifications: when mirroring or sharing the display': pause or allow notifications when you mirror or share the display. 'Notifications Off': pause notifications. 'Allow Notifications': let notifications appear. For example, you might want to pause notifications while you're giving a presentation.",
+        "ja": "macOS 26：「通知を表示: ディスプレイをミラーリング中または共有中」。画面をミラーリング・共有している間の通知を、一時停止するか許可する。「通知オフ」は通知を一時停止する。「通知を許可」は通知を表示する。たとえば、プレゼンテーションの間は通知を止めたい場合がある。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/mac-help/mh40583/15.0/mac/15.0",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "macOS 15: 'Allow notifications when mirroring or sharing the display': pause or allow notifications when you mirror or share the display (for example, when playing a presentation).",
+        "ja": "macOS 15：「ディスプレイのミラーリング中または共有中に通知を許可」。画面をミラーリング・共有している間（プレゼンテーションの再生中など）の通知を、一時停止するか許可する。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Apple's page describes this setting and how to change it on screen. No way to read it from a program that Apple documents was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Apple の説明には、この設定の意味と画面での変え方がある。プログラムから読む方法で、Apple が説明しているものは見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "Notifications are paused while the display is mirrored or shared",
+      "ja": "画面のミラーリング中・共有中は、通知が一時停止になっている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open System Settings and click Notifications in the sidebar. On macOS 26: next to 'Show Notifications: when mirroring or sharing the display', choose 'Notifications Off'. On macOS 15: turn off 'Allow notifications when mirroring or sharing the display'. The wording on screen was taken from Apple's pages and was not checked on a real screen.",
+      "ja": "「システム設定」を開き、サイドバーで「通知」をクリックする。macOS 26 では、「通知を表示: ディスプレイをミラーリング中または共有中」で「通知オフ」を選ぶ。macOS 15 では、「ディスプレイのミラーリング中または共有中に通知を許可」をオフにする。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "The setting belongs to the logged-in user.",
+      "ja": "この設定は、ログインしているユーザーごとのもの。"
+    }
+  },
+  "risk": {
+    "en": "While the display is mirrored or shared, notifications you may want (for example a warning from another app) are paused too.",
+    "ja": "画面をミラーリング・共有している間は、見たい通知（たとえば、ほかのアプリの警告）も止まる。"
+  }
+}

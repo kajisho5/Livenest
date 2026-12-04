@@ -1,0 +1,105 @@
+{
+  "id": "mac.power.display-never-off-ac",
+  "os": {
+    "family": "macos",
+    "min_version": "15",
+    "max_version": "26",
+    "note": {
+      "en": "Checked on macOS 15 (Sequoia) and macOS 26 (Tahoe) only. Outside this range Livenest shows the item as unknown.",
+      "ja": "確かめたのは macOS 15（Sequoia）と macOS 26（Tahoe）だけ。この範囲の外では、Livenest は「分からない」と出す。"
+    }
+  },
+  "title": {
+    "en": "Never turn the display off automatically, on wall power (check only; set by hand)",
+    "ja": "画面を自動で消さない（電源アダプタにつないでいるとき。確かめるだけ。設定は手で行う）"
+  },
+  "why": {
+    "en": "This setting is the display sleep timer: the display turns off after this many minutes of inactivity. The value 0 disables the timer. On a playout Mac the picture on the output must stay on while nobody touches the keyboard or mouse.",
+    "ja": "この設定は、画面のスリープのタイマー。操作がないまま、この分数が過ぎると画面が消える。0 にするとタイマーが止まる。送出機では、誰もキーボードやマウスに触らない間も、出力の画面を出し続けたい。"
+  },
+  "source": [
+    {
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/PowerManagement/main/pmset/pmset.1",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "pmset(1), Apple's manual page (the same text is installed on the Mac: man pmset): 'displaysleep - display sleep timer; replaces 'dim' argument in 10.4 (value in minutes, or 0 to disable)'. 'pmset -g custom displays custom settings for all power sources.' 'pmset -g cap displays which power management features the machine supports.' The -c flag applies a setting to charger (wall power). 'pmset must be run as root in order to modify any settings.'",
+        "ja": "pmset(1)（Apple のマニュアル。同じ文がMacにも入っている：man pmset）：displaysleep は画面のスリープのタイマー（値は分。0 で無効）。pmset -g custom は、すべての電源について、設定されている値を表示する。pmset -g cap は、そのMacが対応している電源管理の機能を表示する。-c は、設定を電源アダプタ（壁の電源）のときに当てる。設定を変えるには、root として実行しなければならない。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/mac-help/mh11784/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Lock Screen settings: 'Turn display off on power adapter when inactive' and 'Turn display off on battery when inactive'.",
+        "ja": "「ロック画面」設定：「電源アダプタ接続時に使用していない場合はディスプレイをオフにする」と「バッテリー駆動時に使用していない場合はディスプレイをオフにする」。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/mac-help/mchle41a6ccd/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "System Settings > Lock Screen: click the pop-up menu next to 'Turn display off on power adapter when inactive', then choose an option.",
+        "ja": "「システム設定」＞「ロック画面」で、「電源アダプタ接続時に使用していない場合はディスプレイをオフにする」の横のポップアップメニューをクリックして、オプションを選ぶ。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "pmset-custom",
+    "power_source": "AC Power",
+    "setting": "displaysleep",
+    "command": "pmset -g custom",
+    "capability_command": "pmset -g cap",
+    "values": {
+      "0": {
+        "en": "Never (the timer is disabled)",
+        "ja": "しない（タイマーが止まっている）"
+      },
+      "other": {
+        "en": "Minutes of inactivity",
+        "ja": "操作がない時間（分）"
+      }
+    },
+    "not_applicable_when": "'displaysleep' is not listed under 'Capabilities for AC Power:' in the output of pmset -g cap (this Mac does not support the setting)",
+    "unverified": {
+      "en": "Not verified on a real Mac. The value was read on GitHub Actions virtual machines only, which have no battery, never sleep in practice and have no real disks or displays.",
+      "ja": "本物のMacでは確かめていない。値を読んだのは GitHub Actions の仮想のMacだけ。バッテリーがなく、実際にスリープすることもなく、本物のディスクや画面もない。"
+    },
+    "policy": null
+  },
+  "want": {
+    "value": 0,
+    "profiles": {
+      "streamer": 0,
+      "video-playout": 0,
+      "audio-playout": 0
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Terminal as a user who is an administrator and run: sudo pmset -c displaysleep 0  (to go back, run the same command with the previous number of minutes). In System Settings, Apple's page describes the pop-up menu next to 'Turn display off on power adapter when inactive' under Lock Screen; the page does not list the choices in that menu. The wording on screen was taken from Apple's page and was not checked on a real screen; Apple's page does not say that this option and the pmset value are the same setting. Then let Livenest read the value again.",
+      "ja": "管理者のユーザーで「ターミナル」を開き、sudo pmset -c displaysleep 0 を実行する（元に戻すときは、同じコマンドに前の分数を書く）。「システム設定」では、Apple の説明に「ロック画面」の「電源アダプタ接続時に使用していない場合はディスプレイをオフにする」の横のポップアップメニューがある。メニューの選択肢は、説明には書かれていない。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。この画面の設定と pmset の値が同じものだとは、Apple の説明には書かれていない。そのあと、Livenest で値を読み直す。"
+    },
+    "command": "sudo pmset -c displaysleep 0",
+    "undo_command": "sudo pmset -c displaysleep <previous value>"
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "none",
+    "note": {
+      "en": "Reads and changes the value for wall power (AC Power) only. The value on battery is not looked at. Changing it needs root, so on macOS Livenest only shows the steps for now.",
+      "ja": "読むのも変えるのも、電源アダプタにつないでいるとき（AC Power）の値だけ。バッテリーのときの値は見ない。変えるには root の権限が要るので、macOS では当面、Livenest は手順を見せるだけ。"
+    }
+  },
+  "risk": {
+    "en": "The display stays on when the Mac is left unattended. It keeps using power, and whatever is on screen stays visible.",
+    "ja": "放っておいても画面が消えなくなる。電力を使い続け、画面に出ているものが見えたままになる。"
+  }
+}

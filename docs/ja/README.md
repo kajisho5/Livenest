@@ -12,6 +12,7 @@
   <a href="../design.ja.md"><b>設計書</b></a> ·
   <a href="../../ROADMAP.md">ロードマップ</a> ·
   <a href="../../items/windows/">Windows の項目</a> ·
+  <a href="../../items/macos/">macOS の項目</a> ·
   <a href="../design/screens/">画面の見本</a> ·
   <a href="../../README.md">English</a>
 </p>
@@ -21,7 +22,7 @@
 </p>
 
 > **いまの状態：設計は承認済み。アプリ本体はまだ作っていません。配っているものはありません。**
-> 設計書、見た目、ロゴは 2026-12-04 に承認されました。いまあるのは下準備です。Windows の設定の定義が 22 と、それを確かめた記録があります。
+> 設計書、見た目、ロゴは 2026-12-04 に承認されました。いまあるのは下準備です。設定の定義が Windows に 22、macOS に 11 あり、それを確かめた記録があります。
 
 ![Livenest の画面の見本。8つの設定が1本の線でつながっている。3つには、配信向けになっていないことを示すアンバーの印が付き、2つには、手で行うことを示す破線の輪が付いている](../design/screens/N1-Before.png)
 
@@ -68,7 +69,7 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 |---|---|
 | 承認済み | 設計書、画面の見本、見た目の決まり（[`DESIGN.md`](../../DESIGN.md)）、ロゴ |
 | できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。 |
-| 作業中 | macOS の項目の確認（[#2](https://github.com/kajisho5/Livenest/issues/2)） |
+| 作業中 | macOS の項目の確認（[#2](https://github.com/kajisho5/Livenest/issues/2)）。11 の定義と記録は入りました。記録に書いた 4 つの質問が決まるまで、イシューは開けてあります。 |
 | まだ | アプリ本体。中核、値を読む部分、画面、変える・元に戻す部分 |
 
 予定しているバージョンは次のとおりです。
@@ -92,22 +93,38 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 
 ほかに 12 の候補を調べて、入れませんでした。候補ごとの理由は記録に書いてあります。
 
+### いまある macOS の項目
+
+[`items/macos/`](../../items/macos/) に、macOS 15（Sequoia）と macOS 26（Tahoe）向けの定義が 11 あります。自動で変えられる項目はありません。電源の設定は、変えるのに管理者の権限が要ります。macOS では当面、そういう設定を手で行う項目にしています。
+
+| 種類 | 項目 |
+|---|---|
+| 自動で変えられる（0） | なし |
+| 値を読んで確かめる。変えるのは手で行う（5） | スリープしない、画面を消さない、ハードディスクをスリープさせない（電源アダプタにつないでいるとき）。停電のあと自動で起動する。Power Nap を切る |
+| 手順だけ。Livenest では確かめられない（6） | 「おやすみモード」集中モード。画面のミラーリング中・共有中の通知。スクリーンセーバ（macOS 15 だけ）。自動ログイン。日付と時刻を自動で合わせる。macOS のアップデートの自動インストール |
+
+ほかに 3 つの候補を調べて、入れませんでした。候補ごとの理由は記録に書いてあります。
+
 ### 確かめたこと・確かめていないこと
 
-[`docs/verification/windows-items.md`](../verification/windows-items.md) と [`docs/verification/elevation.md`](../verification/elevation.md) の記録によります。
+[`docs/verification/windows-items.md`](../verification/windows-items.md)、[`docs/verification/macos-items.md`](../verification/macos-items.md)、[`docs/verification/elevation.md`](../verification/elevation.md) の記録によります。
 
-- 項目は GitHub Actions の使い捨ての仮想のPC 2 種類で動かしました。Windows 11 Enterprise（ARM64）と Windows Server 2025 です。
+- Windows の項目は GitHub Actions の使い捨ての仮想のPC 2 種類で動かしました。Windows 11 Enterprise（ARM64）と Windows Server 2025 です。
 - 自動で変えられる 7 項目はすべて、そこで「変える、読む、戻す、読む」を動かしました。値は元に戻りました。
 - 値は、管理者の権限がなくても読めました。ネットワーク アダプターの省電力だけは、読むのに管理者の権限が要ります。
 - 権限の求め方は Windows Server 2025 で試作を動かして確かめました。変えた先はテスト用のレジストリだけです。
+- macOS の項目は GitHub Actions の使い捨ての仮想のMac 4 種類で動かしました。macOS 15 と macOS 26 の、Apple シリコンと Intel です。
+- macOS の電源の 5 つの値は、そこで管理者の権限なしで読めました。停電のあとの起動は Intel の環境にだけ、Power Nap は Apple シリコンの環境にだけありました。設定がない環境では「当てはまらない」になります。
+- macOS の手で行う手順に書いたコマンド（`sudo pmset …`）は、そこで動かして、読み直して、元に戻しました。Power Nap のコマンドのあとは、`pmset` の出力に行が 1 つ（`SleepServices`）残ります。手順にそう書いてあります。
 
 確かめていないことは次のとおりです。
 
-- **本物のPC。** x64 の Windows 11 のデスクトップやノートPC、Windows 10、日本語の Windows では動かしていません。
+- **本物のPCとMac。** x64 の Windows 11 のデスクトップやノートPC、Windows 10、日本語の Windows では動かしていません。本物のMac、バッテリーのあるMac、日本語の macOS でも動かしていません。
+- **macOS 27。** GitHub Actions に macOS 27 の環境がありません。macOS の項目の範囲は macOS 15 から 26 までで、範囲の外では「分からない」と出します。
 - **機材が要ること。** 仮想のPCには音の機材も USB の機器もありません。オーディオの機能拡張は実際の機材から値を読んだことがありません。
 - 手で行う項目の手順と、画面の文言。実際の画面を開いて確かめていません。
 - Windows の権限の確認（UAC）の画面。検証の環境では出ないので、人が断ったときの動きは見ていません。
-- 会社のドメインやMDMで管理された設定。試したのはローカルのグループポリシーだけです。
+- 会社のドメインやMDMで管理された設定。試したのは Windows のローカルのグループポリシーだけで、macOS では試していません。
 - これらの設定で、配信が実際に安定するかどうか。項目の文は、根拠が言っている範囲までにしています。
 
 ## 予定している仕組み

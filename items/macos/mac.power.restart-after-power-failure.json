@@ -1,0 +1,105 @@
+{
+  "id": "mac.power.restart-after-power-failure",
+  "os": {
+    "family": "macos",
+    "min_version": "15",
+    "max_version": "26",
+    "note": {
+      "en": "Checked on macOS 15 (Sequoia) and macOS 26 (Tahoe) only. Outside this range Livenest shows the item as unknown.",
+      "ja": "確かめたのは macOS 15（Sequoia）と macOS 26（Tahoe）だけ。この範囲の外では、Livenest は「分からない」と出す。"
+    }
+  },
+  "title": {
+    "en": "Start up automatically after a power failure (check only; set by hand)",
+    "ja": "停電のあと自動で起動する（確かめるだけ。設定は手で行う）"
+  },
+  "why": {
+    "en": "With this setting on, the Mac starts up again by itself after a power interruption. A playout Mac in a rack can then come back without anyone pressing the power button. Not every Mac has this setting; where it is missing, Livenest shows the item as not applicable.",
+    "ja": "この設定がオンだと、電源が途切れたあと、Macが自分で起動し直す。ラックに入れた送出機が、誰も電源ボタンを押さなくても戻ってこられる。この設定がないMacもある。ないMacでは、Livenest は「当てはまらない」と出す。"
+  },
+  "source": [
+    {
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/PowerManagement/main/pmset/pmset.1",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "pmset(1), Apple's manual page (the same text is installed on the Mac: man pmset): 'autorestart - automatic restart on power loss (value = 0/1).' 'pmset -g custom displays custom settings for all power sources.' 'pmset -g cap displays which power management features the machine supports.' The -c flag applies a setting to charger (wall power). 'pmset must be run as root in order to modify any settings.'",
+        "ja": "pmset(1)（Apple のマニュアル。同じ文がMacにも入っている：man pmset）：autorestart は、電源が失われたあとの自動の再起動（値は 0 か 1）。pmset -g custom は、すべての電源について、設定されている値を表示する。pmset -g cap は、そのMacが対応している電源管理の機能を表示する。-c は、設定を電源アダプタ（壁の電源）のときに当てる。設定を変えるには、root として実行しなければならない。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/mac-help/mchlp1168/26/mac/26",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Energy settings on a Mac desktop computer: 'Start up automatically after a power failure' starts up your Mac after a power interruption. macOS 26 also describes 'Start up when power is connected' with the choices Never, After power failure and Always. Some of the options may not be available, depending on your Mac.",
+        "ja": "Macデスクトップの「エネルギー」設定：「停電後に自動的に起動」は、停電のあとMacを起動する。macOS 26 の説明には「電源の接続時に起動」もあり、選択肢は「しない」「停電後」「常に」。Macによっては、使えないオプションがある。"
+      }
+    },
+    {
+      "url": "https://support.apple.com/guide/remote-desktop/about-systemsetup-apd95406b8d/mac",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "systemsetup -setrestartpowerfailure ( on | off ): specifies whether the computer automatically restarts after a power failure.",
+        "ja": "systemsetup -setrestartpowerfailure ( on | off )：停電のあと、コンピュータが自動で再起動するかどうかを決める。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "pmset-custom",
+    "power_source": "AC Power",
+    "setting": "autorestart",
+    "command": "pmset -g custom",
+    "capability_command": "pmset -g cap",
+    "values": {
+      "1": {
+        "en": "On (restarts automatically after power loss)",
+        "ja": "オン（電源が途切れたあと、自動で再起動する）"
+      },
+      "0": {
+        "en": "Off",
+        "ja": "オフ"
+      }
+    },
+    "not_applicable_when": "'autorestart' is not listed under 'Capabilities for AC Power:' in the output of pmset -g cap (this Mac does not support the setting)",
+    "unverified": {
+      "en": "Not verified on a real Mac. The value was read on GitHub Actions virtual machines only, which have no battery, never sleep in practice and have no real disks or displays.",
+      "ja": "本物のMacでは確かめていない。値を読んだのは GitHub Actions の仮想のMacだけ。バッテリーがなく、実際にスリープすることもなく、本物のディスクや画面もない。"
+    },
+    "policy": null
+  },
+  "want": {
+    "value": 1,
+    "profiles": {
+      "streamer": 1,
+      "video-playout": 1,
+      "audio-playout": 1
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Terminal as a user who is an administrator and run: sudo pmset -c autorestart 1  (to go back: sudo pmset -c autorestart 0). In System Settings, Apple's page describes 'Start up automatically after a power failure' under Energy on a Mac desktop computer; on macOS 26 the page also describes 'Start up when power is connected' with the choice 'After power failure'. The wording on screen was taken from Apple's page and was not checked on a real screen; Apple's page does not say that this option and the pmset value are the same setting. Then let Livenest read the value again.",
+      "ja": "管理者のユーザーで「ターミナル」を開き、sudo pmset -c autorestart 1 を実行する（元に戻すときは sudo pmset -c autorestart 0）。「システム設定」では、Apple の説明に、Macデスクトップの「エネルギー」の「停電後に自動的に起動」がある。macOS 26 の説明には、「電源の接続時に起動」と、その選択肢「停電後」もある。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。この画面の設定と pmset の値が同じものだとは、Apple の説明には書かれていない。そのあと、Livenest で値を読み直す。"
+    },
+    "command": "sudo pmset -c autorestart 1",
+    "undo_command": "sudo pmset -c autorestart <previous value>"
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "none",
+    "note": {
+      "en": "Reads and changes the value for wall power (AC Power) only. The value on battery is not looked at. Changing it needs root, so on macOS Livenest only shows the steps for now.",
+      "ja": "読むのも変えるのも、電源アダプタにつないでいるとき（AC Power）の値だけ。バッテリーのときの値は見ない。変えるには root の権限が要るので、macOS では当面、Livenest は手順を見せるだけ。"
+    }
+  },
+  "risk": {
+    "en": "After a power interruption the Mac starts up by itself, also at a time when nobody is there to look after it.",
+    "ja": "電源が途切れたあと、Macが自分で起動する。誰も見ていない時間でも起動する。"
+  }
+}

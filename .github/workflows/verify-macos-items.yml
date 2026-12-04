@@ -1,0 +1,77 @@
+name: verify-macos-items
+
+# macOS の項目（items/macos）の読み方と、手で行う手順のコマンドを、使い捨ての環境で実際に動かす。
+# 変えたものは、その場で元に戻す。ここで動かすスクリプトは、利用者のPCでは動かさない。
+
+on:
+  pull_request:
+    paths:
+      - 'items/**'
+      - 'docs/verification/macos-items.md'
+      - 'scripts/verify/macos-items/**'
+      - 'scripts/verify/windows-items/check_items.py'
+      - 'scripts/verify/windows-items/test_check_items.py'
+      - '.github/workflows/verify-macos-items.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'items/**'
+      - 'docs/verification/macos-items.md'
+      - 'scripts/verify/macos-items/**'
+      - 'scripts/verify/windows-items/check_items.py'
+      - 'scripts/verify/windows-items/test_check_items.py'
+      - '.github/workflows/verify-macos-items.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-macos-items-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  definitions:
+    name: 定義の検査
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 項目の定義を検査する
+        run: python3 scripts/verify/windows-items/check_items.py items/windows items/macos
+      - name: 検査が、壊れた定義を落とすことを確かめる
+        run: python3 scripts/verify/windows-items/test_check_items.py
+
+  macos:
+    name: 実際に動かす（${{ matrix.os }}）
+    needs: definitions
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 1. 読む（何も変えない）
+        run: python3 scripts/verify/macos-items/verify_items.py --items-dir items/macos --mode read
+
+      - name: 2. 読む → 手順のコマンドで変える → 読む → 戻す → 読む
+        if: always()
+        run: python3 scripts/verify/macos-items/verify_items.py --items-dir items/macos --mode full --result-path verify-result.json
+
+      - name: 3. 変えたあと、元の値に戻っていることを読み直す
+        if: always()
+        run: python3 scripts/verify/macos-items/verify_items.py --items-dir items/macos --mode read
+
+      - name: 4. 下調べ（管理者ではないユーザー、時刻、更新、自動ログイン、スクリーンセーバ、画面、会社の管理）
+        if: always()
+        run: ./scripts/verify/macos-items/probe-environment.sh
+
+      - name: 結果を残す
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-result-${{ matrix.os }}
+          path: verify-result.json
+          if-no-files-found: warn

@@ -117,6 +117,64 @@ class CheckItems(unittest.TestCase):
 
     def test_os_range_is_required(self):
         self.assertTrue(self.errors(lambda i: i["os"].pop("min_build")))
+        self.assertTrue(self.errors(lambda i: i["os"].pop("max_build")))
+        self.assertTrue(self.errors(lambda i: i["os"].update(min_build=True)))
+
+    def test_id_must_match_the_os_family(self):
+        self.assertTrue(self.errors(lambda i: i["os"].update(family="macos", min_version="15", max_version="26")))
+        self.assertTrue(self.errors(lambda i: i["os"].update(family="linux")))
+
+
+MAC_GOOD = copy.deepcopy(GOOD)
+MAC_GOOD.update(
+    id="mac.sample.example-setting",
+    os={"family": "macos", "min_version": "15", "max_version": "26"},
+    read={"kind": "pmset-custom"},
+    apply={"kind": "manual", "steps": {"en": "Do it", "ja": "手で行う"}},
+    revert=None,
+)
+MAC_NAME = "mac.sample.example-setting.json"
+
+
+class CheckMacItems(unittest.TestCase):
+    def errors(self, change):
+        item = copy.deepcopy(MAC_GOOD)
+        change(item)
+        return check_items.check_item(item, MAC_NAME)
+
+    def test_good_item_passes(self):
+        self.assertEqual(check_items.check_item(copy.deepcopy(MAC_GOOD), MAC_NAME), [])
+
+    def test_version_range_is_required(self):
+        self.assertTrue(self.errors(lambda i: i["os"].pop("min_version")))
+        self.assertTrue(self.errors(lambda i: i["os"].pop("max_version")))
+
+    def test_windows_build_numbers_are_not_a_macos_range(self):
+        self.assertTrue(self.errors(lambda i: i.update(os={"family": "macos", "min_build": 22000, "max_build": None})))
+
+    def test_version_must_look_like_a_version(self):
+        self.assertTrue(self.errors(lambda i: i["os"].update(min_version=15)))
+        self.assertTrue(self.errors(lambda i: i["os"].update(min_version="Sequoia")))
+        self.assertTrue(self.errors(lambda i: i["os"].update(min_version="15.")))
+        self.assertTrue(self.errors(lambda i: i["os"].update(max_version="26.x")))
+        self.assertTrue(self.errors(lambda i: i["os"].update(max_version=26)))
+
+    def test_accepted_ranges(self):
+        self.assertEqual(self.errors(lambda i: i["os"].update(max_version=None)), [])
+        self.assertEqual(self.errors(lambda i: i["os"].update(min_version="15", max_version="15")), [])
+        self.assertEqual(self.errors(lambda i: i["os"].update(min_version="15.6", max_version="15")), [])
+        self.assertEqual(self.errors(lambda i: i["os"].update(min_version="15.6.1", max_version="26.2")), [])
+
+    def test_range_must_not_be_upside_down(self):
+        self.assertTrue(self.errors(lambda i: i["os"].update(min_version="26", max_version="15")))
+        self.assertTrue(self.errors(lambda i: i["os"].update(min_version="15.6", max_version="15.2")))
+
+    def test_id_must_match_the_os_family(self):
+        self.assertTrue(self.errors(lambda i: i["os"].update(family="windows", min_build=22000, max_build=None)))
+
+    def test_source_is_required(self):
+        self.assertTrue(self.errors(lambda i: i.pop("source")))
+        self.assertTrue(self.errors(lambda i: i["source"][0].pop("checked")))
 
 
 if __name__ == "__main__":
