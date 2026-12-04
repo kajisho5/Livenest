@@ -1,0 +1,348 @@
+{
+  "format": "livenest-report",
+  "schema": 1,
+  "written": {
+    "utc": "2026-12-04T10:30:00Z",
+    "local": "2026-12-04T19:30:00+09:00"
+  },
+  "livenest": "0.4.0",
+  "pc": {
+    "name": {
+      "value": "Streaming PC 01"
+    },
+    "model": {
+      "value": "Sample Maker SP-01"
+    },
+    "os": {
+      "value": "Windows 11"
+    }
+  },
+  "summary": {
+    "total": 12,
+    "should_change": 6,
+    "unknown": 2,
+    "by_hand": 9,
+    "not_applicable": 1
+  },
+  "items": [
+    {
+      "id": "win.network.adapter-power-saving-off",
+      "state": "unknown",
+      "reason": {
+        "kind": "needs-admin"
+      },
+      "value": null,
+      "value_name": null,
+      "want": 1,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.power.disk-never-off-ac",
+      "state": "set",
+      "reason": null,
+      "value": 0,
+      "value_name": null,
+      "want": 0,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.power.display-never-off-ac",
+      "state": "should-change",
+      "reason": null,
+      "value": 600,
+      "value_name": null,
+      "want": 0,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.power.fast-startup-off",
+      "state": "unknown",
+      "reason": {
+        "kind": "no-value"
+      },
+      "value": null,
+      "value_name": null,
+      "want": 0,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.power.hibernate-off",
+      "state": "should-change",
+      "reason": null,
+      "value": 0,
+      "value_name": null,
+      "want": false,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.power.plan-high-performance",
+      "state": "set",
+      "reason": null,
+      "value": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+      "value_name": "High performance",
+      "want": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+      "want_name": "High performance",
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.power.sleep-never-ac",
+      "state": "set",
+      "reason": null,
+      "value": 0,
+      "value_name": null,
+      "want": 0,
+      "want_name": null,
+      "managed": true,
+      "devices": []
+    },
+    {
+      "id": "win.power.usb-selective-suspend",
+      "state": "should-change",
+      "reason": null,
+      "value": 1,
+      "value_name": null,
+      "want": 0,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.screen.scale-100",
+      "state": "should-change",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": 100,
+      "want_name": null,
+      "managed": false,
+      "devices": [
+        {
+          "key": "\\\\.\\DISPLAY1",
+          "label": "\\\\.\\DISPLAY1",
+          "state": "set",
+          "reason": null,
+          "value": 100,
+          "managed": false
+        },
+        {
+          "key": "\\\\.\\DISPLAY2",
+          "label": "\\\\.\\DISPLAY2",
+          "state": "should-change",
+          "reason": null,
+          "value": 125,
+          "managed": false
+        }
+      ]
+    },
+    {
+      "id": "win.screen.screen-saver-off",
+      "state": "set",
+      "reason": null,
+      "value": false,
+      "value_name": null,
+      "want": false,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.startup.automatic-sign-in",
+      "state": "should-change",
+      "reason": null,
+      "value": 0,
+      "value_name": null,
+      "want": "1",
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.time.sync-source",
+      "state": "should-change",
+      "reason": null,
+      "value": "time.windows.com,0x9",
+      "value_name": null,
+      "want": {
+        "any_of": [
+          "NTP",
+          "NT5DS",
+          "AllSync"
+        ]
+      },
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.audio.enhancements-off",
+      "state": "not-applicable",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": 1,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.audio.communications-do-nothing",
+      "state": "by-hand",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": null,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.audio.exclusive-mode-off",
+      "state": "by-hand",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": null,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.audio.exclusive-priority-off",
+      "state": "by-hand",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": null,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.notify.do-not-disturb-on",
+      "state": "by-hand",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": null,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.notify.tips-off",
+      "state": "by-hand",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": null,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.notify.welcome-experience-off",
+      "state": "by-hand",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": null,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.update.active-hours",
+      "state": "by-hand",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": null,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.update.pause-until-after-show",
+      "state": "by-hand",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": null,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    },
+    {
+      "id": "win.usb.hub-power-saving-off",
+      "state": "by-hand",
+      "reason": null,
+      "value": null,
+      "value_name": null,
+      "want": null,
+      "want_name": null,
+      "managed": false,
+      "devices": []
+    }
+  ],
+  "history": {
+    "problems": [],
+    "sessions": [
+      {
+        "place": "machine",
+        "id": "change-2",
+        "time": "2026-12-04T09:30:00Z",
+        "version": "0.3.0",
+        "action": "change",
+        "changes": [
+          {
+            "item": "win.power.plan-high-performance",
+            "device": null,
+            "before": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "after": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+            "result": "changed",
+            "now": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+            "reason": null
+          },
+          {
+            "item": "win.power.display-never-off-ac",
+            "device": null,
+            "before": 600,
+            "after": 0,
+            "result": "rolled-back",
+            "now": 600,
+            "reason": "the value did not change"
+          }
+        ]
+      },
+      {
+        "place": "user",
+        "id": "change-1",
+        "time": "2026-12-04T09:00:00Z",
+        "version": "0.3.0",
+        "action": "change",
+        "changes": [
+          {
+            "item": "win.screen.screen-saver-off",
+            "device": null,
+            "before": true,
+            "after": false,
+            "result": "changed",
+            "now": false,
+            "reason": null
+          }
+        ]
+      }
+    ]
+  }
+}

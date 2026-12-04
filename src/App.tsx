@@ -8,6 +8,7 @@ import { flowWords } from "./flowWords";
 import { faintBetween, ItemRow } from "./ItemRow";
 import {
   change,
+  exportReport,
   look,
   prepareChange,
   preparePutBack,
@@ -40,6 +41,8 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [use, setUse] = useState<Use | null>(null);
   const [rereading, setRereading] = useState(false);
+  /** 報告を書き出した結果（帯に出す） */
+  const [reportNote, setReportNote] = useState<{ ok: boolean; text: string } | null>(null);
   const w = words[lang];
   const f = flowWords[lang];
 
@@ -86,6 +89,17 @@ export function App() {
       .finally(() => setRereading(false));
   };
   const openRecord = () => ask(record(), (view) => ({ kind: "record", view }));
+  /** 報告を書き出す。保存の画面でやめたら何も出さない。 */
+  const writeReport = () => {
+    setBusy(true);
+    setReportNote(null);
+    exportReport(lang, -new Date().getTimezoneOffset())
+      .then(
+        (path) => setReportNote(path === null ? null : { ok: true, text: f.reportSaved(path) }),
+        (e: unknown) => setReportNote({ ok: false, text: f.reportFailed(String(e)) }),
+      )
+      .finally(() => setBusy(false));
+  };
   const head = { pc: result?.pc ?? null, os: result?.os ?? null, lang };
 
   if (screen.kind === "confirm")
@@ -219,7 +233,12 @@ export function App() {
         </footer>
       ) : changes ? (
         <footer className="flex h-[92px] shrink-0 items-center gap-3">
-          <span className="mr-auto text-[13px] text-mute">{f.listNote}</span>
+          <span className={`mr-auto min-w-0 truncate text-[13px] ${reportNote && !reportNote.ok ? "text-amber" : "text-mute"}`} title={reportNote?.text}>
+            {reportNote?.text ?? f.listNote}
+          </span>
+          <Button disabled={busy} onClick={writeReport}>
+            {f.report}
+          </Button>
           <Button disabled={busy} onClick={openRecord}>
             {f.record}
           </Button>
@@ -228,7 +247,16 @@ export function App() {
           </Button>
         </footer>
       ) : (
-        <footer className="flex h-[76px] shrink-0 items-center text-[13px] text-mute">{w.footer}</footer>
+        <footer className="flex h-[92px] shrink-0 items-center gap-3">
+          <span className={`mr-auto min-w-0 truncate text-[13px] ${reportNote && !reportNote.ok ? "text-amber" : "text-mute"}`} title={reportNote?.text}>
+            {reportNote?.text ?? w.footer}
+          </span>
+          {result && !problem && (
+            <Button disabled={busy} onClick={writeReport}>
+              {f.report}
+            </Button>
+          )}
+        </footer>
       )}
     </main>
   );

@@ -10,4 +10,4 @@ pub mod pmset;
 mod read;
 
 #[cfg(target_os = "macos")]
-pub use read::{os_label, os_version, pc_name, MacReader};
+pub use read::{os_label, os_version, pc_model, pc_name, MacReader};

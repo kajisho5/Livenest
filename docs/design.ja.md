@@ -46,7 +46,6 @@ Livecanary（見張る）、Livecarrier（送る）と同じ家族のソフト�
 ### まだ決めていないこと（勝手に作らない）
 
 - 不要アプリの削除を項目に入れるか（元に戻せないので、いまは入れない）
-- 報告の形式（まずは人が読める HTML と、機械が読める JSON の2つを考えている）
 - 1台の設定を別のPCへ持っていく機能（選んだ項目の組を書き出す・読み込む）
 
 ## 4. 技術選定
@@ -65,6 +64,7 @@ Livecanary・Livecarrier と同じ構成にする。3つで部品と決まりを
 |---|---|---|
 | Tauri（Rust の `tauri`） | 2.13.0 | https://crates.io/crates/tauri |
 | Tauri の組み立て（`tauri-build`） | 2.8.0 | https://crates.io/crates/tauri-build |
+| Tauri の保存の画面（`tauri-plugin-dialog`。報告の書き出し、イシュー #14 で足した） | 2.9.0 | https://crates.io/crates/tauri-plugin-dialog |
 | Tauri CLI（`@tauri-apps/cli`）・API（`@tauri-apps/api`） | 2.13.0 | https://www.npmjs.com/package/@tauri-apps/cli 、 https://www.npmjs.com/package/@tauri-apps/api |
 | React・React DOM | 19.3.1 | https://www.npmjs.com/package/react |
 | Vite | 8.4.1 | https://www.npmjs.com/package/vite |
@@ -299,6 +299,16 @@ macOS では、当面、管理者の権限が要る項目を「手で行う項�
 - PCの名前、機種、OSのバージョン、Livenest のバージョン、項目ごとの値と状態、変えた履歴
 - 配信キーやパスワードのような秘密は、そもそも読まない
 - 書き出す場所は利用者が選ぶ。外へは送らない
+
+形式（イシュー #14 で決めた）
+
+- 一覧の下の帯の「報告を書き出す」を押すと、OS の保存の画面が開く。既定の名前は `Livenest-report-<PCの名前>-<年月日>.html`
+- 種類は拡張子で決まる。`.html` は人が読む（画面と同じ言葉。1つのファイルで完結し、外の書体・画像・スクリプトを読まない。印刷しやすい白地）。`.json` は機械が読む（キーは英語で固定。値は読んだままの値と状態の名前。形の番号 `schema` は 1）。ほかの拡張子なら書かずに理由を出す
+- 中身：書き出した日時（協定世界時と、その PC の時刻）、PCの名前、機種、OSのバージョン、Livenest のバージョン、項目ごとの状態・いまの値・配信向けの値・読めなかった理由・会社の管理・機材ごとの値、変えた履歴（2か所の記録を合わせて新しい順）。記録が壊れていれば、壊れていることと理由
+- 機種は Windows では WMI の `Win32_ComputerSystem` の `Manufacturer` と `Model`（根拠：https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-computersystem ）、macOS では `sysctl -n hw.model`（根拠：https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/sysctl.3.html の `HW_MODEL`）。読めなければ「読めなかった（理由）」と書く
+- 「分からない」は「分からない（理由）」のまま書く。「設定済み」にしない
+- 保存の画面は、アプリ本体が Tauri の公式の部品 `tauri-plugin-dialog`（2.9.0。https://crates.io/crates/tauri-plugin-dialog ）で開く。窓（WebView）には許可を渡さない
+- 見本は `docs/verification/report/`
 
 ## 7. 画面
 

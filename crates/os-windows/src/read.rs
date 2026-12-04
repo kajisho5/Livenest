@@ -51,7 +51,7 @@ use windows::Win32::System::Variant::{
     VariantClear, VariantToUInt32, VARIANT, VT_EMPTY, VT_NULL, VT_UI4,
 };
 use windows::Win32::System::Wmi::{
-    IWbemClassObject, IWbemLocator, WbemLocator, WBEM_FLAG_FORWARD_ONLY,
+    IWbemClassObject, IWbemLocator, IWbemServices, WbemLocator, WBEM_FLAG_FORWARD_ONLY,
     WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE,
 };
 use windows::Win32::UI::HiDpi::{
@@ -64,6 +64,48 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::parse::{guid, guid_text, property_key, read_str, scale_percent};
+
+/// 機種（製造元と型番）。WMI の `Win32_ComputerSystem` の `Manufacturer` と `Model`（報告、設計書 6.6）。
+/// 根拠：https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-computersystem
+/// どちらも空なら読めなかったとする。推測で埋めない。
+pub fn pc_model() -> Result<String, String> {
+    let why = |u: Unread| match u {
+        Unread::Error(text) => text,
+        other => format!("{other:?}"),
+    };
+    let _com = Com::start().map_err(why)?;
+    let services = wmi_connect("root\\cimv2").map_err(why)?;
+    let rows = unsafe {
+        services.ExecQuery(
+            &BSTR::from("WQL"),
+            &BSTR::from("SELECT Manufacturer, Model FROM Win32_ComputerSystem"),
+            WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY,
+            None,
+        )
+    }
+    .map_err(|e| format!("the query for Win32_ComputerSystem failed: {e}"))?;
+    let mut row: [Option<IWbemClassObject>; 1] = [None];
+    let mut returned = 0u32;
+    let hr = unsafe { rows.Next(WBEM_INFINITE, &mut row, &mut returned) };
+    if hr.is_err() {
+        return Err(format!(
+            "reading Win32_ComputerSystem failed: {}",
+            windows::core::Error::from(hr)
+        ));
+    }
+    let row = row[0]
+        .take()
+        .filter(|_| returned == 1)
+        .ok_or("Win32_ComputerSystem returned nothing")?;
+    let maker = wmi_text(&row, "Manufacturer").map_err(why)?.unwrap_or_default();
+    let model = wmi_text(&row, "Model").map_err(why)?.unwrap_or_default();
+    let text = format!("{} {}", maker.trim(), model.trim()).trim().to_string();
+    if text.is_empty() {
+        Err("Win32_ComputerSystem has no Manufacturer or Model".into())
+    } else {
+        Ok(text)
+    }
+}
 
 /// 動いている Windows のビルド番号。読めなければ理由を返す。
 pub fn os_version() -> Result<OsVersion, String> {
@@ -724,14 +766,14 @@ fn endpoint_value(store: &IPropertyStore, key: &PROPERTYKEY) -> ReadResult {
 
 // ---- ネットワーク アダプター ----
 
-fn read_network_adapters() -> Result<Vec<DeviceReading>, Unread> {
-    let _com = Com::start()?;
+/// WMI の名前空間につなぐ。COM は呼ぶ側が始めておく。
+fn wmi_connect(namespace: &str) -> Result<IWbemServices, Unread> {
     let locator: IWbemLocator =
         unsafe { CoCreateInstance(&WbemLocator, None, CLSCTX_INPROC_SERVER) }
             .map_err(|e| error(format!("cannot create WbemLocator: {e}")))?;
     let services = unsafe {
         locator.ConnectServer(
-            &BSTR::from("root\\StandardCimv2"),
+            &BSTR::from(namespace),
             &BSTR::new(),
             &BSTR::new(),
             &BSTR::new(),
@@ -740,7 +782,7 @@ fn read_network_adapters() -> Result<Vec<DeviceReading>, Unread> {
             None,
         )
     }
-    .map_err(|e| error(format!("cannot connect to root\\StandardCimv2: {e}")))?;
+    .map_err(|e| error(format!("cannot connect to {namespace}: {e}")))?;
     unsafe {
         CoSetProxyBlanket(
             &services,
@@ -754,6 +796,12 @@ fn read_network_adapters() -> Result<Vec<DeviceReading>, Unread> {
         )
     }
     .map_err(|e| error(format!("CoSetProxyBlanket failed: {e}")))?;
+    Ok(services)
+}
+
+fn read_network_adapters() -> Result<Vec<DeviceReading>, Unread> {
+    let _com = Com::start()?;
+    let services = wmi_connect("root\\StandardCimv2")?;
     let rows = unsafe {
         services.ExecQuery(
             &BSTR::from("WQL"),

@@ -17,7 +17,7 @@ mod write;
 #[cfg(windows)]
 pub use elevate::{launch_helper, Launch, ERROR_CANCELLED};
 #[cfg(windows)]
-pub use read::{is_elevated, os_label, os_version, pc_name, WindowsReader};
+pub use read::{is_elevated, os_label, os_version, pc_model, pc_name, WindowsReader};
 #[cfg(windows)]
 pub use record_folder::{
     ensure_machine_record_folder, is_expected, machine_record_file, machine_record_folder,

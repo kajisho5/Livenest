@@ -11,6 +11,7 @@ use crate::pmset;
 const PMSET: &str = "/usr/bin/pmset";
 const SW_VERS: &str = "/usr/bin/sw_vers";
 const SCUTIL: &str = "/usr/sbin/scutil";
+const SYSCTL: &str = "/usr/sbin/sysctl";
 
 /// コマンドを動かし、標準出力を返す。終了コードが 0 でなければ、理由を返す。
 /// 出力の言葉を M0 で確かめたときと同じにするため、`LC_ALL=C` で動かす。
@@ -51,6 +52,18 @@ pub fn pc_name() -> Result<String, String> {
         return Err("the computer name is empty".to_string());
     }
     Ok(name.to_string())
+}
+
+/// 機種の識別子（`sysctl -n hw.model`。例：`Mac15,12`）。報告に書く（設計書 6.6）。
+/// 根拠：https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/sysctl.3.html
+/// （`HW_MODEL`：The machine model）
+pub fn pc_model() -> Result<String, String> {
+    let model = run(SYSCTL, &["-n", "hw.model"])?;
+    let model = model.trim();
+    if model.is_empty() {
+        return Err("hw.model is empty".to_string());
+    }
+    Ok(model.to_string())
 }
 
 /// 読む口。`pmset` の出力は、1 回の「見る」の中で 1 度だけ読む。

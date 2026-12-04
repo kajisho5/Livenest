@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Livenest の報告 — Streaming PC 01</title>
+<style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;padding:40px 48px;font-family:system-ui,-apple-system,'Segoe UI','Hiragino Sans','Yu Gothic UI',sans-serif;color:#1d2025;background:#fff;font-size:14px;line-height:1.55}h1{font-size:24px;margin:0 0 6px;font-weight:600}h2{font-size:17px;margin:36px 0 10px;font-weight:600}p{margin:0 0 6px}.mute{color:#5d636c}.facts{border-collapse:collapse;margin:18px 0 4px}.facts th{text-align:left;font-weight:500;color:#5d636c;padding:3px 24px 3px 0;vertical-align:top}.facts td{padding:3px 0}table.list{border-collapse:collapse;width:100%}.list th{text-align:left;font-weight:500;color:#5d636c;border-bottom:1px solid #c9ccd1;padding:6px 10px 6px 0}.list td{border-bottom:1px solid #e4e6e9;padding:7px 10px 7px 0;vertical-align:top}.list td:first-child{width:40%}.list td:nth-child(2){width:22%}.list td:nth-child(3),.list td:nth-child(4){width:19%;overflow-wrap:anywhere}.id{display:block;color:#5d636c;font-size:12px;font-family:ui-monospace,'SF Mono',Consolas,monospace}.should-change{color:#9a5b00;font-weight:600}.unknown,.by-hand,.not-applicable{color:#5d636c}.device{display:block;font-size:13px;color:#3a3f46}.session{margin:0 0 18px}.session h3{font-size:14px;margin:0 0 4px;font-weight:600}footer{margin-top:40px;color:#5d636c;font-size:12.5px}@media print{body{padding:0}}</style>
+</head>
+<body>
+<header>
+<p class="mute">Livenest の報告</p>
+<h1>12 のうち 6 つが配信向けになっていない</h1>
+<p class="mute">2 つは読めなかった。1 つはこのPCには当てはまらない。ほかに 9 つは手で行う項目で、Livenest では確かめられない。</p>
+<table class="facts">
+<tr><th>PCの名前</th><td>Streaming PC 01</td></tr>
+<tr><th>機種</th><td>Sample Maker SP-01</td></tr>
+<tr><th>OS</th><td>Windows 11</td></tr>
+<tr><th>Livenest のバージョン</th><td>0.4.0</td></tr>
+<tr><th>書き出した日時</th><td>2026-12-04 19:30（UTC+09:00）</td></tr>
+</table>
+</header>
+<h2>設定</h2>
+<table class="list">
+<thead><tr><th>項目</th><th>状態</th><th>いまの値</th><th>配信向けの値</th></tr></thead>
+<tbody>
+<tr><td>ネットワーク アダプターを省電力で止めさせない（アダプターごと。確かめるだけ。設定は手で行う）<span class="id">win.network.adapter-power-saving-off</span></td><td class="state unknown">分からない（管理者の権限が要る）</td><td></td><td>無効</td></tr>
+<tr><td>ディスクを自動で止めない（電源につないでいるとき）<span class="id">win.power.disk-never-off-ac</span></td><td class="state set">設定済み</td><td>なし（止めない）</td><td>なし（止めない）</td></tr>
+<tr><td>画面を自動で消さない（電源につないでいるとき）<span class="id">win.power.display-never-off-ac</span></td><td class="state should-change">変えたほうがよい</td><td>600 秒</td><td>なし（止めない）</td></tr>
+<tr><td>高速スタートアップを切る<span class="id">win.power.fast-startup-off</span></td><td class="state unknown">分からない（値が入っていない）</td><td></td><td>無効</td></tr>
+<tr><td>休止状態を使えなくする（確かめるだけ。設定は手で行う）<span class="id">win.power.hibernate-off</span></td><td class="state should-change">変えたほうがよい</td><td>0</td><td>使えない</td></tr>
+<tr><td>電源プランを「高パフォーマンス」にする<span class="id">win.power.plan-high-performance</span></td><td class="state set">設定済み</td><td>High performance</td><td>High performance</td></tr>
+<tr><td>自動でスリープしない（電源につないでいるとき）<span class="id">win.power.sleep-never-ac</span></td><td class="state set">設定済み。会社の管理で決められている</td><td>なし（止めない）</td><td>なし（止めない）</td></tr>
+<tr><td>USB のセレクティブ サスペンドを切る（電源につないでいるとき）<span class="id">win.power.usb-selective-suspend</span></td><td class="state should-change">変えたほうがよい</td><td>有効</td><td>無効</td></tr>
+<tr><td>表示の拡大率が 100%（画面ごと。確かめるだけ。設定は手で行う）<span class="id">win.screen.scale-100</span><span class="device">\\.\DISPLAY1 — 設定済み：100%</span><span class="device">\\.\DISPLAY2 — 変えたほうがよい：125%</span></td><td class="state should-change">変えたほうがよい</td><td></td><td>100%</td></tr>
+<tr><td>スクリーンセーバーを切る<span class="id">win.screen.screen-saver-off</span></td><td class="state set">設定済み</td><td>無効</td><td>無効</td></tr>
+<tr><td>自動サインイン（確かめるだけ。設定は手で行う）<span class="id">win.startup.automatic-sign-in</span></td><td class="state should-change">変えたほうがよい</td><td>無効</td><td>有効</td></tr>
+<tr><td>時刻合わせが切られていない（確かめるだけ）<span class="id">win.time.sync-source</span></td><td class="state should-change">変えたほうがよい</td><td>time.windows.com,0x9</td><td></td></tr>
+<tr><td>オーディオの機能拡張を切る（音の機材ごと。確かめるだけ。設定は手で行う）<span class="id">win.audio.enhancements-off</span></td><td class="state not-applicable">このPCには当てはまらない</td><td></td><td>無効</td></tr>
+<tr><td>通話のときに、ほかの音を下げない（Livenest では確かめられない）<span class="id">win.audio.communications-do-nothing</span></td><td class="state by-hand">手で行う</td><td></td><td></td></tr>
+<tr><td>排他モードを使わせない（音の機材ごと）（Livenest では確かめられない）<span class="id">win.audio.exclusive-mode-off</span></td><td class="state by-hand">手で行う</td><td></td><td></td></tr>
+<tr><td>排他モードのアプリを優先しない（音の機材ごと）（Livenest では確かめられない）<span class="id">win.audio.exclusive-priority-off</span></td><td class="state by-hand">手で行う</td><td></td><td></td></tr>
+<tr><td>本番の間、応答不可をオンにする（Livenest では確かめられない）<span class="id">win.notify.do-not-disturb-on</span></td><td class="state by-hand">手で行う</td><td></td><td></td></tr>
+<tr><td>ヒントと提案を出さない（Livenest では確かめられない）<span class="id">win.notify.tips-off</span></td><td class="state by-hand">手で行う</td><td></td><td></td></tr>
+<tr><td>Windows のウェルカムの案内を出さない（Livenest では確かめられない）<span class="id">win.notify.welcome-experience-off</span></td><td class="state by-hand">手で行う</td><td></td><td></td></tr>
+<tr><td>更新のアクティブ時間を、本番の時間に合わせる（Livenest では確かめられない）<span class="id">win.update.active-hours</span></td><td class="state by-hand">手で行う</td><td></td><td></td></tr>
+<tr><td>更新を、本番が終わるまで一時停止する（Livenest では確かめられない）<span class="id">win.update.pause-until-after-show</span></td><td class="state by-hand">手で行う</td><td></td><td></td></tr>
+<tr><td>USB ハブを省電力で止めさせない（ハブごと）（Livenest では確かめられない）<span class="id">win.usb.hub-power-saving-off</span></td><td class="state by-hand">手で行う</td><td></td><td></td></tr>
+</tbody>
+</table>
+<h2>Livenest がこのPCで変えたこと</h2>
+<section class="session">
+<h3>2026-12-04 18:30 · 変えた</h3>
+<table class="list">
+<thead><tr><th>項目</th><th>結果</th><th>前の値</th><th>あとの値</th></tr></thead>
+<tbody>
+<tr><td>電源プランを「高パフォーマンス」にする<span class="id">win.power.plan-high-performance</span></td><td>変えた</td><td>381b4222-f694-41f0-9685-ff5bb260df2e</td><td>High performance</td></tr>
+<tr><td>画面を自動で消さない（電源につないでいるとき）<span class="id">win.power.display-never-off-ac</span></td><td>前の値に戻した（the value did not change）</td><td>600 秒</td><td>なし（止めない）</td></tr>
+</tbody>
+</table>
+</section>
+<section class="session">
+<h3>2026-12-04 18:00 · 変えた</h3>
+<table class="list">
+<thead><tr><th>項目</th><th>結果</th><th>前の値</th><th>あとの値</th></tr></thead>
+<tbody>
+<tr><td>スクリーンセーバーを切る<span class="id">win.screen.screen-saver-off</span></td><td>変えた</td><td>有効</td><td>無効</td></tr>
+</tbody>
+</table>
+</section>
+<footer>このPCで Livenest が書き出した。Livenest はこの報告をどこにも送らない。</footer>
+</body>
+</html>
