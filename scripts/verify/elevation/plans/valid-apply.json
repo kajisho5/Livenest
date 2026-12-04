@@ -1,0 +1,4 @@
+{"schema":1,"run_id":"run-0001","steps":[
+  {"action":"apply","item":"verify.sample-a","value":1},
+  {"action":"apply","item":"verify.sample-b","value":2}
+]}

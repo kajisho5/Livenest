@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "id": "verify.sample-a",
+      "target": { "kind": "registry_dword", "key": "SOFTWARE\\LivenestVerify", "name": "SampleA" },
+      "allowed": [0, 1]
+    },
+    {
+      "id": "verify.sample-b",
+      "target": { "kind": "registry_dword", "key": "SOFTWARE\\LivenestVerify", "name": "SampleB" },
+      "allowed": [0, 1, 2]
+    }
+  ]
+}

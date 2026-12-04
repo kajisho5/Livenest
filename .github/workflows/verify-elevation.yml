@@ -1,0 +1,56 @@
+name: verify-elevation
+
+# イシュー #3 の検証。権限の求め方と、記録の置き場所を、使い捨ての環境で実際に動かして確かめる。
+
+on:
+  pull_request:
+    paths:
+      - "scripts/verify/elevation/**"
+      - "docs/verification/elevation.md"
+      - ".github/workflows/verify-elevation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-elevation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the plan checks
+        working-directory: scripts/verify/elevation/proto
+        run: cargo test --locked
+      - name: Build the prototype
+        working-directory: scripts/verify/elevation/proto
+        run: cargo build --release --locked
+      - name: Run the experiments
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File scripts/verify/elevation/run-windows.ps1 -BinDir "$PWD/scripts/verify/elevation/proto/target/release" 2>&1 | Tee-Object -FilePath elevation-windows.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: elevation-windows
+          path: elevation-windows.txt
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the experiments
+        run: |
+          set -o pipefail
+          bash scripts/verify/elevation/run-macos.sh 2>&1 | tee elevation-macos.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: elevation-macos
+          path: elevation-macos.txt
