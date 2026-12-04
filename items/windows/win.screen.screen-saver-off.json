@@ -46,8 +46,8 @@
     "scope": "current-user",
     "values": {
       "false": {
-        "en": "Off, or no screen saver is selected. Either way no screen saver starts.",
-        "ja": "無効、またはスクリーンセーバーが1つも選ばれていない。どちらでも、スクリーンセーバーは始まらない。"
+        "en": "Off. This is also the value when the screen saver time-out is 0 seconds (seen on the verification machines). Either way no screen saver starts.",
+        "ja": "無効。スクリーンセーバーが始まるまでの時間が 0 秒のときも、この値になる（検証に使った環境で確かめた）。どちらでも、スクリーンセーバーは始まらない。"
       },
       "true": {
         "en": "On (a screen saver is selected and enabled)",

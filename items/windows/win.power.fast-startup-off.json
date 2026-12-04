@@ -89,11 +89,15 @@
     "kind": "registry",
     "value_from": "want",
     "type": "REG_DWORD",
+    "when_absent": {
+      "en": "If the value is not there, Livenest does not change it (that case was not exercised).",
+      "ja": "値がないときは、Livenest は変えない（その場合は確かめていない）。"
+    },
     "command": "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled /t REG_DWORD /d 0 /f"
   },
   "revert": {
     "kind": "restore-previous",
-    "command": "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled /t REG_DWORD /d <previous value> /f  (if the value was absent before: reg delete ... /v HiberbootEnabled /f)"
+    "command": "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled /t REG_DWORD /d <previous value> /f"
   },
   "needs": {
     "admin": {
