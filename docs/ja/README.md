@@ -68,8 +68,9 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 | | |
 |---|---|
 | 承認済み | 設計書、画面の見本、見た目の決まり（[`DESIGN.md`](../../DESIGN.md)）、ロゴ |
-| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。macOS の項目を確かめて定義にした（[#2](https://github.com/kajisho5/Livenest/issues/2)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。アプリの土台を作った。Windows と macOS で組み立てて起動できる空の窓、自動の確認、自動のリリース（[#4](https://github.com/kajisho5/Livenest/issues/4)）。中核で、項目の定義を読み込み、決まりに合わないものを弾くところ（[#5](https://github.com/kajisho5/Livenest/issues/5)）。中核で、読んだ値を配信向けの値と比べて状態を決めるところ（[#6](https://github.com/kajisho5/Livenest/issues/6)）。Windows でいまの値を読むところ（[#7](https://github.com/kajisho5/Livenest/issues/7)）。Windows で、項目の一覧といまの値を見せる窓。何も変えない（[#8](https://github.com/kajisho5/Livenest/issues/8)）。中核で、変える計画、記録、元に戻す計画。中核は、変える前の値を項目ごとに先に記録に書き、ほかの人が変えた値を上書きしない（[#9](https://github.com/kajisho5/Livenest/issues/9)）。Windows で値を書くところ。PC全体の設定は、その変更のときだけ管理者の権限を持つ小さな別のプログラムが変え、項目の定義にない計画は断る（[#10](https://github.com/kajisho5/Livenest/issues/10)）。Windows で、項目を選び、確かめ、変え、記録を見て、元に戻す画面。最初は何も選ばれていない。Livenest が変えたあとにほかの人が変えた値は、入れたときだけ戻す（[#11](https://github.com/kajisho5/Livenest/issues/11)）。手で行う項目の手順と、用途（配信機・映像送出機・音響送出機）の選択。用途を選んでもスイッチが入るだけで何も変えず、スイッチは1つずつ切れる（[#12](https://github.com/kajisho5/Livenest/issues/12)）。macOS で、いまの値を管理者の権限なしで読むところ。macOS では見るだけで、管理者の権限が要る設定は当面は手で行う（[#13](https://github.com/kajisho5/Livenest/issues/13)）。 |
-| まだ | 報告の書き出し（[#14](https://github.com/kajisho5/Livenest/issues/14)）、実機での検証（[#15](https://github.com/kajisho5/Livenest/issues/15)）、署名と説明書（[#16](https://github.com/kajisho5/Livenest/issues/16)） |
+| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。macOS の項目を確かめて定義にした（[#2](https://github.com/kajisho5/Livenest/issues/2)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。アプリの土台を作った。Windows と macOS で組み立てて起動できる空の窓、自動の確認、自動のリリース（[#4](https://github.com/kajisho5/Livenest/issues/4)）。中核で、項目の定義を読み込み、決まりに合わないものを弾くところ（[#5](https://github.com/kajisho5/Livenest/issues/5)）。中核で、読んだ値を配信向けの値と比べて状態を決めるところ（[#6](https://github.com/kajisho5/Livenest/issues/6)）。Windows でいまの値を読むところ（[#7](https://github.com/kajisho5/Livenest/issues/7)）。Windows で、項目の一覧といまの値を見せる窓。何も変えない（[#8](https://github.com/kajisho5/Livenest/issues/8)）。中核で、変える計画、記録、元に戻す計画。中核は、変える前の値を項目ごとに先に記録に書き、ほかの人が変えた値を上書きしない（[#9](https://github.com/kajisho5/Livenest/issues/9)）。Windows で値を書くところ。PC全体の設定は、その変更のときだけ管理者の権限を持つ小さな別のプログラムが変え、項目の定義にない計画は断る（[#10](https://github.com/kajisho5/Livenest/issues/10)）。Windows で、項目を選び、確かめ、変え、記録を見て、元に戻す画面。最初は何も選ばれていない。Livenest が変えたあとにほかの人が変えた値は、入れたときだけ戻す（[#11](https://github.com/kajisho5/Livenest/issues/11)）。手で行う項目の手順と、用途（配信機・映像送出機・音響送出機）の選択。用途を選んでもスイッチが入るだけで何も変えず、スイッチは1つずつ切れる（[#12](https://github.com/kajisho5/Livenest/issues/12)）。macOS で、いまの値を管理者の権限なしで読むところ。macOS では見るだけで、管理者の権限が要る設定は当面は手で行う（[#13](https://github.com/kajisho5/Livenest/issues/13)）。報告を HTML か JSON で書き出すところ（[#14](https://github.com/kajisho5/Livenest/issues/14)）。 |
+| 進めている | 配布（[#16](https://github.com/kajisho5/Livenest/issues/16)）。Mac のアプリは GitHub Actions で Developer ID の証明書で署名し、Apple の公証にかけるようになりました。Windows の署名と説明書はまだです。 |
+| まだ | 実機での検証（[#15](https://github.com/kajisho5/Livenest/issues/15)） |
 
 予定しているバージョンは次のとおりです。
 
@@ -137,7 +138,7 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 - **記録：** 追記だけです。記録が壊れていたら、「元に戻す」は出しません。
 - **元に戻す：** いまの値が Livenest の変えた値と違っていたら、上書きする前に聞きます。
 - **Windows での管理者の権限：** アプリ本体はふつうの権限で動きます。変える仕事は、小さな別の実行ファイルが行います。動くのは利用者が確かめて進めたあとだけです。定義にある項目と値だけでできた計画でなければ、拒みます。
-- **macOS：** 当面、管理者の権限が要る設定は、手で行う項目にします。Apple がすすめている方法は署名が要り、まだ試せていません。
+- **macOS：** 当面、管理者の権限が要る設定は、手で行う項目にします。Apple がすすめている方法は署名が要ります。Mac のアプリには署名するようになりましたが、この方法はまだ試していません。
 
 ## 仲間のソフト
 
@@ -147,7 +148,7 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 |---|---|---|
 | [Livecanary](https://github.com/kajisho5/Livecanary) | 配信PCを見張り、先に知らせる | Windows と macOS 向けに、プレリリースを配っています。最新は [0.4.0](https://github.com/kajisho5/Livecanary/releases/tag/v0.4.0)（2026-12-04）。 |
 | [Livecarrier](https://github.com/kajisho5/Livecarrier) | 送る | 設計は承認済み。まだ作っていません |
-| **Livenest** | PCを整える | 設計は承認済み。作っているところ（いまは空の窓だけ） |
+| **Livenest** | PCを整える | 設計は承認済み。作っているところ。Windows と macOS 向けに、プレリリースを配っています |
 
 ## ライセンス
 

@@ -77,6 +77,15 @@ Livecanary・Livecarrier と同じ構成にする。3つで部品と決まりを
 
 2026-12-04 に、土台のイシュー（#4）で、それぞれの公開元（crates.io・npm）の最新の安定バージョンを確かめて固定した。Livecanary 0.4.0 と同じバージョンになった。Node.js は Livecanary に合わせて 22 にした。22 のサポートは 2027-04-30 まで（https://github.com/nodejs/Release ）。
 
+### 配布
+
+- Windows：インストーラー（NSIS）。コード署名は無い。署名の方針はまだ決めていない（11 章）
+- macOS：Apple シリコンと Intel の両方で動く 1 つのアプリ（`universal-apple-darwin`）にする。Developer ID の証明書で署名し、Apple の公証にかけ、ディスクイメージ（.dmg）にして出す
+  - 署名と公証は、`kajisho5/runway` の共通のワークフロー（`mac-notarize.yml`）で行う。Livecanary と同じやり方。Apple の鍵は runway の Secrets にあり、runway がこのリポジトリへ配る（`repos.txt`）。鍵はファイルに書かない
+  - 組み立ての中で、できた dmg に「ダウンロードした」印をつけてから、公証の確認、Gatekeeper の判定、両方の中身があること、起動して動き続けることを、Apple シリコンと Intel の Mac で確かめる（`.github/workflows/build.yml` の `mac-check`）
+  - リリースに載せるのは、署名と公証をした dmg だけ。署名していない dmg は載せない
+  - Tauri の説明：署名と公証 https://v2.tauri.app/distribute/sign/macos/ 、両方の Mac で動く組み立て https://v2.tauri.app/distribute/app-store/ （2026-12-04 に確かめた）
+
 ## 5. 項目
 
 ### 5.1 項目の定義
@@ -292,7 +301,7 @@ Windows での作り（イシュー #10 で決めた）
 
 - アプリのインストーラーに権限つきの部分を入れるのは、アプリから起動するところ（#11）で行う
 
-macOS では、当面、管理者の権限が要る項目を「手で行う項目」にする（手順を見せるだけで、自動では変えない）。Apple が今すすめている方法（`SMAppService` で登録する LaunchDaemon）は、署名と「ログイン項目」での許可が要り、実際に動かして確かめられていない。署名ができるようになってから、改めて検証する。
+macOS では、当面、管理者の権限が要る項目を「手で行う項目」にする（手順を見せるだけで、自動では変えない）。Apple が今すすめている方法（`SMAppService` で登録する LaunchDaemon）は、署名と「ログイン項目」での許可が要り、実際に動かして確かめられていない。Mac のアプリの署名は #16 でできるようになった（4 章の「配布」）。この方法の検証はまだしていない。
 
 ### 6.6 報告
 
@@ -377,4 +386,5 @@ docs                設計書、画面の見本、検証の記録
 - macOS で、権限つきで設定を変える方法（6.5。当面は手で行う項目にする。署名ができるようになってから検証する）
 - 会社の管理下にある設定の見分け方（M0）
 - 「Livenest」という名前の商標・ドメイン
-- Windows の署名、Mac の署名・公証（Mac は `kajisho5/runway` を使う予定）
+- Windows の署名（方針は未定。決まるまで、警告が出ることを説明書に書く）
+- 署名と公証をした Mac のアプリを、本物の Mac で入れて開いたときの動き（GitHub Actions の Mac では、ダウンロードした印をつけて確かめた。4 章の「配布」）
