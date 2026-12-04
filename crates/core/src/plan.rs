@@ -358,9 +358,25 @@ pub(crate) fn run(
     if let Err(why) = store.append(&start.to_line()) {
         return not_started(NotStarted::CannotRecord(why));
     }
+    // 記録に書けなかったら、そこで止める。残りの項目も変えない（記録が書けない状態で変え続けない）
+    let mut not_recorded: Option<String> = None;
     let items = steps
         .iter()
-        .map(|step| run_step(step, &session.id, reader, writer, store))
+        .map(|step| match &not_recorded {
+            Some(why) => ItemReport {
+                item: step.item.id.clone(),
+                device: step.device.cloned(),
+                outcome: Outcome::NotRecorded(why.clone()),
+                result_recorded: false,
+            },
+            None => {
+                let done = run_step(step, &session.id, reader, writer, store);
+                if let Outcome::NotRecorded(why) = &done.outcome {
+                    not_recorded = Some(why.clone());
+                }
+                done
+            }
+        })
         .collect();
     Report {
         not_started: None,

@@ -157,15 +157,15 @@ export function stoppedText(f: Failure, action: Action, count: number, lang: Lan
     case "permissionNotGiven":
       return ja
         ? `Windows が管理者の権限を与えなかったので、${stoppedJa}${asWere}`
-        : `Windows did not give administrator permission, so ${stoppedEn.charAt(0).toLowerCase()}${stoppedEn.slice(1)}${asWere}`;
+        : `Windows did not give administrator permission, so ${stoppedEn}${asWere}`;
     case "helperNotStarted":
       return ja
         ? `管理者の権限で変える部分を起動できなかった（エラー ${f.code}）ので、${stoppedJa}${asWere}`
-        : `Livenest could not start the part with administrator rights (error ${f.code}), so it stopped.${asWere}`;
+        : `Livenest could not start the part with administrator rights (error ${f.code}), so ${stoppedEn}${asWere}`;
     case "helperRefused":
       return ja
         ? `管理者の権限で変える部分が計画を受け付けなかった（コード ${f.code}）ので、${stoppedJa}${asWere}`
-        : `The part with administrator rights did not accept the plan (code ${f.code}), so nothing was done.${asWere}`;
+        : `The part with administrator rights did not accept the plan (code ${f.code}), so ${stoppedEn}${asWere}`;
     default:
       return ja ? `${stoppedJa}${asWere}` : `${stoppedEn}${asWere}`;
   }

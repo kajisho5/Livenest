@@ -132,8 +132,16 @@ impl RecordStore for FileRecord {
         // 1行を1回で書き、ディスクに書き終わったことを確かめてから返す
         let mut bytes = line.as_bytes().to_vec();
         bytes.push(b'\n');
-        file.write_all(&bytes).map_err(at)?;
-        file.sync_all().map_err(at)
+        let length = file.metadata().map_err(at)?.len();
+        let written = file.write_all(&bytes).and_then(|()| file.sync_all());
+        if let Err(error) = written {
+            // 途中まで書けた行を残さない。残ると、次に書き足す行がそれにつながり、記録全体が読めなくなる
+            return Err(match file.set_len(length).and_then(|()| file.sync_all()) {
+                Ok(()) => at(error),
+                Err(undo) => format!("{}; the half-written line could not be removed: {undo}", at(error)),
+            });
+        }
+        Ok(())
     }
 }
 

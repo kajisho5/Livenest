@@ -62,7 +62,8 @@ for (const sample of await samples(root)) {
         if ((await sw.getAttribute("aria-checked")) !== String(on))
           problems.push(`${sample.name}-${lang}: the switch for ${step.switch} did not turn ${on ? "on" : "off"}`);
       } else {
-        const buttons = page.getByRole("button", { name: step.click[lang], exact: true });
+        // loose：読み上げの名前に、見える文字のあとに続きがあるボタン（記録の「これらを元に戻す（日時）」）
+        const buttons = page.getByRole("button", { name: step.click[lang], exact: !step.loose });
         await buttons.nth(step.nth ?? 0).click();
         // 次の画面が出るまで待つ（押したボタンが消えるか、h1 が変わる）
         await page.waitForTimeout(150);

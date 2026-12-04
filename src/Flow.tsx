@@ -97,6 +97,7 @@ export function Result({
   head,
   view,
   at,
+  busy,
   onRecord,
   onList,
 }: {
@@ -104,6 +105,7 @@ export function Result({
   view: ResultView;
   /** 終えた時刻 */
   at: Date;
+  busy: boolean;
   onRecord: () => void;
   onList: () => void;
 }) {
@@ -140,8 +142,12 @@ export function Result({
       footNote={done > 0 ? restartNote(view.restart, lang) : undefined}
       buttons={
         <>
-          {done > 0 && <Button onClick={onRecord}>{w.openRecord}</Button>}
-          <Button main onClick={onList}>
+          {done > 0 && (
+            <Button disabled={busy} onClick={onRecord}>
+              {w.openRecord}
+            </Button>
+          )}
+          <Button main disabled={busy} onClick={onList}>
             {w.backToList}
           </Button>
         </>
@@ -229,7 +235,7 @@ export function RecordScreen({
               title={when(s.time, lang)}
               right={
                 s.canPutBack ? (
-                  <Button disabled={busy} onClick={() => onPutBack(s)}>
+                  <Button disabled={busy} label={`${w.putTheseBack} (${when(s.time, lang)})`} onClick={() => onPutBack(s)}>
                     {w.putTheseBack}
                   </Button>
                 ) : undefined

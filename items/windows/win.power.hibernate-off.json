@@ -48,8 +48,8 @@
         "ja": "休止状態は使えない（休止状態のファイルがない）"
       },
       "true": {
-        "en": "Hibernation is available",
-        "ja": "休止状態を使える"
+        "en": "A hibernation file is present (HiberFilePresent is TRUE)",
+        "ja": "休止状態のファイルがある（HiberFilePresent が TRUE）"
       }
     },
     "labels": {
@@ -58,8 +58,8 @@
         "ja": "使えない"
       },
       "true": {
-        "en": "Available",
-        "ja": "使える"
+        "en": "File present",
+        "ja": "ファイルがある"
       }
     },
     "policy": null

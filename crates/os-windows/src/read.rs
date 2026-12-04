@@ -373,9 +373,13 @@ fn read_power_setting(item: &Item) -> Result<ReadResult, Unread> {
             &mut value,
         )
     };
-    if code != ERROR_SUCCESS {
-        // この PC にない設定（定義の not_applicable_when）
+    if code == ERROR_FILE_NOT_FOUND {
+        // この PC にない設定（定義の not_applicable_when。M0 で、無い設定には 2 が返ることを確かめた）
         return Ok(ReadResult::NotApplicable);
+    }
+    if code != ERROR_SUCCESS {
+        // ほかの失敗（権限など）は「当てはまらない」にしない。読めなかったとして理由を出す
+        return Err(win32("PowerReadACValueIndex", code));
     }
     Ok(wrap(json!(value), managed))
 }
@@ -827,11 +831,20 @@ fn read_network_adapters() -> Result<Vec<DeviceReading>, Unread> {
         let Some(row) = row[0].take().filter(|_| returned == 1) else {
             break;
         };
-        let key = wmi_text(&row, "InstanceID")?.unwrap_or_default();
+        let key = wmi_text(&row, "InstanceID")?.filter(|id| !id.is_empty());
         let name = wmi_text(&row, "Name")?.unwrap_or_default();
         let label = match wmi_text(&row, "InterfaceDescription")? {
             Some(description) if !description.is_empty() => format!("{name} ({description})"),
             _ => name,
+        };
+        // 機器を見分ける ID がなければ、どの機器か決められないので、値を出さない（変える対象にもならない）
+        let Some(key) = key else {
+            list.push(DeviceReading {
+                key: format!("(no InstanceID) {}", list.len() + 1),
+                label,
+                result: ReadResult::Failed(error("this adapter has no InstanceID".to_string())),
+            });
+            continue;
         };
         // 0 は「対応していない」（当てはまらない）。値なしは「分からない」（M0 の 8 章）
         let result = match wmi_number(&row, "AllowComputerToTurnOffDevice") {

@@ -42,6 +42,8 @@ jobs:
           }
       - uses: Swatinem/rust-cache@v2
       - name: 権限つきの部分と、確かめる道具を組み立てる
+        # bash なら、途中のコマンドが失敗した時点で止まる（pwsh は最後のコマンドの結果しか見ない）
+        shell: bash
         run: |
           cargo --version
           cargo build --release --locked -p livenest-helper

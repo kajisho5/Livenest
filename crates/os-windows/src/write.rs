@@ -6,11 +6,11 @@
 
 use serde_json::Value;
 use windows::core::{BOOL, GUID, HSTRING};
-use windows::Win32::Foundation::{ERROR_SUCCESS, WIN32_ERROR};
+use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, WIN32_ERROR};
 use windows::Win32::System::Power::{PowerSetActiveScheme, PowerWriteACValueIndex};
 use windows::Win32::System::Registry::{
-    RegCloseKey, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_SET_VALUE,
-    KEY_WOW64_64KEY, REG_DWORD,
+    RegCloseKey, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY, HKEY_LOCAL_MACHINE,
+    KEY_QUERY_VALUE, KEY_SET_VALUE, KEY_WOW64_64KEY, REG_DWORD, REG_VALUE_TYPE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     SystemParametersInfoW, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_SETSCREENSAVEACTIVE,
@@ -110,6 +110,7 @@ fn write_active_scheme(value: &Value) -> Result<(), String> {
 }
 
 /// `HKLM` の `REG_DWORD`。値がもとからあるところにだけ書く（キーも値も作らない。定義の `apply.when_absent`）。
+/// 値があるかは、書く直前に確かめる（中核の読み直しとの間に消されても、作らない）。
 fn write_registry(item: &Item, value: &Value) -> Result<(), String> {
     if read_str(item, "hive")? != "HKLM" {
         return Err(format!("{}: only HKLM is written", item.id));
@@ -129,14 +130,25 @@ fn write_registry(item: &Item, value: &Value) -> Result<(), String> {
                 HKEY_LOCAL_MACHINE,
                 &key,
                 None,
-                KEY_SET_VALUE | KEY_WOW64_64KEY,
+                KEY_QUERY_VALUE | KEY_SET_VALUE | KEY_WOW64_64KEY,
                 &mut handle,
             ),
         )?;
-        let written = win32(
-            "RegSetValueExW",
-            RegSetValueExW(handle, &name, None, REG_DWORD, Some(&data)),
-        );
+        // RegSetValueExW は、値がなければ作ってしまう。書く直前に、値があって REG_DWORD であることを確かめる
+        let mut kind = REG_VALUE_TYPE::default();
+        let present = RegQueryValueExW(handle, &name, None, Some(&mut kind), None, None);
+        let written = if present == ERROR_FILE_NOT_FOUND {
+            Err(format!("{}: the value is not there; Livenest does not create it", item.id))
+        } else if present != ERROR_SUCCESS {
+            win32("RegQueryValueExW", present)
+        } else if kind != REG_DWORD {
+            Err(format!("{}: the value is not a REG_DWORD; Livenest does not change its type", item.id))
+        } else {
+            win32(
+                "RegSetValueExW",
+                RegSetValueExW(handle, &name, None, REG_DWORD, Some(&data)),
+            )
+        };
         let _ = RegCloseKey(handle);
         written
     }

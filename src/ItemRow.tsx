@@ -18,7 +18,9 @@ export function faintBetween(a: Row, b: Row, use: Use | null): boolean {
 }
 
 function Pill({ text, want = false }: { text: string; want?: boolean }) {
-  return <span className={want ? "pill pill-want" : "pill"}>{text}</span>;
+  return <span className={want ? "pill pill-want" : "pill"} title={text}>
+      {text}
+    </span>;
 }
 
 /** いまの値（変えたほうがよいときは、配信向けの値まで）。 */
@@ -109,9 +111,17 @@ export function ItemRow({
   readAgain?: { busy: boolean; onClick: () => void };
 }) {
   const [open, setOpen] = useState(false);
+  const [sourceError, setSourceError] = useState<string | null>(null);
   const w = words[lang];
   const dim = isDim(row, use);
   const inUse = use ? row.uses.includes(use) : null;
+  /** 一覧では切れて見える、読めなかった理由。開いたときに全文を出す */
+  const reasons = [
+    ...(row.state === "unknown" && row.reason ? [reasonText(row.reason, lang)] : []),
+    ...(inUse !== false
+      ? row.devices.flatMap((d) => (d.state === "unknown" && d.reason ? [`${d.label}: ${reasonText(d.reason, lang)}`] : []))
+      : []),
+  ];
   return (
     <li className="relative pl-10">
       {up !== null && <span className={up ? "joint joint-faint top-0 h-[15.5px]" : "joint top-0 h-[15.5px]"} />}
@@ -154,7 +164,7 @@ export function ItemRow({
         <div className="-mt-2 pb-3.5 text-[14px]">
           {row.steps && (
             <>
-              <h3 className={`mb-1.5 text-[13px] font-semibold ${row.devices.length > 0 && inUse !== false ? "mt-4" : ""}`}>{w.steps}</h3>
+              <h2 className={`mb-1.5 text-[13px] font-semibold ${row.devices.length > 0 && inUse !== false ? "mt-4" : ""}`}>{w.steps}</h2>
               <p className="mb-2 max-w-[760px] leading-[1.6]">{t(row.steps, lang)}</p>
               <p className="mb-3.5 max-w-[760px] text-[13.5px] leading-[1.55] text-mute">
                 {row.canCheck ? w.canRead : w.cannotRead}
@@ -168,12 +178,24 @@ export function ItemRow({
               )}
             </>
           )}
+          {reasons.map((r) => (
+            <p key={r} className="mb-2.5 max-w-[760px] leading-[1.6]">
+              {r}
+            </p>
+          ))}
           <p className="mb-2.5 max-w-[760px] leading-[1.6] text-mute">{t(row.why, lang)}</p>
           <ul>
             {row.sources.map((s) => (
               <li key={s.url} className="mb-2">
                 <div className="flex items-baseline gap-3.5 leading-[1.6]">
-                  <button type="button" className="source-link" onClick={() => void openSource(s.url)}>
+                  <button
+                    type="button"
+                    className="source-link"
+                    onClick={() => {
+                      setSourceError(null);
+                      openSource(s.url).catch((e: unknown) => setSourceError(w.sourceFailed(String(e))));
+                    }}
+                  >
                     {s.url}
                   </button>
                   <span className="whitespace-nowrap text-[13px] text-mute">
@@ -184,6 +206,11 @@ export function ItemRow({
               </li>
             ))}
           </ul>
+          {sourceError && (
+            <p className="text-[13px] text-amber" role="status">
+              {sourceError}
+            </p>
+          )}
         </div>
       )}
     </li>

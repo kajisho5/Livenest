@@ -10,8 +10,8 @@
     }
   },
   "title": {
-    "en": "Time synchronization is not turned off (check only)",
-    "ja": "時刻合わせが切られていない（確かめるだけ）"
+    "en": "The time service is not set to NoSync (check only)",
+    "ja": "時刻のサービスが NoSync（合わせない）になっていない（確かめるだけ）"
   },
   "why": {
     "en": "Recordings, logs and scheduled start times depend on the PC clock. The Windows Time service does not synchronize with any source when its Type value is NoSync. Livenest shows that value so that a PC with time synchronization turned off is noticed before the show.",

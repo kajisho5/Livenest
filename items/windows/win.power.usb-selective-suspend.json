@@ -14,8 +14,8 @@
     "ja": "USB のセレクティブ サスペンドを切る（電源につないでいるとき）"
   },
   "why": {
-    "en": "USB selective suspend lets Windows suspend an individual USB port when its device is idle. Microsoft's Teams Rooms troubleshooting page reports that, with it enabled, connected USB devices might become unresponsive or disconnect after the device wakes from sleep, and gives this setting as the fix. Capture devices, audio interfaces and controllers on a streaming PC are USB devices of the same kind.",
-    "ja": "USB のセレクティブ サスペンドは、使われていない USB 機器のポートを、Windows が1つずつ休ませるしくみ。Microsoft の Teams Rooms の説明には、これが有効だと、スリープから戻ったあとに USB 機器が応答しなくなったり、切断されたりすることがあると書かれていて、直し方としてこの設定を挙げている。配信機につなぐキャプチャー機器・オーディオ機器・操作卓も、同じ USB 機器。"
+    "en": "USB selective suspend lets Windows suspend an individual USB port when its device is idle. Microsoft's Teams Rooms troubleshooting page reports that, with it enabled, connected USB devices might become unresponsive or disconnect after the device wakes from sleep, and gives this setting as the fix. Capture devices, audio interfaces and controllers on a streaming PC are also USB devices. The Microsoft page is about Teams Rooms devices; applying it to a streaming PC is Livenest's own judgment.",
+    "ja": "USB のセレクティブ サスペンドは、使われていない USB 機器のポートを、Windows が1つずつ休ませるしくみ。Microsoft の Teams Rooms の説明には、これが有効だと、スリープから戻ったあとに USB 機器が応答しなくなったり、切断されたりすることがあると書かれていて、直し方としてこの設定を挙げている。配信機につなぐキャプチャー機器・オーディオ機器・操作卓も USB 機器。Microsoft の説明は Teams Rooms の機器についてのもので、配信機に当てはめるのは Livenest の判断。"
   },
   "source": [
     {
@@ -92,7 +92,7 @@
         "ja": "有効"
       }
     },
-    "not_applicable_when": "PowerReadACValueIndex returns a nonzero error for this setting (the setting is not registered on this PC)",
+    "not_applicable_when": "PowerReadACValueIndex returns ERROR_FILE_NOT_FOUND (2) for this setting (the setting is not registered on this PC). Other errors are shown as unknown, with the reason",
     "policy": {
       "kind": "power-setting-access-check",
       "api": "PowerSettingAccessCheck(ACCESS_AC_POWER_SETTING_INDEX, setting)",

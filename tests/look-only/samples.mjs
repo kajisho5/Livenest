@@ -268,7 +268,7 @@ export async function samples(root) {
   const toConfirm = [...pick(chosen), { click: L("Change these 3", "この 3 つを変える") }];
   const toChangeRun = [...toConfirm, { click: L("Change these 3", "この 3 つを変える") }];
   const toRecord = [{ click: L("What Livenest changed", "変えた記録") }];
-  const toPutBack = [...toRecord, { click: L("Put these back", "これらを元に戻す"), nth: 0 }];
+  const toPutBack = [...toRecord, { click: L("Put these back", "これらを元に戻す"), nth: 0, loose: true }];
   const flow = [
     { name: "change-chosen", answers, steps: pick(chosen) },
     { name: "change-confirm", answers, steps: toConfirm },

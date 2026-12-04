@@ -74,7 +74,7 @@
       "en": " seconds",
       "ja": " 秒"
     },
-    "not_applicable_when": "PowerReadACValueIndex returns a nonzero error for this setting (the setting is not registered on this PC)",
+    "not_applicable_when": "PowerReadACValueIndex returns ERROR_FILE_NOT_FOUND (2) for this setting (the setting is not registered on this PC). Other errors are shown as unknown, with the reason",
     "policy": {
       "kind": "power-setting-access-check",
       "api": "PowerSettingAccessCheck(ACCESS_AC_POWER_SETTING_INDEX, setting)",
@@ -116,7 +116,7 @@
     }
   },
   "risk": {
-    "en": "The display stays on when the PC is left unattended. A still image shown for a long time may cause image retention on some displays.",
-    "ja": "放っておいても画面がついたままになる。同じ絵を長く出し続けると、ディスプレイによっては焼き付きが起きることがある。"
+    "en": "The display stays on when the PC is left unattended.",
+    "ja": "放っておいても画面がついたままになる。"
   }
 }

@@ -69,6 +69,11 @@ summary {
   outline-offset: 2px;
 }
 
+/* 画面が替わったときに見出しへ移す選択は、読み上げのためのもの。枠は出さない */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* 部品の形。色と太さは上のテーマの値だけを使う（DESIGN.md 5〜7 章、見本 N1・N4・N5） */
 @layer components {
   .mark {
@@ -145,6 +150,12 @@ summary {
     font-weight: 600;
   }
   .pill {
+    display: inline-block;
+    /* 長い値（利用者が名付けた電源プランなど）で、スイッチが窓の外へ押し出されないように */
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
     border: 1px solid var(--color-edge);
     border-radius: 999px;
     padding: 4px 10px;
@@ -165,6 +176,9 @@ summary {
   /* 一覧のスクロールバーを暗い窓になじませる（Windows で明るいバーが出たため） */
   .list-scroll {
     scrollbar-color: var(--color-faint) transparent;
+    /* 右端のスイッチの、選んでいる印（枠）が切れないように。見た目の位置は変えない */
+    padding-right: 6px;
+    margin-right: -6px;
   }
   .list-fade {
     pointer-events: none;
