@@ -4,6 +4,7 @@ name: build
 # - 中核のテストと検査、窓の中身の組み立て（Linux）
 # - アプリ本体の組み立て、起動の確認、撮影（Windows・macOS）
 # - macOS の項目を、4 つの Mac で読む（読むだけ）
+# - macOS のアプリに署名して公証にかけ、ダウンロードしたものとして確かめる（kajisho5/runway）
 # - main に入ったとき、そのバージョンの札（タグ）がまだ無ければリリースする
 
 on:
@@ -214,9 +215,96 @@ jobs:
       - name: 読む（結果を表で残す）
         run: cargo test -p livenest-os-macos --test read_all -- --nocapture --test-threads=1
 
+  mac-signed:
+    name: macOS のアプリに署名して、公証にかける
+    # Developer ID の証明書で署名し、Apple の公証にかける。kajisho5/runway の共通のワークフローを使う
+    # （runway の docs/playbook.md 8 章）。Apple の鍵はこのリポジトリの Secrets にあり、runway が配る。
+    # ほかの人のリポジトリ（フォーク）からのプルリクエストには Secrets が渡らないので、そのときは行わない。
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: kajisho5/runway/.github/workflows/mac-notarize.yml@main
+    with:
+      name: Livenest
+      # Apple シリコンと Intel の両方で動く 1 つのアプリ（universal）。Tauri の説明の組み立て方:
+      # https://v2.tauri.app/distribute/app-store/
+      build: rustup target add aarch64-apple-darwin x86_64-apple-darwin && npm ci && npx tauri build --bundles app --target universal-apple-darwin
+      products: target/universal-apple-darwin/release/bundle/macos/Livenest.app
+      app_link: true
+    secrets: inherit
+
+  mac-check:
+    name: 署名したアプリを、ダウンロードしたものとして確かめる（${{ matrix.name }}）
+    needs: mac-signed
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Apple シリコン
+            os: macos-latest
+            shot: macos-signed-arm64.png
+          - name: Intel
+            os: macos-26-intel
+            shot: macos-signed-intel.png
+    runs-on: ${{ matrix.os }}
+    # 窓が出たまま止まったときに、6時間待たずに失敗にする
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Livenest-notarized
+          path: signed
+      - name: 署名・公証・起動を確かめ、撮影する
+        shell: bash
+        run: |
+          set -euxo pipefail
+          dmg=$(ls signed/*.dmg)
+          # ブラウザでダウンロードした印をつける。利用者の Mac と同じ条件で確かめるため
+          xattr -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" "$dmg"
+          xcrun stapler validate "$dmg"
+          spctl -a -t open --context context:primary-signature -vv "$dmg"
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$PWD/mnt"
+          test -L "$PWD/mnt/Applications"
+          ditto "$PWD/mnt/Livenest.app" /Applications/Livenest.app
+          hdiutil detach "$PWD/mnt"
+          app=/Applications/Livenest.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          # Apple シリコンと Intel の両方の中身があること。下で、この Mac で起動する
+          exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          lipo -archs "$app/Contents/MacOS/$exe" | tee archs.txt
+          grep -qw arm64 archs.txt
+          grep -qw x86_64 archs.txt
+          uname -m
+          codesign -dv --verbose=4 "$app" 2>&1 | tee sign.txt
+          grep -q '^Authority=Developer ID Application' sign.txt
+          grep -q 'runtime' sign.txt
+          spctl -a -t exec -vv "$app" 2>&1 | tee gatekeeper.txt
+          grep -q 'source=Notarized Developer ID' gatekeeper.txt
+          # 初めて開く。ダウンロードした印があるので、macOS は「開きますか」と聞き、押されるまで open は戻らない。
+          # CI では誰も押せないので、待たずに、出ている画面を撮って残す（利用者の Mac で初めに出る画面）
+          mkdir -p screens
+          open "$app" &
+          opener=$!
+          sleep 15
+          screencapture -x "screens/first-open-${{ matrix.shot }}"
+          kill "$opener" 2>/dev/null || true
+          pkill -x "$exe" || true
+          sleep 3
+          # 「開く」を押したのと同じにする（印を外す）。そのうえで起動し、動き続けることを確かめ、窓を撮る
+          xattr -dr com.apple.quarantine "$app"
+          open "$app"
+          sleep 20
+          pgrep -x "$exe" || { echo "the signed app is not running"; exit 1; }
+          screencapture -x "screens/${{ matrix.shot }}"
+          pkill -x "$exe"
+          echo "the signed and notarized app starts and keeps running"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screens-macOS-signed-${{ runner.arch }}
+          path: screens/
+          if-no-files-found: error
+
   release:
     name: バージョンが新しければリリースする
-    needs: [core, app, mac-read]
+    needs: [core, app, mac-read, mac-check]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -238,12 +326,17 @@ jobs:
           else
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
+      # Windows のインストーラーと、署名・公証した Mac のアプリ（署名していないものは出さない）
       - uses: actions/download-artifact@v8
         if: steps.version.outputs.new == 'true'
         with:
-          pattern: livenest-*
+          name: livenest-windows
           path: artifacts
-          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        if: steps.version.outputs.new == 'true'
+        with:
+          name: Livenest-notarized
+          path: signed
       - name: リリースする
         if: steps.version.outputs.new == 'true'
         env:
@@ -252,6 +345,9 @@ jobs:
         run: |
           notes="docs/release-notes/$VERSION.md"
           test -f "$notes" || { echo "write $notes before releasing $VERSION" && exit 1; }
+          # Mac のアプリは、Apple シリコンと Intel の両方で動く 1 つのもの
+          mv signed/*.dmg "artifacts/Livenest_${VERSION}_universal.dmg"
+          ls -la artifacts
           # 1.0 より前は、先行公開（pre-release）として出す。
           flag=""
           case "$VERSION" in 0.*) flag="--prerelease" ;; esac
