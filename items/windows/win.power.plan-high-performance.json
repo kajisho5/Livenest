@@ -78,8 +78,8 @@
     },
     "restart": "none",
     "note": {
-      "en": "The other power items change values inside the active plan. Change the plan first, then the other items.",
-      "ja": "ほかの電源の項目は、有効なプランの中の値を変える。先にプランを変え、そのあとでほかの項目を変える。"
+      "en": "The other power items change values inside the active plan. Change the plan first, then the other items. On Windows 11 a user who is not an administrator could change the plan; on Windows Server 2025 the same change was refused. If the change is refused, Livenest asks for administrator rights.",
+      "ja": "ほかの電源の項目は、有効なプランの中の値を変える。先にプランを変え、そのあとでほかの項目を変える。Windows 11 では、管理者ではないユーザーでもプランを変えられた。Windows Server 2025 では、同じ変更が断られた。断られたときは、Livenest は管理者の権限を求める。"
     }
   },
   "risk": {

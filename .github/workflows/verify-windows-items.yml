@@ -7,12 +7,14 @@ on:
   pull_request:
     paths:
       - 'items/**'
+      - 'docs/verification/windows-items.md'
       - 'scripts/verify/windows-items/**'
       - '.github/workflows/verify-windows-items.yml'
   push:
     branches: [main]
     paths:
       - 'items/**'
+      - 'docs/verification/windows-items.md'
       - 'scripts/verify/windows-items/**'
       - '.github/workflows/verify-windows-items.yml'
   workflow_dispatch:

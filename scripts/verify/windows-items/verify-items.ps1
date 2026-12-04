@@ -180,6 +180,16 @@ foreach ($file in $files) {
     $res = [ordered]@{ id = $item.id; read = $null; before = $null; change = 'not-run'; error = $null }
     Show "=== $($item.id) ==="
     try {
+        if (-not $isAdmin -and $item.needs.admin.read -eq $true) {
+            # 定義に「読むのに管理者の権限が要る」と書いてある項目は、権限がないときは読まない。
+            # （権限なしで読むと、一部の機材しか返らないことがあった。欠けた一覧を「読めた」と出さない）
+            $res.read = 'needs-administrator'
+            $res.change = 'not-run'
+            Show '  READ -> unknown: this item needs administrator rights to read, and this user is not an administrator (not read)'
+            $results += [pscustomobject]$res
+            Show ''
+            continue
+        }
         $before = Read-Item $item
         $res.read = $before.state
         $res.before = $before.value
@@ -258,15 +268,9 @@ foreach ($file in $files) {
         }
     } catch {
         $res.error = $_.Exception.Message
-        if (-not $isAdmin -and $item.needs.admin.read -eq $true) {
-            # 定義に「読むのに管理者の権限が要る」と書いてある項目。権限がないので「分からない」になる
-            $res.read = 'needs-administrator'
-            Show "  READ -> unknown: needs administrator, as the definition says ($($_.Exception.Message))"
-        } else {
-            $res.read = 'FAILED'
-            Show "  READ FAILED: $($_.Exception.Message)"
-            $failed = $true
-        }
+        $res.read = 'FAILED'
+        Show "  READ FAILED: $($_.Exception.Message)"
+        $failed = $true
     }
     $results += [pscustomobject]$res
     Show ''

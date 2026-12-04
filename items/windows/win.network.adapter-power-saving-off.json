@@ -98,7 +98,11 @@
       "read": true,
       "apply": true
     },
-    "restart": "none"
+    "restart": "none",
+    "note": {
+      "en": "Reading needs administrator rights. Without them the list was incomplete on Windows 11 (one of three adapters, with no value) and the read failed on Windows Server 2025. Without administrator rights Livenest shows this item as unknown and does not show a partial list.",
+      "ja": "読むのに管理者の権限が要る。権限なしで読むと、Windows 11 では一覧が欠け（3つのうち1つだけで、値もなかった）、Windows Server 2025 では読めなかった。管理者の権限がないとき、Livenest はこの項目を「分からない」と出し、欠けた一覧は出さない。"
+    }
   },
   "risk": {
     "en": "The adapter keeps using power while the PC is on. On some adapters, clearing the check box also makes the wake-up options on the same tab unavailable.",
