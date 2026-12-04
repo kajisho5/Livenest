@@ -32,6 +32,17 @@ node tests/look-only/shot.mjs docs/verification/look-only
 
 撮るときに、行の右側・いちばん上の1文・下の文が窓の幅からはみ出していないことも確かめている（はみ出していれば `shot.mjs` が失敗する）。
 
+## アプリ本体を起動して撮ったもの
+
+GitHub Actions で、アプリを組み立てて起動し、画面を撮った（https://github.com/kajisho5/Livenest/actions/runs/47286821290 、コミット 9d95c9b）。
+
+| ファイル | 分かったこと |
+|---|---|
+| `ci-windows.png` | Windows Server 2025 の仮想のPC（`windows-latest`）で、本物の値を読んで一覧が出た。ネットワーク アダプターは機材ごとに並び、当てはまらない機材は「Does not apply to this PC」と出た。行の上の白い札は、マウスが重なったときの説明 |
+| `ci-macos.png` | macOS では「一覧を作れませんでした」と出た（OS のバージョンを読む部分がまだない） |
+
+この撮影で、一覧のスクロールバーが明るく目立っていたので、暗い色にした（`src/index.css` の `.list-scroll`）。
+
 ## 見本（N4・N5）と違うところ
 
 - 並びは「値を読む項目 → 当てはまらない項目 → 手で行う項目」で、その中は `id` の順にした（`src-tauri/src/look.rs`）。見本の並びは場面を見せるために選んだもので、決まりではない
@@ -42,4 +53,4 @@ node tests/look-only/shot.mjs docs/verification/look-only
 - 本物のPCでの見た目と値。GitHub Actions の Windows で、アプリを入れて起動し、撮影している（`screens-Windows` の成果物）。ただし仮想のPCなので、音の機材などの値は出ない
 - 日本語の Windows での見た目。言葉は OS の言語で選ぶ（日本語なら日本語、ほかは英語）
 - 根拠の URL を押したときに、OS のブラウザーで開くこと（Windows・macOS の実機では押していない）
-- macOS では、値を読む部分がまだない。すべて「読めない」と出る（イシュー #9 から先）
+- macOS では OS のバージョンを読む部分がまだないので、一覧を作らずに「一覧を作れませんでした」と出る（GitHub Actions の macOS の撮影で確かめた。値を読むのはイシュー #9 から先）

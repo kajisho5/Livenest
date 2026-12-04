@@ -146,6 +146,10 @@ summary {
     font-size: 16px;
     color: var(--color-mute);
   }
+  /* 一覧のスクロールバーを暗い窓になじませる（Windows で明るいバーが出たため） */
+  .list-scroll {
+    scrollbar-color: var(--color-faint) transparent;
+  }
   .list-fade {
     pointer-events: none;
     position: absolute;

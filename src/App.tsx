@@ -46,7 +46,7 @@ export function App() {
             <p className="mt-2 text-[14px] text-mute">{subline(result.summary, lang)}</p>
           </section>
           <div className="relative mt-3 min-h-0 flex-1">
-            <ul className="h-full overflow-y-auto pb-10">
+            <ul className="list-scroll h-full overflow-y-auto pb-10">
               {result.rows.map((row, i) => (
                 <ItemRow
                   key={row.id}
