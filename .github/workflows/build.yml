@@ -245,6 +245,8 @@ jobs:
             os: macos-26-intel
             shot: macos-signed-intel.png
     runs-on: ${{ matrix.os }}
+    # 窓が出たまま止まったときに、6時間待たずに失敗にする
+    timeout-minutes: 20
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -276,11 +278,21 @@ jobs:
           grep -q 'runtime' sign.txt
           spctl -a -t exec -vv "$app" 2>&1 | tee gatekeeper.txt
           grep -q 'source=Notarized Developer ID' gatekeeper.txt
-          # 署名したアプリが起動して動き続けること。窓を撮影して残す
+          # 初めて開く。ダウンロードした印があるので、macOS は「開きますか」と聞き、押されるまで open は戻らない。
+          # CI では誰も押せないので、待たずに、出ている画面を撮って残す（利用者の Mac で初めに出る画面）
+          mkdir -p screens
+          open "$app" &
+          opener=$!
+          sleep 15
+          screencapture -x "screens/first-open-${{ matrix.shot }}"
+          kill "$opener" 2>/dev/null || true
+          pkill -x "$exe" || true
+          sleep 3
+          # 「開く」を押したのと同じにする（印を外す）。そのうえで起動し、動き続けることを確かめ、窓を撮る
+          xattr -dr com.apple.quarantine "$app"
           open "$app"
           sleep 20
           pgrep -x "$exe" || { echo "the signed app is not running"; exit 1; }
-          mkdir -p screens
           screencapture -x "screens/${{ matrix.shot }}"
           pkill -x "$exe"
           echo "the signed and notarized app starts and keeps running"

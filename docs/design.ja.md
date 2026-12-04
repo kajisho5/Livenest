@@ -82,7 +82,7 @@ Livecanary・Livecarrier と同じ構成にする。3つで部品と決まりを
 - Windows：インストーラー（NSIS）。コード署名は無い。署名の方針はまだ決めていない（11 章）
 - macOS：Apple シリコンと Intel の両方で動く 1 つのアプリ（`universal-apple-darwin`）にする。Developer ID の証明書で署名し、Apple の公証にかけ、ディスクイメージ（.dmg）にして出す
   - 署名と公証は、`kajisho5/runway` の共通のワークフロー（`mac-notarize.yml`）で行う。Livecanary と同じやり方。Apple の鍵は runway の Secrets にあり、runway がこのリポジトリへ配る（`repos.txt`）。鍵はファイルに書かない
-  - 組み立ての中で、できた dmg に「ダウンロードした」印をつけてから、公証の確認、Gatekeeper の判定、両方の中身があること、起動して動き続けることを、Apple シリコンと Intel の Mac で確かめる（`.github/workflows/build.yml` の `mac-check`）
+  - 組み立ての中で、できた dmg に「ダウンロードした」印をつけてから、公証の確認、Gatekeeper の判定、両方の中身があることを、Apple シリコンと Intel の Mac で確かめる。初めて開いたときに出る画面を撮り、印を外して（「開く」を押したのと同じ）起動し、動き続けることを確かめる（`.github/workflows/build.yml` の `mac-check`）
   - リリースに載せるのは、署名と公証をした dmg だけ。署名していない dmg は載せない
   - Tauri の説明：署名と公証 https://v2.tauri.app/distribute/sign/macos/ 、両方の Mac で動く組み立て https://v2.tauri.app/distribute/app-store/ （2026-12-04 に確かめた）
 
