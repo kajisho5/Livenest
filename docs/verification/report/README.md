@@ -40,7 +40,17 @@ LIVENEST_REPORT_SAMPLE_DIR=<出力先> cargo test -p livenest-core --test report
 - `unread_facts_and_broken_records_are_said_as_they_are`：機種が読めなければ「読めなかった（理由）」。壊れた記録は、壊れていることと理由を書き、読めた記録はそのまま入れる
 - `html_escapes_everything_and_loads_nothing_from_outside`：PC の名前・機材の名前・読めなかった理由にタグのような文字があっても、タグにならない。外の書体・画像・スクリプトを読まない
 
-機種の読み取りは GitHub Actions の Windows（`crates/os-windows/tests/read_all.rs` の `the_model_is_read`）と Mac（`crates/os-macos/tests/read_all.rs`）で確かめる。
+機種の読み取りは GitHub Actions の Windows（`crates/os-windows/tests/read_all.rs` の `the_model_is_read`）と Mac（`crates/os-macos/tests/read_all.rs`）で確かめる。コミット 788212f の CI で読めた値は次のとおり。
+
+| 環境 | 機種 |
+|---|---|
+| Windows（アプリの組み立てと起動のジョブ） | Microsoft Corporation Virtual Machine |
+| macos-15（Apple シリコン） | VirtualMac2,1 |
+| macos-26（Apple シリコン） | VirtualMac2,1 |
+| macos-15-intel | Macmini6,2 |
+| macos-26-intel | Macmini6,2 |
+
+`ci-macos-26.png` は、同じ CI でアプリ本体を macOS 26 で起動して撮ったもの。下の帯の右に「Write a report」が出る。
 
 ## 確かめていないこと
 
