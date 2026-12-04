@@ -71,10 +71,41 @@ function Set-PowerValue([string]$id, [int]$value) {
 Add-Type -Namespace Lnw -Name Spi -MemberDefinition @'
 [DllImport("user32.dll", SetLastError = true)]
 public static extern bool SystemParametersInfo(uint action, uint param, System.IntPtr pv, uint flags);
+[DllImport("user32.dll", SetLastError = true)]
+public static extern bool SystemParametersInfo(uint action, uint param, ref int pv, uint flags);
 '@
 function Set-Saver([bool]$on) {
   Show "SystemParametersInfo(SPI_SETSCREENSAVEACTIVE, $([int]$on), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)"
   [void][Lnw.Spi]::SystemParametersInfo(0x11, [uint32]$on, [IntPtr]::Zero, 3)
+}
+function Get-SaverTimeout { $t = 0; [void][Lnw.Spi]::SystemParametersInfo(0x0E, 0, [ref]$t, 0); return $t }
+function Set-SaverTimeout([int]$seconds) {
+  Show "SystemParametersInfo(SPI_SETSCREENSAVETIMEOUT, $seconds, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)"
+  [void][Lnw.Spi]::SystemParametersInfo(0x0F, [uint32]$seconds, [IntPtr]::Zero, 3)
+}
+# スクリーン セーバーが選ばれていない PC では、有効にしても SPI_GETSCREENSAVEACTIVE は False のままで、
+# 変わったことを確かめられない（M0 の記録 docs/verification/windows-items.md）。確認の間だけ、
+# Windows に入っているスクリーン セーバーを選び、時間を 600 秒にする。終わったら元に戻す。
+$DesktopKey = 'HKCU:\Control Panel\Desktop'
+$script:SaverFixture = $null
+function Enter-SaverFixture {
+  $state = @{ Scr = (Get-ItemProperty -Path $DesktopKey -Name 'SCRNSAVE.EXE' -ErrorAction SilentlyContinue).'SCRNSAVE.EXE'; Timeout = (Get-SaverTimeout) }
+  Write-Host "(as found: SCRNSAVE.EXE=$(if ($state.Scr) { $state.Scr } else { 'absent' }), time-out=$($state.Timeout) seconds)"
+  if (-not $state.Scr) {
+    $scr = Join-Path $env:SystemRoot 'System32\scrnsave.scr'
+    Show "(test setup) select $scr"
+    Set-ItemProperty -Path $DesktopKey -Name 'SCRNSAVE.EXE' -Value $scr -Type String
+  }
+  if ($state.Timeout -eq 0) { Set-SaverTimeout 600 }
+  $script:SaverFixture = $state
+}
+function Exit-SaverFixture {
+  $state = $script:SaverFixture
+  if (-not $state) { return }
+  if ($state.Timeout -eq 0) { Set-SaverTimeout 0 }
+  if (-not $state.Scr) { Remove-ItemProperty -Path $DesktopKey -Name 'SCRNSAVE.EXE' -ErrorAction Continue }
+  $script:SaverFixture = $null
+  Write-Host '(test setup removed)'
 }
 
 # ふつうの利用者として、1行のコマンドを動かす（M0 の検証と同じ方法）。
@@ -205,7 +236,8 @@ try {
   Check 'put back: all five are what they were before (exit 0)' ($code -eq 0 -and $back -eq $before)
 
   Section '7. Screen saver (each user): changed without administrator rights'
-  if ($Original[$SAVER] -eq 'Bool(false)') {
+  Enter-SaverFixture
+  if ((ValueOf $SAVER) -eq 'Bool(false)') {
     Write-Host "$SAVER is already off. To see a change, turn it on first (outside Livenest):"
     Set-Saver $true
   }
@@ -219,7 +251,7 @@ try {
   $back = ValueOf $SAVER; Write-Host "$SAVER = $back"
   Check 'put back: the screen saver is as before' ($code -eq 0 -and $back -eq $before)
   Show "type `"$UserRecord`""
-  Get-Content $UserRecord | ForEach-Object { Write-Host $_ }
+  if (Test-Path $UserRecord) { Get-Content $UserRecord | ForEach-Object { Write-Host $_ } } else { Write-Host '(no record)' }
 
   Section '8. Plans the helper must refuse'
   $cases = @(
@@ -315,6 +347,7 @@ finally {
     foreach ($id in $PowerSettings.Keys) { if ($Original[$id] -match 'Number\((\d+)\)') { Set-PowerValue $id ([int]$Matches[1]) } }
     if ($Original[$FAST] -match 'Number\((\d+)\)') { Set-ItemProperty -Path $FastKey -Name HiberbootEnabled -Value ([int]$Matches[1]) -Type DWord }
     if ($Original[$SAVER] -match 'Bool\((true|false)\)') { Set-Saver ($Matches[1] -eq 'true') }
+    Exit-SaverFixture
     Write-Host (ReadAll ($Machine + $SAVER))
     $now = @{}; foreach ($id in $Machine + $SAVER) { $now[$id] = ValueOf $id }
     Check 'every value is what it was in step 2' ((@($Machine + $SAVER) | Where-Object { $now[$_] -ne $Original[$_] }).Count -eq 0)
