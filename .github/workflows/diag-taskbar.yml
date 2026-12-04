@@ -1,0 +1,60 @@
+name: diag-taskbar
+
+# 一時的な調べもの（イシュー #4）。タスクバーのアイコンが標準のものになる原因を、比べて確かめる。
+# 結果を見たら、このファイルは取り込む前に消す。
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  taskbar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: Swatinem/rust-cache@v2
+      - run: npx tauri build
+      - name: 比べて撮る
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force -Path diag | Out-Null
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $s = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($s).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $s.Save("diag/$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          }
+          Shot "0-before"
+          # 1. 対照：Git に付いてくる、アイコン付きのアプリ（タスクバーに留めていないもの）
+          $mintty = Start-Process -FilePath "C:\Program Files\Git\usr\bin\mintty.exe" -PassThru
+          Start-Sleep -Seconds 15
+          Shot "1-mintty"
+          Stop-Process -Id $mintty.Id
+          Start-Sleep -Seconds 3
+          # 2. 組み立てたままの Livenest
+          $app = Start-Process -FilePath "target/release/livenest.exe" -PassThru
+          Start-Sleep -Seconds 30
+          Shot "2-livenest-built"
+          Stop-Process -Id $app.Id
+          Start-Sleep -Seconds 3
+          # 3. インストーラーで入れた Livenest
+          $setup = Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
+          $installed = Get-ChildItem "$env:LOCALAPPDATA\Livenest", "$env:ProgramFiles\Livenest" -Filter livenest.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          "installed: $($installed.FullName)"
+          $app2 = Start-Process -FilePath $installed.FullName -PassThru
+          Start-Sleep -Seconds 30
+          Shot "3-livenest-installed"
+          Stop-Process -Id $app2.Id
+      - uses: actions/upload-artifact@v7
+        with:
+          name: diag-taskbar
+          path: diag/
