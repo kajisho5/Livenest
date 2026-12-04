@@ -12,6 +12,7 @@ Livenest shows the current value of each setting, changes only the ones you pick
   <a href="docs/design.ja.md"><b>Design document</b> (Japanese)</a> ·
   <a href="ROADMAP.md">Roadmap (Japanese)</a> ·
   <a href="items/windows/">Windows items</a> ·
+  <a href="items/macos/">macOS items</a> ·
   <a href="docs/design/screens/">Screen mock-ups</a> ·
   <a href="docs/ja/README.md">日本語</a>
 </p>
@@ -21,7 +22,7 @@ Livenest shows the current value of each setting, changes only the ones you pick
 </p>
 
 > **Status: design approved, application not built yet. There is nothing to download.**
-> The design document, the look and the logo were approved on 2026-12-04. What exists today is the groundwork: 22 Windows setting definitions and the records of how they were checked.
+> The design document, the look and the logo were approved on 2026-12-04. What exists today is the groundwork: 22 Windows and 11 macOS setting definitions, and the records of how they were checked.
 
 ![Design mock-up of the Livenest window: a list of eight settings joined by one line. Three are marked amber as not set for streaming, and two with a dashed ring are set by hand](docs/design/screens/N1-Before.png)
 
@@ -68,7 +69,7 @@ Checked against [`ROADMAP.md`](ROADMAP.md), the issue list and the verification 
 |---|---|
 | Approved | Design document, screen mock-ups, design rules ([`DESIGN.md`](DESIGN.md)), logo |
 | Done | Windows items checked and written as definitions ([#1](https://github.com/kajisho5/Livenest/issues/1)). How to ask for administrator rights on Windows, decided with a prototype ([#3](https://github.com/kajisho5/Livenest/issues/3)). |
-| In progress | Checking the macOS items ([#2](https://github.com/kajisho5/Livenest/issues/2)) |
+| In progress | Checking the macOS items ([#2](https://github.com/kajisho5/Livenest/issues/2)). The 11 definitions and the record are in; the issue stays open until four questions in the record are decided. |
 | Not started | The application itself: the core, reading values, the window, changing and reverting |
 
 Planned versions:
@@ -92,22 +93,38 @@ Planned versions:
 
 Twelve more candidates were looked at and left out. The reason for each one is in the record.
 
+### The macOS items so far
+
+[`items/macos/`](items/macos/) holds 11 definitions for macOS 15 (Sequoia) and macOS 26 (Tahoe). None of them is changed automatically: the power settings need administrator rights to change, and on macOS such settings are by-hand items for now.
+
+| Kind | Items |
+|---|---|
+| Changed automatically (0) | None |
+| Value is read, change is by hand (5) | Never sleep, never turn off the display, never put hard disks to sleep (on wall power); start up automatically after a power failure; Power Nap off |
+| Steps only; Livenest cannot check these (6) | Do Not Disturb Focus; notifications while mirroring or sharing the display; screen saver (macOS 15 only); automatic login; set date and time automatically; install macOS updates automatically |
+
+Three more candidates were looked at and left out. The reason for each one is in the record.
+
 ### What was checked, and what was not
 
-From [`docs/verification/windows-items.md`](docs/verification/windows-items.md) and [`docs/verification/elevation.md`](docs/verification/elevation.md):
+From [`docs/verification/windows-items.md`](docs/verification/windows-items.md), [`docs/verification/macos-items.md`](docs/verification/macos-items.md) and [`docs/verification/elevation.md`](docs/verification/elevation.md):
 
-- The items were run on two disposable virtual machines on GitHub Actions: Windows 11 Enterprise (ARM64) and Windows Server 2025.
+- The Windows items were run on two disposable virtual machines on GitHub Actions: Windows 11 Enterprise (ARM64) and Windows Server 2025.
 - All 7 automatic items were changed, read, put back and read again there, and the values returned to where they started.
 - Reading works without administrator rights, except for network adapter power saving.
 - The method for asking for administrator rights was tried with a prototype on Windows Server 2025, against a test registry key only.
+- The macOS items were run on four disposable virtual Macs on GitHub Actions: macOS 15 and macOS 26, each on Apple silicon and on Intel.
+- The 5 macOS power values were read there without administrator rights. Start-up after a power failure exists only on the Intel machines and Power Nap only on the Apple silicon ones; where a setting is missing, the item reads as "does not apply".
+- The command in each macOS by-hand step (`sudo pmset …`) was run there, read back and put back. After the Power Nap command one extra line (`SleepServices`) stays in the output of `pmset`; the step says so.
 
 Not checked:
 
-- **Any real PC.** No x64 Windows 11 desktop or laptop, no Windows 10, no Japanese-language Windows.
+- **Any real PC or Mac.** No x64 Windows 11 desktop or laptop, no Windows 10, no Japanese-language Windows. No real Mac, no Mac with a battery, no Japanese-language macOS.
+- **macOS 27.** GitHub Actions has no macOS 27 machine. The macOS items cover macOS 15 to 26; outside that range Livenest will show "unknown".
 - **Anything that needs hardware.** The virtual machines had no audio devices and no USB devices, so audio enhancements have never been read from a real device.
 - The steps and on-screen wording of the by-hand items. Nobody has opened those screens to confirm them.
 - The Windows permission prompt (UAC) itself. It does not appear on the test machines, so a person declining it has not been observed.
-- Settings managed by a company domain or MDM. Only a local group policy was tried.
+- Settings managed by a company domain or MDM. Only a local group policy was tried on Windows, and nothing on macOS.
 - Whether these settings make a stream more stable in practice. The items say only what their sources say.
 
 ## How it is planned to work
