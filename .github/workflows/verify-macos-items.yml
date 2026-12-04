@@ -1,0 +1,46 @@
+name: verify-macos-items
+
+# macOS の項目（items/macos）の読み方と、手で行う手順のコマンドを、使い捨ての環境で実際に動かす。
+# 変えたものは、その場で元に戻す。ここで動かすスクリプトは、利用者のPCでは動かさない。
+
+on:
+  pull_request:
+    paths:
+      - 'items/**'
+      - 'docs/verification/macos-items.md'
+      - 'scripts/verify/macos-items/**'
+      - 'scripts/verify/windows-items/check_items.py'
+      - 'scripts/verify/windows-items/test_check_items.py'
+      - '.github/workflows/verify-macos-items.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'items/**'
+      - 'docs/verification/macos-items.md'
+      - 'scripts/verify/macos-items/**'
+      - 'scripts/verify/windows-items/check_items.py'
+      - 'scripts/verify/windows-items/test_check_items.py'
+      - '.github/workflows/verify-macos-items.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-macos-items-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: 実際に動かす（${{ matrix.os }}）
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 下調べ
+        run: ./scripts/verify/macos-items/probe-environment.sh
