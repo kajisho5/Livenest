@@ -73,6 +73,48 @@ class CheckItems(unittest.TestCase):
         item = copy.deepcopy(GOOD)
         self.assertTrue(check_items.check_item(item, "other.json"))
 
+    def test_each(self):
+        def good(i):
+            i["each"] = {"kind": "display", "filter": {}, "key": "device-name", "label": "device-name"}
+        self.assertEqual(self.errors(good), [])
+        self.assertTrue(self.errors(lambda i: i.update(each={"kind": "display", "filter": {}, "key": "device-name"})))
+        self.assertTrue(self.errors(lambda i: i.update(each={"kind": "printer", "filter": {}, "key": "k", "label": "l"})))
+        self.assertTrue(self.errors(lambda i: i.update(each={"kind": "display", "key": "k", "label": "l"})))
+        self.assertTrue(self.errors(lambda i: i.update(each="display")))
+
+    @staticmethod
+    def steps_only(i):
+        i["title"] = {"en": "Example (Livenest cannot check this)", "ja": "見本（Livenest では確かめられない）"}
+        i["read"] = {"kind": "none", "cannot_check": {"en": "No documented way to read it", "ja": "読む公式の方法がない"}}
+        i["apply"] = {"kind": "manual", "steps": {"en": "Do it", "ja": "手で行う"}}
+        i["revert"] = None
+
+    def test_steps_only_item(self):
+        self.assertEqual(self.errors(self.steps_only), [])
+
+    def test_steps_only_item_must_say_it_cannot_be_checked(self):
+        def no_reason(i):
+            self.steps_only(i)
+            i["read"].pop("cannot_check")
+        self.assertTrue(self.errors(no_reason))
+
+        def plain_title(i):
+            self.steps_only(i)
+            i["title"] = {"en": "Example", "ja": "見本"}
+        self.assertTrue(self.errors(plain_title))
+
+    def test_steps_only_item_cannot_change_anything(self):
+        def automatic(i):
+            self.steps_only(i)
+            i["apply"] = {"kind": "registry"}
+            i["revert"] = {"kind": "restore-previous"}
+        self.assertTrue(self.errors(automatic))
+
+        def per_device(i):
+            self.steps_only(i)
+            i["each"] = {"kind": "display", "filter": {}, "key": "k", "label": "l"}
+        self.assertTrue(self.errors(per_device))
+
     def test_os_range_is_required(self):
         self.assertTrue(self.errors(lambda i: i["os"].pop("min_build")))
 

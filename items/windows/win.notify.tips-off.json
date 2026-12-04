@@ -1,0 +1,73 @@
+{
+  "id": "win.notify.tips-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Turn off tips and suggestions (Livenest cannot check this)",
+    "ja": "ヒントと提案を出さない（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "With this setting on, Windows shows tips and suggestions while you use it. On a playout PC they could appear on screen during the show. Turning the setting off prevents that.",
+    "ja": "この設定がオンだと、Windows は使っている最中にヒントと提案を出す。送出機では、本番中に画面に出ることがある。オフにしておくと、それが起きない。"
+  },
+  "source": [
+    {
+      "url": "https://support.microsoft.com/en-us/windows/experience/notifications-and-do-not-disturb-in-windows",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Settings > System > Notifications > Additional settings: 'Get tips and suggestions when using Windows' — enable this checkbox to receive helpful tips and suggestions while using Windows.",
+        "ja": "「設定」＞「システム」＞「通知」＞「追加設定」の「Windows の使用時にヒントや提案を取得する」。チェックを入れると、Windows を使っている間、ヒントと提案が届く。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Microsoft's page describes this setting and how to change it on screen. No documented way to read it from a program was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Microsoft の説明には、この設定の意味と画面での変え方がある。プログラムから読む公式の方法は、見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "The 'Get tips and suggestions when using Windows' check box is cleared",
+      "ja": "「Windows の使用時にヒントや提案を取得する」のチェックが外れている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Settings > System > Notifications and expand Additional settings. Clear 'Get tips and suggestions when using Windows'.",
+      "ja": "「設定」＞「システム」＞「通知」を開き、「追加設定」を広げる。「Windows の使用時にヒントや提案を取得する」（Get tips and suggestions when using Windows）のチェックを外す。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "The setting belongs to the signed-in user.",
+      "ja": "この設定は、サインインしているユーザーごとのもの。"
+    }
+  },
+  "risk": {
+    "en": "You no longer receive tips from Windows.",
+    "ja": "Windows からのヒントが届かなくなる。"
+  }
+}

@@ -101,8 +101,8 @@
     },
     "restart": "none",
     "note": {
-      "en": "Changes the value in the active power plan only, for AC power (plugged in) only. The value on battery is not changed.",
-      "ja": "いま有効な電源プランの、電源につないでいるときの値だけを変える。バッテリーで動いているときの値は変えない。"
+      "en": "Changes the value in the active power plan only, for AC power (plugged in) only. The value on battery is not changed. On Windows 11 a user who is not an administrator could change it; on Windows Server 2025 the same change was refused. If the change is refused, Livenest asks for administrator rights.",
+      "ja": "いま有効な電源プランの、電源につないでいるときの値だけを変える。バッテリーで動いているときの値は変えない。Windows 11 では、管理者ではないユーザーでも変えられた。Windows Server 2025 では、同じ変更が断られた。断られたときは、Livenest は管理者の権限を求める。"
     }
   },
   "risk": {

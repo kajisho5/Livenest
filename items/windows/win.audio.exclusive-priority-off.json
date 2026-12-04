@@ -1,0 +1,69 @@
+{
+  "id": "win.audio.exclusive-priority-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Do not give exclusive-mode applications priority, for each audio device (Livenest cannot check this)",
+    "ja": "排他モードのアプリを優先しない（音の機材ごと）（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "When priority is enabled, an application's request for exclusive control succeeds even while the device is playing or recording shared-mode streams, and those streams are preempted. With priority disabled, the request fails while the device is in use, so sound that is already playing is not cut off by another application.",
+    "ja": "優先が有効だと、機材が共有モードの音を出している（録っている）最中でも、アプリの「独り占めしたい」という要求が通り、その音は押しのけられる。優先を無効にすると、機材が使われている間は要求が通らない。出ている音が、ほかのアプリに切られなくなる。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/coreaudio/exclusive-mode-streams",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "If preemption is enabled, a request to take exclusive control of the device succeeds if the device is not in use or is being used in shared mode. If preemption is disabled, the request fails if the device is already being used in shared or exclusive mode. To change it: the 'Give exclusive mode applications priority' check box on the Advanced tab.",
+        "ja": "優先が有効だと、機材が使われていないか、共有モードで使われているとき、独り占めの要求が通る。優先が無効だと、機材が共有モードか排他モードで使われているとき、要求は通らない。変えるには、「詳細」のタブの「排他モードのアプリケーションを優先する」のチェック。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Microsoft's documentation describes this setting and how to change it on screen, but no documented way to read its value was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Microsoft の説明には、この設定の意味と画面での変え方がある。しかし、値を読む公式の方法は見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "'Give exclusive mode applications priority' is cleared, on each device you use",
+      "ja": "使う機材ごとに、「排他モードのアプリケーションを優先する」のチェックが外れている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Run mmsys.cpl (the Sound control panel). On the Playback tab (and then the Recording tab), select a device, select Properties, then the Advanced tab. Clear 'Give exclusive mode applications priority' and select OK. Do this for each device you use. (The check box can be changed only while exclusive mode is allowed.)",
+      "ja": "mmsys.cpl（サウンドのコントロール パネル）を開く。「再生」のタブ（そのあと「録音」のタブ）で機材を選び、「プロパティ」＞「詳細」のタブを開く。「排他モードのアプリケーションを優先する」（Give exclusive mode applications priority）のチェックを外し、「OK」を押す。使う機材ごとに行う。（このチェックは、排他モードが使えるときだけ変えられる。）"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none"
+  },
+  "risk": {
+    "en": "An application that needs exclusive mode fails to start playing while another application is using the device.",
+    "ja": "排他モードが要るアプリは、ほかのアプリがその機材を使っている間、音を出し始められない。"
+  }
+}

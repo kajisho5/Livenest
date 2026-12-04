@@ -1,0 +1,120 @@
+{
+  "id": "win.audio.enhancements-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). The property exists since Windows Vista.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。このプロパティは Windows Vista からある。"
+    }
+  },
+  "each": {
+    "kind": "audio-endpoint",
+    "filter": {
+      "flow": [
+        "render",
+        "capture"
+      ],
+      "state": [
+        "active"
+      ]
+    },
+    "key": "endpoint-id",
+    "label": "friendly-name"
+  },
+  "title": {
+    "en": "Turn off audio enhancements, for each audio device (check only; set by hand)",
+    "ja": "オーディオの機能拡張を切る（音の機材ごと。確かめるだけ。設定は手で行う）"
+  },
+  "why": {
+    "en": "Audio enhancements are processing that Windows or the device's driver adds to the sound. Microsoft's support page says that having audio enhancements on can sometimes result in audio issues, and that disabling them may resolve the issue. On a playout PC the sound should leave the PC unprocessed.",
+    "ja": "オーディオの機能拡張は、Windows や機材のドライバーが音に加える処理。Microsoft のサポートの説明には、機能拡張が有効だと音の問題が起きることがあり、無効にすると直ることがある、と書かれている。送出機では、音を加工せずに出したい。"
+  },
+  "source": [
+    {
+      "url": "https://support.microsoft.com/en-us/windows/hardware/audio/fix-sound-or-audio-problems-in-windows",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Sometimes having audio enhancements on can result in audio issues. Disabling them may resolve your issue. In Settings > System > Sound, select the device, then set Audio enhancements to Off.",
+        "ja": "機能拡張が有効だと、音の問題が起きることがある。無効にすると直ることがある。「設定」＞「サウンド」で機材を選び、「詳細設定」の「オーディオ拡張機能」をオフにする。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/coreaudio/pkey-audioendpoint-disable-sysfx",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "PKEY_AudioEndpoint_Disable_SysFx specifies whether system effects are enabled in the shared-mode stream of the audio endpoint device. The value is ENDPOINT_SYSFX_ENABLED or ENDPOINT_SYSFX_DISABLED. It affects only the target endpoint device.",
+        "ja": "PKEY_AudioEndpoint_Disable_SysFx は、その音の機材の共有モードの音に、システムの効果がかかるかどうかを表す。値は ENDPOINT_SYSFX_ENABLED か ENDPOINT_SYSFX_DISABLED。その機材だけに効く。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nf-mmdeviceapi-immdevice-openpropertystore",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "IMMDevice::OpenPropertyStore opens the property store of the device. A client that is not running as an administrator is restricted to read-only access.",
+        "ja": "IMMDevice::OpenPropertyStore は、機材のプロパティの入れ物を開く。管理者として動いていないプログラムは、読むことしかできない。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "audio-endpoint-property",
+    "property": "PKEY_AudioEndpoint_Disable_SysFx",
+    "property_key": "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5",
+    "api": "IMMDeviceEnumerator::EnumAudioEndpoints(eAll, DEVICE_STATE_ACTIVE) + IMMDevice::OpenPropertyStore(STGM_READ) + IPropertyStore::GetValue",
+    "command": null,
+    "values": {
+      "1": {
+        "en": "Enhancements off (ENDPOINT_SYSFX_DISABLED)",
+        "ja": "機能拡張は無効（ENDPOINT_SYSFX_DISABLED）"
+      },
+      "0": {
+        "en": "Enhancements on (ENDPOINT_SYSFX_ENABLED)",
+        "ja": "機能拡張は有効（ENDPOINT_SYSFX_ENABLED）"
+      },
+      "empty": {
+        "en": "The device has no value. Livenest shows this as unknown.",
+        "ja": "機材に値が入っていない。Livenest は「分からない」と出す。"
+      }
+    },
+    "values_source": {
+      "en": "The numbers 0 and 1 come from the Windows SDK header mmdeviceapi.h (read on the verification machines). The documentation page gives only the names.",
+      "ja": "0 と 1 という数は、Windows SDK のヘッダー mmdeviceapi.h にある（検証の環境で読んだ）。説明のページには、名前だけが書かれている。"
+    },
+    "unverified": {
+      "en": "Not verified on a real PC. The verification machines have no audio devices: listing the devices ran and returned zero devices, so the value has never been read from a real device.",
+      "ja": "実機では確かめていない。検証の環境には音の機材がない。機材を並べるところまでは動き、0 台と返った。本物の機材から値を読んだことは、まだない。"
+    },
+    "policy": null
+  },
+  "want": {
+    "value": 1,
+    "profiles": {
+      "streamer": 1,
+      "video-playout": 1,
+      "audio-playout": 1
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Settings > System > Sound, select the device, and set Audio enhancements to Off. Do this for each device you use. Then let Livenest read the values again. Livenest does not change this by itself yet, because the change could not be exercised (the verification machines have no audio devices).",
+      "ja": "「設定」＞「システム」＞「サウンド」を開き、機材を選んで、「詳細設定」の「オーディオ拡張機能」（Audio enhancements）をオフにする。使う機材ごとに行う。そのあと、Livenest で値を読み直す。Livenest は、まだこの設定を自分では変えない。検証の環境に音の機材がなく、変えて戻す確認ができなかったため。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "none"
+  },
+  "risk": {
+    "en": "Effects that the device's driver provides (for example an equalizer, virtual surround or microphone noise suppression) stop working for that device.",
+    "ja": "機材のドライバーが持つ効果（たとえばイコライザー、バーチャル サラウンド、マイクのノイズ抑制）が、その機材では効かなくなる。"
+  }
+}

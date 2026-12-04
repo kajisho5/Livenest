@@ -1,0 +1,69 @@
+{
+  "id": "win.update.pause-until-after-show",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "title": {
+    "en": "Pause Windows updates until after the show (Livenest cannot check this)",
+    "ja": "更新を、本番が終わるまで一時停止する（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "Microsoft's support page gives 'to avoid interruptions during an important presentation' as a reason to pause updates. While updates are paused, updates that might require a restart are not downloaded or installed, and the device does not restart automatically to finish installing updates, until the pause ends.",
+    "ja": "Microsoft のサポートの説明は、更新を一時停止する理由の例に「大事な発表の間、じゃまが入らないようにする」を挙げている。一時停止の間は、再起動が要るかもしれない更新は、ダウンロードも導入もされない。更新を仕上げるための自動の再起動も、一時停止が終わるまで起きない。"
+  },
+  "source": [
+    {
+      "url": "https://support.microsoft.com/en-us/windows/deployment/updates-lifecycle/pause-updates-in-windows",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "To pause updates until a specific date: Settings > Windows Update, then select Pick a date on the Pause updates control. Pausing temporarily delays updates until the date you choose; it doesn't permanently turn off automatic updates. Updates that might require a restart won't be downloaded or installed, and the device won't restart automatically to finish installation, until the pause ends.",
+        "ja": "決めた日まで更新を一時停止するには、「設定」＞「Windows Update」で、「更新の一時停止」の「日付を選択」を選ぶ。一時停止は、選んだ日まで更新を遅らせるもの。自動の更新をずっと止めるものではない。一時停止が終わるまで、再起動が要るかもしれない更新はダウンロードも導入もされず、更新を仕上げるための自動の再起動も起きない。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "Microsoft's page describes how to pause updates on screen. No documented way to read the pause from a program was found. Livenest shows the steps only and never shows this item as set.",
+      "ja": "Microsoft の説明には、画面で一時停止する方法がある。プログラムから一時停止の状態を読む公式の方法は、見つからなかった。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "Updates are paused until a date after the show",
+      "ja": "更新が、本番のあとの日付まで一時停止されている"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": true
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Settings > Windows Update. On the Pause updates control, select Pick a date and choose a date after the show. After the show, resume updates on the same page.",
+      "ja": "「設定」＞「Windows Update」を開く。「更新の一時停止」で「日付を選択」を選び、本番のあとの日付を選ぶ。本番が終わったら、同じ画面で更新を再開する。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none"
+  },
+  "risk": {
+    "en": "Security and quality updates are not installed while updates are paused. Resume updates after the show.",
+    "ja": "一時停止の間は、セキュリティと品質の更新が入らない。本番が終わったら、更新を再開する。"
+  }
+}

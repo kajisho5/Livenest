@@ -1,0 +1,111 @@
+{
+  "id": "win.network.adapter-power-saving-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later).",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。"
+    }
+  },
+  "each": {
+    "kind": "network-adapter",
+    "filter": {},
+    "key": "instance-id",
+    "label": "name"
+  },
+  "title": {
+    "en": "Do not let Windows turn off the network adapter to save power, for each adapter (check only; set by hand)",
+    "ja": "ネットワーク アダプターを省電力で止めさせない（アダプターごと。確かめるだけ。設定は手で行う）"
+  },
+  "why": {
+    "en": "Each network adapter has a power management setting that tells whether Windows may turn the device off to save power. A streaming PC needs its network connection for the whole show, so Livenest shows the adapters where this is enabled. Microsoft's pages describe the setting; they do not say that it causes problems.",
+    "ja": "ネットワーク アダプターには、省電力のために Windows がその機材を止めてよいかを決める、電源の管理の設定がある。配信機は本番の間ずっとネットワークが要るので、Livenest は、これが有効になっているアダプターを見せる。Microsoft の説明は、この設定が何であるかを書いている。問題が起きるとは書いていない。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterpowermanagement",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "Get-NetAdapterPowerManagement gets the state of the power management features of a network adapter. You need to run this cmdlet in an elevated session.",
+        "ja": "Get-NetAdapterPowerManagement は、ネットワーク アダプターの電源の管理の状態を返す。管理者として実行する必要がある。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/fwp/wmi/netadaptercimprov/msft-netadapterpowermanagementsettingdata",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "MSFT_NetAdapterPowerManagementSettingData.AllowComputerToTurnOffDevice (read-only): supplies the setting for power management of the adapter. Unsupported (0), Disabled (1), Enabled (2).",
+        "ja": "MSFT_NetAdapterPowerManagementSettingData の AllowComputerToTurnOffDevice（読み取り専用）は、アダプターの電源の管理の設定を表す。Unsupported（0）、Disabled（1）、Enabled（2）。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/power-management-option-isnt-selected",
+      "checked": "2026-12-04",
+      "official": true,
+      "says": {
+        "en": "The 'Allow the computer to turn off this device to save power' check box is on the Power Management tab of a device's Properties dialog box in Device Manager. (The page describes it for a USB Root Hub, on Windows Vista.)",
+        "ja": "「電力の節約のために、コンピューターでこのデバイスの電源をオフにできるようにする」のチェックは、デバイス マネージャーの、機材の「プロパティ」の「電源の管理」のタブにある。（このページは、Windows Vista の USB ルート ハブについて書いている。）"
+      }
+    }
+  ],
+  "read": {
+    "kind": "network-adapter-power",
+    "property": "AllowComputerToTurnOffDevice",
+    "api": "CIM class MSFT_NetAdapterPowerManagementSettingData (namespace root/StandardCimv2)",
+    "command": "Get-NetAdapterPowerManagement | Format-List Name, AllowComputerToTurnOffDevice",
+    "values": {
+      "1": {
+        "en": "Disabled: Windows does not turn the adapter off",
+        "ja": "無効：Windows はアダプターを止めない"
+      },
+      "2": {
+        "en": "Enabled: Windows may turn the adapter off to save power",
+        "ja": "有効：Windows が省電力のためにアダプターを止めることがある"
+      },
+      "0": {
+        "en": "Unsupported: the adapter has no such setting (not applicable)",
+        "ja": "対応していない：このアダプターには、この設定がない（当てはまらない）"
+      }
+    },
+    "unverified": {
+      "en": "Not verified on a real PC. The verification machines have only virtual adapters.",
+      "ja": "実機では確かめていない。検証の環境には、仮想のアダプターしかない。"
+    },
+    "policy": null
+  },
+  "want": {
+    "value": 1,
+    "profiles": {
+      "streamer": 1,
+      "video-playout": null,
+      "audio-playout": null
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "Open Device Manager, expand Network adapters, right-click the adapter and select Properties. On the Power Management tab, clear 'Allow the computer to turn off this device to save power' and select OK. Then let Livenest read the values again. Livenest does not change this by itself: the documented property is read-only, and no documented way to change it was found.",
+      "ja": "デバイス マネージャーを開き、「ネットワーク アダプター」を広げ、アダプターを右クリックして「プロパティ」を選ぶ。「電源の管理」（Power Management）のタブで、「電力の節約のために、コンピューターでこのデバイスの電源をオフにできるようにする」（Allow the computer to turn off this device to save power）のチェックを外し、「OK」を押す。そのあと、Livenest で値を読み直す。Livenest は、この設定を自分では変えない。公式の説明にあるプロパティは読み取り専用で、変える公式の方法が見つからなかったため。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": true,
+      "apply": true
+    },
+    "restart": "none",
+    "note": {
+      "en": "Reading needs administrator rights. Without them the list was incomplete on Windows 11 (one of three adapters, with no value) and the read failed on Windows Server 2025. Without administrator rights Livenest shows this item as unknown and does not show a partial list.",
+      "ja": "読むのに管理者の権限が要る。権限なしで読むと、Windows 11 では一覧が欠け（3つのうち1つだけで、値もなかった）、Windows Server 2025 では読めなかった。管理者の権限がないとき、Livenest はこの項目を「分からない」と出し、欠けた一覧は出さない。"
+    }
+  },
+  "risk": {
+    "en": "The adapter keeps using power while the PC is on. On some adapters, clearing the check box also makes the wake-up options on the same tab unavailable.",
+    "ja": "PCが動いている間、アダプターが電力を使い続ける。アダプターによっては、チェックを外すと、同じタブにあるスリープ解除の設定も選べなくなる。"
+  }
+}

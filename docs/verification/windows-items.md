@@ -2,18 +2,21 @@
 
 確認日：2026-12-04　／　対象：イシュー #1　／　定義の置き場所：`items/windows/`
 
-設計書 5.2 の候補と、イシュー #1 のコメントで足された候補を、1つずつ調べた記録。公式の説明があり、読み方を実際に動かせたものだけを定義にした。それ以外は、理由を書いて外した。
+設計書 5.2 の候補と、イシュー #1 のコメントで足された候補を、1つずつ調べた記録。公式の説明がある項目だけを定義にした。値を読む公式の方法がない項目は、「手順だけの項目」（Livenest では確かめられない項目）として定義にした。それ以外は、理由を書いて外した。
 
 ## 1. まとめ
 
-- 定義にした項目：10（自動で変えられるもの 7、確かめるだけで設定は手で行うもの 3）
-- 機材ごとの設定（音・ネットワーク・USB ハブ・画面）：5 つ。定義の形が設計書にないので、形の案を書いて、承認を待っている（8 章）
-- 入れなかった候補：17（9 章）
-- 実機（本物のPC）では、まだ何も確かめていない。確かめたのは GitHub Actions の仮想のPC 2 種類だけ（2 章）
+- 定義にした項目は 22
+  - 自動で変えられるもの 7
+  - 値を読んで確かめるだけで、設定は手で行うもの 6（うち 3 つは機材ごと）
+  - 手順だけの項目 9（値を読む公式の方法がない。Livenest では確かめられない）
+- 入れなかった候補は 12（9 章。うち 2 つは利用者が「入れない」と決めたもの）
+- 実機（本物のPC）では、まだ何も確かめていない。確かめたのは GitHub Actions の仮想のPC 2 種類だけ（2 章）。音の機材と USB の機器がない環境なので、機材ごとの項目は、機材から値を読むところまで確かめられていない（8 章）
+- 利用者が決めたこと（2026-12-04、イシュー #1 のコメント）は 10 章に書いた
 
 ## 2. 確かめた環境と、確かめていない環境
 
-実際に動かした記録：https://github.com/kajisho5/Livenest/actions/runs/47254921672 （コミット cabd669）
+実際に動かした記録：https://github.com/kajisho5/Livenest/actions/runs/47257949604 （コミット 0bbb428）。22 項目すべてを、この回で動かした
 
 | 環境 | OS | 分かったこと |
 |---|---|---|
@@ -37,7 +40,7 @@
 
 ## 3. 定義にした項目
 
-読み方は、すべて管理者ではないユーザーで読めることを確かめた（5 章）。
+下の 10 項目の読み方は、すべて管理者ではないユーザーで読めることを確かめた（5 章）。
 
 | id | 読み方 | 変え方 | 戻し方 | 管理者の権限（変えるとき） | 再起動 |
 |---|---|---|---|---|---|
@@ -59,12 +62,46 @@
 - 電源の4項目は、電源につないでいるときの値だけを変える。 配信機・送出機は電源につないで使う。バッテリーのときの値には触らない
 - 休止状態は「手で行う項目」にした。 変え方（`powercfg /hibernate off`）は公式の説明にある。しかし検証の環境は休止状態に対応しておらず、変えて戻す確認ができなかった。確かめていない変え方を自動にしない。実機で確かめられたら、自動に上げられる
 - 自動サインインは「手で行う項目」にした。 公式の方法は、パスワードを平文でレジストリに書く。Livenest はパスワードを読まないし、書かない。どの用途の組でも、最初は選ばない
-- 時刻は「時刻合わせが切られていないか」だけを見る。 最後に合った時刻は、言葉に頼らずに読む公式の口が見つからなかったので外した（9 章）
+- 時刻は「時刻合わせが切られていないか」だけを見る。 最後に合った時刻は、言葉に頼らずに読む公式の方法が見つからなかったので外した（9 章）
 - 高速スタートアップの値がないPCでは、変えない。 値がないときに書いて、あとで消す流れは確かめていない
 
 #### スクリーンセーバーの読み方で分かったこと
 
 `SPI_GETSCREENSAVEACTIVE` は、スクリーンセーバーが始まるまでの時間が 0 秒のとき、有効にしても False のままだった（検証の環境は 0 秒だった）。False は「無効」または「始まるまでの時間が 0 秒」のどちらかで、どちらでもスクリーンセーバーは始まらない。変える確認は、確認の間だけ時間を 600 秒にし、Windows に入っているスクリーンセーバーを選んだ状態にして行った。終わったら元に戻した。
+
+### 機材ごとの項目（値を読んで確かめる。設定は手で行う）
+
+| id | 並べるもの | 読み方 | 管理者の権限（読むとき） | 検証の環境での結果 |
+|---|---|---|---|---|
+| `win.audio.enhancements-off` | 使える再生・録音の機材 | `IMMDevice::OpenPropertyStore` で `PKEY_AudioEndpoint_Disable_SysFx` | 要らない（公式の説明による。実際には確かめていない） | 機材が 0 台で「当てはまらない」。**機材から値を読んだことはない** |
+| `win.network.adapter-power-saving-off` | ネットワーク アダプター | `MSFT_NetAdapterPowerManagementSettingData` の `AllowComputerToTurnOffDevice` | 要る | 仮想のアダプター 3 つを読めた |
+| `win.screen.scale-100` | 画面 | `GetDpiForMonitor`（96 DPI が 100%） | 要らない | 仮想の画面 1 つを読めた（100%） |
+
+3 つとも、変え方は「手で行う」にした。理由は次のとおり。
+
+- オーディオの機能拡張：公式の書き方はある（同じプロパティに書く。管理者の権限が要る）。しかし検証の環境に音の機材がなく、変えて戻す確認ができなかった。実機で確かめられたら、自動に上げられる
+- ネットワーク アダプター：公式の説明では、このプロパティは読み取り専用。変える公式の方法が見つからなかった
+- 表示の拡大率：画面の拡大率を設定する公式の方法が見つからなかった
+
+### 手順だけの項目（Livenest では確かめられない）
+
+値を読む公式の方法がない項目。Livenest は手順を見せるだけで、「設定済み」とは出さない。名前に「Livenest では確かめられない」と入れ、定義の `read` に理由を書いた。
+
+| id | 手順の根拠 |
+|---|---|
+| `win.audio.exclusive-mode-off` | https://learn.microsoft.com/en-us/windows/win32/coreaudio/exclusive-mode-streams |
+| `win.audio.exclusive-priority-off` | 同上 |
+| `win.audio.communications-do-nothing` | https://learn.microsoft.com/en-us/windows/win32/coreaudio/stream-attenuation |
+| `win.usb.hub-power-saving-off` | https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/power-management-option-isnt-selected （Windows Vista 向けのページ） |
+| `win.update.active-hours` | https://support.microsoft.com/en-us/windows/deployment/updates-lifecycle/keep-your-pc-up-to-date-with-active-hours |
+| `win.update.pause-until-after-show` | https://support.microsoft.com/en-us/windows/deployment/updates-lifecycle/pause-updates-in-windows |
+| `win.notify.do-not-disturb-on` | https://support.microsoft.com/en-us/windows/experience/notifications-and-do-not-disturb-in-windows |
+| `win.notify.welcome-experience-off` | 同上 |
+| `win.notify.tips-off` | 同上 |
+
+手順の日本語の画面の文言は、Microsoft のサポートの日本語のページ（同じページの `ja-jp`）に合わせた。日本語のページが機械翻訳だった3つ（排他モード、USB ハブ、ネットワーク アダプター）は、英語の文言を括弧で添えた。**画面の文言は、どれも実際の画面では確かめていない。**
+
+「排他モードを使わせない」は、用途の組「音響送出機」では最初は選ばない。再生ソフトが排他モードに頼っていることがあるため（イシューのコメントのとおり）。
 
 ## 4. 読む → 変える → 読む → 戻す → 読む　の実際の出力
 
@@ -79,6 +116,33 @@ User: runnervmxcptv\runneradmin  administrator: True
 
 ```text
 Mode: full
+=== win.audio.communications-do-nothing ===
+  READ -> cannot check (steps-only item: there is no value to read)
+  manual item: nothing is changed
+=== win.audio.enhancements-off ===
+  READ -> not applicable (no device of this kind on this machine)
+  manual item: nothing is changed
+=== win.audio.exclusive-mode-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
+  manual item: nothing is changed
+=== win.audio.exclusive-priority-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
+  manual item: nothing is changed
+=== win.network.adapter-power-saving-off ===
+  READ -> 3 device(s)
+    device: Ethernet 5 (Microsoft Hyper-V Network Adapter #3) | key={550F2A09-AC31-4FDD-9B7D-450548D8BC17} | value=0 
+    device: Ethernet 6 (Mellanox ConnectX-5 Ex Virtual Adapter) | key={4BE80B95-C49F-468F-90D0-FB28280B1BE2} | value=2 
+    device: vEthernet (Default Switch) (Hyper-V Virtual Ethernet Adapter) | key={4A489B2C-F957-49A4-843A-40EAE8BD4449} | could not read (AllowComputerToTurnOffDevice is empty for this adapter)
+  manual item: nothing is changed
+=== win.notify.do-not-disturb-on ===
+  READ -> cannot check (steps-only item: there is no value to read)
+  manual item: nothing is changed
+=== win.notify.tips-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
+  manual item: nothing is changed
+=== win.notify.welcome-experience-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
+  manual item: nothing is changed
 === win.power.disk-never-off-ac ===
   READ -> 1200
   POLICY (PowerSettingAccessCheck) -> 0  (0 = not overridden by a group policy)
@@ -186,6 +250,10 @@ Mode: full
     > powercfg.exe /setactive SCHEME_CURRENT
       (exit code 0)
   READ after revert -> 1
+=== win.screen.scale-100 ===
+  READ -> 1 device(s)
+    device: \\.\DISPLAY1 | key=\\.\DISPLAY1 | value=100 effective DPI 96, primary=True
+  manual item: nothing is changed
 === win.screen.screen-saver-off ===
   READ -> False
   POLICY (HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop : ScreenSaveActive) -> absent
@@ -207,7 +275,24 @@ Mode: full
   READ -> NTP
   POLICY (HKLM\SOFTWARE\Policies\Microsoft\W32Time\Parameters : Type) -> absent
   manual item: nothing is changed
+=== win.update.active-hours ===
+  READ -> cannot check (steps-only item: there is no value to read)
+  manual item: nothing is changed
+=== win.update.pause-until-after-show ===
+  READ -> cannot check (steps-only item: there is no value to read)
+  manual item: nothing is changed
+=== win.usb.hub-power-saving-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
+  manual item: nothing is changed
 === summary ===
+win.audio.communications-do-nothing  read=cannot-check    before=                                       change=manual item (nothing to change)
+win.audio.enhancements-off           read=not-applicable  before=                                       change=manual item (nothing to change)
+win.audio.exclusive-mode-off         read=cannot-check    before=                                       change=manual item (nothing to change)
+win.audio.exclusive-priority-off     read=cannot-check    before=                                       change=manual item (nothing to change)
+win.network.adapter-power-saving-off read=read-each       before=3 device(s)                            change=manual item (nothing to change)
+win.notify.do-not-disturb-on         read=cannot-check    before=                                       change=manual item (nothing to change)
+win.notify.tips-off                  read=cannot-check    before=                                       change=manual item (nothing to change)
+win.notify.welcome-experience-off    read=cannot-check    before=                                       change=manual item (nothing to change)
 win.power.disk-never-off-ac          read=read            before=1200                                   change=changed and reverted
 win.power.display-never-off-ac       read=read            before=0                                      change=changed and reverted
 win.power.fast-startup-off           read=read            before=1                                      change=changed and reverted
@@ -215,9 +300,13 @@ win.power.hibernate-off              read=read            before=False          
 win.power.plan-high-performance      read=read            before=8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c   change=changed and reverted
 win.power.sleep-never-ac             read=read            before=0                                      change=changed and reverted
 win.power.usb-selective-suspend      read=read            before=1                                      change=changed and reverted
+win.screen.scale-100                 read=read-each       before=1 device(s)                            change=manual item (nothing to change)
 win.screen.screen-saver-off          read=read            before=True                                   change=changed and reverted
 win.startup.automatic-sign-in        read=read            before=1                                      change=manual item (nothing to change)
 win.time.sync-source                 read=read            before=NTP                                    change=manual item (nothing to change)
+win.update.active-hours              read=cannot-check    before=                                       change=manual item (nothing to change)
+win.update.pause-until-after-show    read=cannot-check    before=                                       change=manual item (nothing to change)
+win.usb.hub-power-saving-off         read=cannot-check    before=                                       change=manual item (nothing to change)
 RESULT: all steps that were run succeeded
 ```
 
@@ -229,6 +318,14 @@ RESULT: all steps that were run succeeded
 OS: Microsoft Windows Server 2025 Datacenter 10.0.26100 (build 26100), AMD64
 User: runnervmop6rv\runneradmin  administrator: True
 === summary ===
+win.audio.communications-do-nothing  read=cannot-check    before=                                       change=manual item (nothing to change)
+win.audio.enhancements-off           read=not-applicable  before=                                       change=manual item (nothing to change)
+win.audio.exclusive-mode-off         read=cannot-check    before=                                       change=manual item (nothing to change)
+win.audio.exclusive-priority-off     read=cannot-check    before=                                       change=manual item (nothing to change)
+win.network.adapter-power-saving-off read=read-each       before=3 device(s)                            change=manual item (nothing to change)
+win.notify.do-not-disturb-on         read=cannot-check    before=                                       change=manual item (nothing to change)
+win.notify.tips-off                  read=cannot-check    before=                                       change=manual item (nothing to change)
+win.notify.welcome-experience-off    read=cannot-check    before=                                       change=manual item (nothing to change)
 win.power.disk-never-off-ac          read=read            before=0                                      change=changed and reverted
 win.power.display-never-off-ac       read=read            before=0                                      change=changed and reverted
 win.power.fast-startup-off           read=read            before=0                                      change=changed and reverted
@@ -236,9 +333,13 @@ win.power.hibernate-off              read=read            before=False          
 win.power.plan-high-performance      read=read            before=8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c   change=changed and reverted
 win.power.sleep-never-ac             read=read            before=0                                      change=changed and reverted
 win.power.usb-selective-suspend      read=read            before=1                                      change=changed and reverted
+win.screen.scale-100                 read=read-each       before=1 device(s)                            change=manual item (nothing to change)
 win.screen.screen-saver-off          read=read            before=True                                   change=changed and reverted
 win.startup.automatic-sign-in        read=read            before=1                                      change=manual item (nothing to change)
 win.time.sync-source                 read=read            before=NTP                                    change=manual item (nothing to change)
+win.update.active-hours              read=cannot-check    before=                                       change=manual item (nothing to change)
+win.update.pause-until-after-show    read=cannot-check    before=                                       change=manual item (nothing to change)
+win.usb.hub-power-saving-off         read=cannot-check    before=                                       change=manual item (nothing to change)
 ```
 
 Windows 11 と違ったのは、最初の値だけ（ディスクが 0、高速スタートアップが 0）。高速スタートアップは、いったん 1 にしてから確かめた。
@@ -279,6 +380,22 @@ process exit code: 0
 OS: Microsoft Windows 11 Enterprise 10.0.26200 (build 26200), ARM64
 User: runnervmxcptv\lnverify  administrator: False
 Mode: read
+=== win.audio.communications-do-nothing ===
+  READ -> cannot check (steps-only item: there is no value to read)
+=== win.audio.enhancements-off ===
+  READ -> not applicable (no device of this kind on this machine)
+=== win.audio.exclusive-mode-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
+=== win.audio.exclusive-priority-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
+=== win.network.adapter-power-saving-off ===
+  READ -> unknown: this item needs administrator rights to read, and this user is not an administrator (not read)
+=== win.notify.do-not-disturb-on ===
+  READ -> cannot check (steps-only item: there is no value to read)
+=== win.notify.tips-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
+=== win.notify.welcome-experience-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
 === win.power.disk-never-off-ac ===
   READ -> 1200
 === win.power.display-never-off-ac ===
@@ -293,12 +410,21 @@ Mode: read
   READ -> 0
 === win.power.usb-selective-suspend ===
   READ -> 1
+=== win.screen.scale-100 ===
+  READ -> 1 device(s)
+    device: \\.\DISPLAY1 | key=\\.\DISPLAY1 | value=100 effective DPI 96, primary=True
 === win.screen.screen-saver-off ===
   READ -> False
 === win.startup.automatic-sign-in ===
   READ -> 1
 === win.time.sync-source ===
   READ -> NTP
+=== win.update.active-hours ===
+  READ -> cannot check (steps-only item: there is no value to read)
+=== win.update.pause-until-after-show ===
+  READ -> cannot check (steps-only item: there is no value to read)
+=== win.usb.hub-power-saving-off ===
+  READ -> cannot check (steps-only item: there is no value to read)
 === summary ===
 RESULT: all steps that were run succeeded
 (verify-items.ps1 exit code 0)
@@ -341,22 +467,85 @@ RESULT: all steps that were run succeeded
 removed local user 'lnverify' (net user /delete exit code 0)
 ```
 
-Windows Server 2025 でも同じ結果だった。
+### Windows Server 2025
 
 ```text
 OS: Microsoft Windows Server 2025 Datacenter 10.0.26100 (build 26100), AMD64
 User: runnervmop6rv\lnverify  administrator: False
 RESULT: all steps that were run succeeded
 (verify-items.ps1 exit code 0)
+--- 2. can a standard user change each kind of setting? ---
+  before -> rc=0 value=0
+  > powercfg.exe /setacvalueindex SCHEME_CURRENT 0012ee47-9041-4b5d-9b77-535fba8b1442 6738e2c4-e8a5-4a42-b16a-e040e769756e 1260
+    You do not have the permissions required to perform this action.
+    (exit code 1)
+  > powercfg.exe /setactive SCHEME_CURRENT
+    You do not have the permissions required to perform this action.
+    (exit code 1)
+  after the attempt (wanted 1260) -> rc=0 value=0
+  > powercfg.exe /setacvalueindex SCHEME_CURRENT 0012ee47-9041-4b5d-9b77-535fba8b1442 6738e2c4-e8a5-4a42-b16a-e040e769756e 0
+    You do not have the permissions required to perform this action.
+    (exit code 1)
+  > powercfg.exe /setactive SCHEME_CURRENT
+    You do not have the permissions required to perform this action.
+    (exit code 1)
+  at the end -> rc=0 value=0 (was 0)
+  before -> 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
+  > powercfg.exe /setactive 381b4222-f694-41f0-9685-ff5bb260df2e
+    You do not have the permissions required to perform this action.
+    (exit code 1)
+  after the attempt (wanted 381b4222-f694-41f0-9685-ff5bb260df2e) -> 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
+  > powercfg.exe /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
+    You do not have the permissions required to perform this action.
+    (exit code 1)
+  at the end -> 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c (was 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c)
+  before -> active=False time-out=0 seconds
+  after turning on -> True
+  after turning off -> False
+  at the end -> active=False time-out=0 seconds (was active=False time-out=0)
+  before -> absent
+  > reg.exe add HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power /v LivenestVerifyProbe /t REG_DWORD /d 1 /f
+    ERROR: Access is denied.
+    (exit code 1)
+  after the attempt -> absent
+  before -> HiberFilePresent=False
+  > powercfg.exe /hibernate off
+    Hibernation failed with the following error: A required privilege is not held by the client.
+    The following items are preventing hibernation on this system.
+    	The system firmware does not support hibernation.
+    (exit code 1)
+  after the attempt -> HiberFilePresent=False
+----- end -----
+removed local user 'lnverify' (net user /delete exit code 0)
 ```
 
 #### 分かったこと
 
-- 10 項目とも、管理者の権限なしで読めた
-- 電源プランと、プランの中の値は、管理者の権限なしで変えられた（公式の説明にも「既定では、権限のないユーザーも電源の設定を変えられる」とある：https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings ）
+- 22 項目のうち 12 項目は、管理者の権限なしで読み方が動いた（Windows 11・Windows Server 2025 とも）。このうちオーディオの機能拡張は、機材が 0 台で「当てはまらない」と出ただけで、値は読んでいない。残りは、手順だけの 9 項目（読む値がない）と、ネットワーク アダプターの 1 項目（管理者の権限が要る）
+- 電源プランと、プランの中の値は、**Windows 11 では**管理者の権限なしで変えられた。**Windows Server 2025 では断られた**（「You do not have the permissions required to perform this action.」）。公式の説明には「既定では、権限のないユーザーも電源の設定を変えられる」とある（https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings ）が、OSによって違った。定義では「管理者の権限は要らない」とし、断られたときは権限を求める、と注記した
 - スクリーンセーバーは、そのユーザー自身の設定なので、権限なしで変えられた
 - `HKLM` のレジストリ（高速スタートアップ）は「Access is denied」で書けなかった。管理者の権限が要る
 - 休止状態は「A required privilege is not held by the client」で変えられなかった。管理者の権限が要る
+- ネットワーク アダプターの省電力は、管理者の権限がないと正しく読めなかった。1つ前の回（https://github.com/kajisho5/Livenest/actions/runs/のある項目）の決まりは次のとおり。）で権限なしで読んだところ、Windows 11 では 3 つのうち 1 つしか返らず、Windows Server 2025 ではエラーになった。欠けた一覧を「読めた」と出さないよう、権限がないときは読まずに「分からない」と出すことにした
+
+権限なしで読んだときの出力（1つ前の回。Windows 11）。
+
+```text
+=== win.network.adapter-power-saving-off ===
+  READ -> 1 device(s)
+    device: vEthernet (Default Switch) (Hyper-V Virtual Ethernet Adapter) | key={5E60A678-867B-45FA-A77B-E44D4E13E4E6} | could not read (AllowComputerToTurnOffDevice is empty for this adapter)
+```
+
+同じく、Windows Server 2025。
+
+```text
+=== win.network.adapter-power-saving-off ===
+  READ -> unknown: needs administrator, as the definition says (A device attached to the system is not functioning. )
+```
+
+#### 前の記録の訂正
+
+この記録の最初のバージョン（PR #20）には、「Windows Server 2025 でも同じ結果だった」と書いていた。これは誤りだった。Windows Server 2025 の出力の先頭だけを見て書いており、電源の設定の変更が断られていたことを見落としていた。上のとおり直した。
 
 ## 6. USB のセレクティブ サスペンドが、電源オプションに出ていないPC
 
@@ -504,10 +693,10 @@ RESULT: all steps that were run succeeded
 ##### B. powercfg built-in help: is /attributes listed? #####
   powercfg /? -> 94 lines
   lines that mention 'attrib': 0
-  options listed: /LIST, /QUERY, /QUERYALTITUDES, /CHANGE, /CHANGENAME /DUPLICATESCHEME /DELETE, /DELETESETTING /SETACTIVE, /GETACTIVESCHEME /SETACVALUEINDEX /SETDCVALUEINDEX /IMPORT /EXPORT /ALIASES /GETSECURITYDESCRIPTOR /SETSEC
+  options listed: /LIST, /QUERY, /QUERYALTITUDES, /CHANGE, /CHANGENAME /DUPLICATESCHEME /DELETE, /DELETESETTING /SETACTIVE, /GETACTIVESCHEME /SETACVALUEINDEX /SETDCVALUEINDEX /IMPORT /EXPORT /ALIASES /GETSECURITYDESCRIPTOR /SETSECURITYDESCRIPTOR /HIBERNATE, /A
 ```
 
-- 決めたこと：Livenest は表記を出さない。隠されていても読めて変えられるので、出す必要がない。PCの設定を1つ余計に変えずに済む。「表記を出す」を別の項目にするかどうかは、利用者が決めること（10 章の質問 3）
+- 決めたこと：Livenest は表記を出さない。隠されていても読めて変えられるので、出す必要がない。PCの設定を1つ余計に変えずに済む。利用者も「別の項目にしない」と決めた（10 章）
 - 確かめていないこと：本当に表記が出ていない実機での動き。検証の環境では、わざと隠して確かめた。イシューのコメントにあった「コマンドでは出なかった。レジストリでは出た」という報告は、再現していない
 
 機材ごとに切る方法（https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/winusb-power-management ）は、ドライバーを作る人向けの説明で、機材のレジストリに書く値の説明だった。利用者のPCで機材ごとに切る公式の口は見つからなかった。
@@ -610,7 +799,7 @@ RESULT: all steps that were run succeeded
   > gpresult.exe /r /scope computer
     Microsoft (R) Windows (R) Operating System Group Policy Result tool v2.0
     © Microsoft Corporation. All rights reserved.
-    Created on ‎12/‎3/‎2026 at 6:53:25 PM
+    Created on ‎12/‎3/‎2026 at 7:17:43 PM
     RSOP data for  on runnervmxcptv : Logging Mode
     -----------------------------------------------
     OS Configuration:            Standalone Workstation
@@ -621,7 +810,7 @@ RESULT: all steps that were run succeeded
     Connected over a slow link?: No
     COMPUTER SETTINGS
     ------------------
-        Last time Group Policy was applied: 12/3/2026 at 6:53:18 PM
+        Last time Group Policy was applied: 12/3/2026 at 7:17:36 PM
         Group Policy was applied from:      N/A
         Group Policy slow link threshold:   500 kbps
         Domain Name:                        runnervmxcptv
@@ -677,57 +866,13 @@ RESULT: all steps that were run succeeded
 - MDMで当たった設定の見分け方。公式の説明（https://learn.microsoft.com/en-us/windows/client-management/mdm-diagnose-enrollment ）は調べ方の案内で、項目ごとの読み方は見つけていない。MDMのポリシーの多くは、上と同じポリシーの置き場所に書かれる（上の表の根拠のページに、置き場所が載っている）。そうでないものは、見分けられない
 - レジストリの項目（高速スタートアップ、スクリーンセーバー、時刻）に、本物のポリシーを当てる確認
 
-## 8. 機材ごとの設定（定義の形の承認を待っている）
+## 8. 機材ごとの項目
 
-イシューのコメントのとおり、機材ごとの設定は、設計書 5.1 の形では書けない。**下の案が承認されるまで、`items/` には入れない。**
+機材ごとの項目の形（`each`）は、2026-12-04 に承認された。形と決まりは設計書 5.1 に書いた。定義にした 3 項目と、機材ごとの手順だけの項目は 3 章の表のとおり。
 
-### 形の案
+### 実際の出力（Windows 11）
 
-いまの項目に、欄を1つ足す。
-
-```json
-{
-  "id": "win.audio.enhancements-off",
-  "each": {
-    "kind": "audio-endpoint",
-    "filter": { "flow": ["render", "capture"], "state": ["active"] },
-    "key": "endpoint-id",
-    "label": "friendly-name"
-  },
-  "read": { "kind": "audio-endpoint-property", "property": "PKEY_AudioEndpoint_Disable_SysFx" },
-  "want": { "value": 1, "profiles": { "streamer": 1, "video-playout": 1, "audio-playout": 1 } }
-}
-```
-
-| 欄 | 中身 |
-|---|---|
-| `each.kind` | 何を並べるか。`audio-endpoint`（音の機材）、`network-adapter`、`usb-hub`、`display` |
-| `each.filter` | 並べる機材の絞り込み（例：いま使える再生・録音の機材だけ） |
-| `each.key` | 機材を見分ける、変わらない名前。記録にはこれを書く |
-| `each.label` | 画面に出す名前（例：「Delta Capture 4K」） |
-
-決まりの案は次のとおり。
-
-1. `each` のある項目は、機材ごとに読む。結果は「機材・値・状態」の一覧になる
-2. 項目の状態は、機材の中でいちばん悪いものにする（1台でも「変えたほうがよい」なら、その項目は「変えたほうがよい」）
-3. 変えるかどうかは、機材ごとに選べる
-4. 記録には、機材の `key` と `label`、前の値を書く。**前の値を書けなかった機材は変えない**（いまの決まりと同じ）
-5. 元に戻すときに機材がつながっていなければ、「機材が見つからないので戻せない」と出し、記録は残す。つなぎ直せば戻せる
-6. 機材が1つもないPCでは「当てはまらない」と出す。「設定済み」とは出さない
-7. あとからつないだ機材は、次に見たときに並ぶ
-
-### 待っている候補
-
-| 候補 | 公式の説明 | 読み方・変え方 | 検証の環境で動かした結果 |
-|---|---|---|---|
-| オーディオの機能拡張を切る | https://learn.microsoft.com/en-us/windows/win32/coreaudio/pkey-audioendpoint-disable-sysfx 、https://support.microsoft.com/en-us/windows/hardware/audio/fix-sound-or-audio-problems-in-windows （「機能拡張が音の問題を起こすことがある。切ると直ることがある」） | `IMMDevice::OpenPropertyStore` で `PKEY_AudioEndpoint_Disable_SysFx` を読む・書く。書くには管理者の権限が要る（https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nf-mmdeviceapi-immdevice-openpropertystore ） | 機材を並べる口は動いた。機材が 0 だったので、値は読めていない |
-| 排他モードを切る | https://learn.microsoft.com/en-us/windows/win32/coreaudio/exclusive-mode-streams （設定の意味と、画面での変え方） | 値の置き場所の公式の説明が見つからない。**手で行う項目になる見込み** | 同上 |
-| 排他モードの優先を切る | 同上 | 同上 | 同上 |
-| ネットワーク アダプターの省電力を切る | https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterpowermanagement 、https://learn.microsoft.com/en-us/powershell/module/netadapter/set-netadapterpowermanagement | `Get-NetAdapterPowerManagement`・`Set-NetAdapterPowerManagement`（公式の説明では、管理者の権限が要る） | 読めた。仮想のアダプターなので、ほとんどが「Unsupported」。変える確認はしていない |
-| USB ハブの「電力の節約のために電源を切る」を外す | 画面での操作の説明だけ（https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/power-management-option-isnt-selected ） | 値を読む・変える公式の口が見つからない。**手で行う項目になる見込み** | USB の機器が 0 |
-| 表示の拡大率を 100% に | https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/dpi-related-apis-and-registry-settings | 説明にあるレジストリ（`LogPixels` など）は Windows 8.1 のころの、すべての画面で同じ拡大率にする方式。画面ごとの拡大率の公式の口は見つからない | `LogPixels` は無かった |
-
-音の機材を並べた出力（Windows 11）。
+音の機材。機材を並べる口は動いたが、機材が 0 台だった。
 
 ```text
 ##### E. audio endpoints (per-device settings) #####
@@ -739,46 +884,76 @@ RESULT: all steps that were run succeeded
   HKCU\Software\Microsoft\Multimedia\Audio : UserDuckingPreference -> absent
 ```
 
-ネットワーク アダプターを読んだ出力（Windows 11）。
+オーディオの機能拡張の値（0 と 1）の意味。公式の説明のページには名前（`ENDPOINT_SYSFX_ENABLED`・`ENDPOINT_SYSFX_DISABLED`）だけがあり、数は Windows SDK のヘッダーにあった。
+
+```text
+##### E1b. audio enhancements: the numbers behind ENDPOINT_SYSFX_ENABLED / DISABLED (Windows SDK header) #####
+  C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\mmdeviceapi.h
+    line 168: #define ENDPOINT_SYSFX_ENABLED          0x00000000  // System Effects are enabled.
+    line 169: #define ENDPOINT_SYSFX_DISABLED         0x00000001  // System Effects are disabled.
+```
+
+画面。
+
+```text
+##### E3. displays (per-device settings) #####
+  EnumDisplayMonitors -> 1 displays
+    device|primary|effective DPI|GetDpiForMonitor result = \\.\DISPLAY1|True|96|0
+  HKCU\Control Panel\Desktop : LogPixels -> absent
+```
+
+ネットワーク アダプター。
 
 ```text
 ##### F. network adapters (per-device settings) #####
+  adapter: Ethernet 5 | Microsoft Hyper-V Network Adapter #3 | Up
   adapter: Ethernet 6 | Mellanox ConnectX-5 Ex Virtual Adapter | Up
   adapter: vEthernet (Default Switch) | Hyper-V Virtual Ethernet Adapter | Up
-  adapter: Ethernet 5 | Microsoft Hyper-V Network Adapter #3 | Up
   Get-NetAdapterPowerManagement -> 3 objects
+  MSFT_NetAdapterPowerManagementSettingData -> 3 objects
+    Ethernet 5: InstanceID={550F2A09-AC31-4FDD-9B7D-450548D8BC17} AllowComputerToTurnOffDevice=Unsupported (0=Unsupported 1=Disabled 2=Enabled)
+    Ethernet 6: InstanceID={4BE80B95-C49F-468F-90D0-FB28280B1BE2} AllowComputerToTurnOffDevice=Enabled (0=Unsupported 1=Disabled 2=Enabled)
+    vEthernet (Default Switch): InstanceID={4A489B2C-F957-49A4-843A-40EAE8BD4449} AllowComputerToTurnOffDevice= (0=Unsupported 1=Disabled 2=Enabled)
+    Ethernet 5: AllowComputerToTurnOffDevice=Unsupported SelectiveSuspend=Unsupported DeviceSleepOnDisconnect=Inactive WakeOnMagicPacket=Unsupported
     Ethernet 6: AllowComputerToTurnOffDevice=Enabled SelectiveSuspend=Unsupported DeviceSleepOnDisconnect=Inactive WakeOnMagicPacket=Unsupported
     vEthernet (Default Switch): AllowComputerToTurnOffDevice= SelectiveSuspend=Unsupported DeviceSleepOnDisconnect=Unsupported WakeOnMagicPacket=Unsupported
-    Ethernet 5: AllowComputerToTurnOffDevice=Unsupported SelectiveSuspend=Unsupported DeviceSleepOnDisconnect=Inactive WakeOnMagicPacket=Unsupported
 ```
 
-USB の機器を並べた出力（Windows 11）。
+USB の機器。0 台だった。
 
 ```text
 ##### G. USB hubs (per-device settings) #####
   Get-PnpDevice -Class USB -> 0 devices
 ```
 
-**確かめていないこと**：機材ごとの設定は、どれも実機では読めていない。形が承認されたら、音の機材・USB の機材・本物のネットワーク アダプターがあるPCで確かめる必要がある。GitHub Actions では確かめられない。
+### 分かったこと
+
+- ネットワーク アダプターの `AllowComputerToTurnOffDevice` は、0（対応していない）・2（有効）・値なし、の 3 通りが出た。値なしのアダプターは「読めなかった」と出す。0 のアダプターは「当てはまらない」
+- 画面は、`GetDpiForMonitor` の結果が 96 DPI（100%）だった
+
+### 確かめていないこと
+
+- **音の機材から値を読むこと。** 検証の環境には音の機材がない。`win.audio.enhancements-off` の読み方は、公式の口を呼ぶところまでしか動いていない。定義の `read.unverified` にも書いた
+- 本物のネットワーク アダプター（有線・無線）、「無効」（1）の値
+- 100% 以外の拡大率の画面、画面が 2 つ以上あるPC
+- USB ハブ、排他モード、排他モードの優先、通信の設定の手順（画面を開いて確かめていない）
+- 機材ごとの項目は、機材のある実機でしか確かめられない。GitHub Actions では確かめられない
 
 ## 9. 入れなかった候補と、理由
 
 | 候補 | 入れなかった理由 | 調べたページ |
 |---|---|---|
-| 更新の時間帯（アクティブ時間） | 公式の方法は、ポリシーの置き場所（`HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate`）に書く方法だけ。書くと、そのPCは「管理されている」扱いになる。設定の画面が使っている置き場所は、公式の説明に見つからない。質問 1 | https://learn.microsoft.com/en-us/windows/deployment/update/waas-restart |
-| 更新を一時停止する | 設定の画面とポリシー以外の、公式の口が見つからない | https://learn.microsoft.com/en-us/windows/deployment/update/waas-wu-settings |
-| 再起動の通知 | ポリシーだけ。質問 1 と同じ | https://learn.microsoft.com/en-us/windows/deployment/update/waas-restart |
-| 通知を止める（応答不可） | 画面での操作の説明だけ。値を読む・変える公式の口が見つからない | https://support.microsoft.com/en-us/windows/experience/notifications-and-do-not-disturb-in-windows |
-| ウェルカムの案内、ヒントと提案を止める | 公式の方法はポリシーだけ（`Software\Policies\Microsoft\Windows\CloudContent` の `DisableSoftLanding` など）。ユーザーごとの設定の置き場所は、公式の説明に見つからない。質問 1 と同じ | https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience 、https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services |
-| システムの効果音を止める | サウンドの設定を切り替える公式の口が見つからない | Microsoft Learn を検索（見つかったのは質問掲示板だけ） |
-| 起動音を止める | 公式の説明は、OSを配るときの設定（応答ファイルの `DisableStartupSound`）だけ。動いているPCの値の置き場所は、公式の説明に見つからない | https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-authentication-authui-disablestartupsound |
-| 通信の設定を「何もしない」にする | 設定の意味は公式の説明にある。値の置き場所は見つからない。**手で行う項目の候補**（8 章の形とは別。PC全体の設定） | https://learn.microsoft.com/en-us/windows/win32/coreaudio/stream-attenuation |
-| 従量制の扱い | 画面での操作の説明だけ。接続ごとの設定で、公式の口が見つからない | https://support.microsoft.com/en-us/windows/experience/connectivity-networking/metered-connections-in-windows |
-| ロック画面までの時間 | 候補が指す設定が1つに決まらない（画面を消すまでの時間、スクリーンセーバーのパスワード、サインインを求めるまでの時間）。質問 2 | — |
-| スタートアップの整理 | 起動時に動くものの置き場所（Run キー）は公式の説明にある。しかし「止める・戻す」公式の口が見つからない（消すと元に戻せない）。一覧から選ぶ形も、設計書にない | https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys |
-| 最後に時刻が合った時刻 | `w32tm /query /status` で出る。しかし出力は人が読む文で、言葉に頼らずに読む公式の口が見つからない | https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings |
-| BIOS・UEFI の自動起動、ASIO の利用 | Microsoft の説明がない（PCの作り手、機材の作り手の説明になる）。質問 4 | — |
-| タスクでの自動起動・自動終了 | 「済んだかどうか」を1つの値で読めない。手順だけの項目の形が要る。質問 4 | — |
+| ロック画面までの時間 | 利用者が「入れない」と決めた（「画面を消さない」「スクリーンセーバーを切る」で足りる） | — |
+| USB のセレクティブ サスペンドの「表記を出す」 | 利用者が「別の項目にしない」と決めた（出さなくても読めて変えられた。6 章） | — |
+| 再起動の通知 | 公式の方法はポリシーだけで、Livenest はポリシーの置き場所に書かない。画面での手順の公式の説明も、調べたページには見つからなかった | https://learn.microsoft.com/en-us/windows/deployment/update/waas-restart |
+| システムの効果音を止める | 値を読む・変える公式の方法も、画面での手順の公式の説明も、見つからなかった | Microsoft Learn を検索（見つかったのは質問掲示板だけ） |
+| 起動音を止める | 公式の説明は、OSを配るときの設定（応答ファイルの `DisableStartupSound`）だけ。動いているPCでの手順の説明は見つからなかった | https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-authentication-authui-disablestartupsound |
+| 従量制の扱い | 候補が、従量制を「入れる」のか「切る」のかを決めていない。画面での手順の説明はある | https://support.microsoft.com/en-us/windows/experience/connectivity-networking/metered-connections-in-windows |
+| スタートアップの整理 | 起動時に動くものの置き場所（Run キー）は公式の説明にある。しかし「止める・戻す」公式の方法が見つからない（消すと元に戻せない）。一覧から選ぶ形も、設計書にない | https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys |
+| 最後に時刻が合った時刻 | `w32tm /query /status` で出る。しかし出力は人が読む文で、言葉に頼らずに読む公式の方法が見つからない | https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings |
+| BIOS・UEFI の自動起動 | 手順だけの項目にはできる。しかし設定の名前と手順がPCの作り手ごとに違い、1つのページを根拠にできない。作り手ごとの公式のページを集める必要がある。イシュー #12（手で行う項目と、用途の組）で扱うのがよい | — |
+| ASIO の利用 | 手順だけの項目にはできる。しかし、手順は機材の作り手のドライバーごとに違う。また候補が「何をどうする」のかを決めていない。イシュー #12 で扱うのがよい | — |
+| タスクでの自動起動・自動終了 | 手順だけの項目にはできる。しかし、何時に何を動かすかは現場ごとに違い、項目として勧める値がない。イシュー #12 で扱うのがよい | — |
 | サンプルレートの食い違い | イシューのコメントのとおり、公式の根拠が見つかっていないので入れない | — |
 
 参考：外した候補が、検証の環境でどう見えたか（公式の説明にない置き場所を含む。定義には使っていない）。
@@ -808,23 +983,26 @@ USB の機器を並べた出力（Windows 11）。
     Leap Indicator: 0(no warning)
     Stratum: 4 (secondary reference - syncd by (S)NTP)
     Precision: -23 (119.209ns per tick)
-    Root Delay: 0.0001382s
+    Root Delay: 0.0000861s
     Root Dispersion: 0.0100002s
     ReferenceId: 0x564D5450 (source IP:  86.77.84.80)
-    Last Successful Sync Time: 12/3/2026 6:53:38 PM
+    Last Successful Sync Time: 12/3/2026 7:18:09 PM
     Source: VM IC Time Synchronization Provider
     Poll Interval: 10 (1024s)
     (exit code 0)
 ```
 
-## 10. 質問（設計書にない判断）
+## 10. 利用者が決めたこと（2026-12-04）
 
-イシュー #1 にも同じ質問を書いた。答えが出るまで、該当の候補は入れない。
+質問への答えは、イシュー #1 のコメントに記録されている（ https://github.com/kajisho5/Livenest/issues/1#issuecomment-7399683850 ）。
 
-1. **ポリシーの置き場所に、Livenest が自分で書いてよいか。** 更新の時間帯、再起動の通知、ヒントと提案は、公式の方法がポリシーしかない。書くと、設定の画面に「一部の設定は組織によって管理されています」と出るようになる。元に戻すことはできる
-2. **「ロック画面までの時間」は、どの設定のことか。**
-3. **USB のセレクティブ サスペンドの「表記を出す」を、別の項目にするか。** いまは、出さなくても読めて変えられるので、項目にしていない
-4. **Microsoft 以外の作り手の公式の説明（PCの作り手の BIOS の説明、Steinberg の ASIO の説明）を、根拠にしてよいか。** また、値を読めない「手順だけの項目」を作ってよいか
+| 決まったこと | この記録・定義でしたこと |
+|---|---|
+| ポリシーの置き場所に Livenest は書かない。更新の時間帯などは「手で行う項目」にする | 更新のアクティブ時間、ウェルカムの案内、ヒントと提案を、手順だけの項目にした。再起動の通知は、手順の公式の説明が見つからず、外した |
+| 「ロック画面までの時間」は入れない | 入れていない |
+| USB の「表記を出す」ことは、別の項目にしない | 項目にしていない |
+| Microsoft 以外の作り手の公式の説明を根拠にしてよい。値を読めない「手順だけの項目」を作ってよい。画面と定義に「確かめられない項目」と明記する | 設計書 5.1 に書いた。手順だけの項目を 9 つ定義にした。今回の根拠は、すべて Microsoft の説明 |
+| 機材ごとの項目の形（`each`）は、提案のとおり | 設計書 5.1 に書いた。3 項目を定義にした |
 
 ## 11. JSON の形
 
@@ -844,23 +1022,35 @@ USB の機器を並べた出力（Windows 11）。
 
 `scripts/verify/windows-items/check_items.py` が、根拠URL・確認日・戻し方・id の重なり・英語と日本語を検査する。自動確認で動く。
 
+足した形（設計書 5.1 に書いたもの）は次のとおり。
+
+| 欄 | 形 |
+|---|---|
+| `each` | 機材ごとの項目にだけ書く。`kind`（`audio-endpoint`・`network-adapter`・`usb-hub`・`display`）、`filter`、`key`、`label` |
+| `read.kind` が `none` | 手順だけの項目。`read.cannot_check` に、確かめられない理由を書く。`apply.kind` は `manual` だけ。名前に「Livenest では確かめられない」（英語は cannot check）を入れる。検査がこれを確かめる |
+| `want.text` | 手順だけの項目の「こうなっていればよい」という文。`want.value` は `null`。`profiles` は、その用途の組で最初から選ぶなら `true` |
+| `read.unverified` | 実機で確かめていない読み方に書く注記 |
+
 ## 12. 確かめたこと・確かめていないこと
 
 #### 確かめたこと
 
-- 10 項目すべての読み方を、Windows 11（ARM64）と Windows Server 2025 の仮想のPCで動かし、値が読めた
+- 値を読む 13 項目のうち、機材のない 1 項目（オーディオの機能拡張）を除く 12 項目で、Windows 11（ARM64）と Windows Server 2025 の仮想のPCで値が読めた
 - 自動で変えられる 7 項目すべてで、変える → 読む → 戻す → 読む を動かし、変わったこと・戻ったことを読んで確かめた
-- 10 項目すべてを、管理者ではないユーザーで読めた。どの変更に管理者の権限が要るかも、実際に試した
+- 管理者ではないユーザーで読める項目と、読めない項目を、実際に試して分けた。どの変更に管理者の権限が要るかも試した
 - USB のセレクティブ サスペンドは、隠されていても読めて、変えられて、戻せた
 - 電源の設定にグループポリシーが当たっていると、`PowerSettingAccessCheck` で分かり、変更は断られた
 - 根拠URLは、すべて 2026-12-04 に開いて、書いてあることを読んだ
+- 定義の検査が、機材ごとの項目と手順だけの項目の決まりを破った定義を落とすこと（`test_check_items.py`）
 
 #### 確かめていないこと
 
 - 本物のPCでの動き（2 章）。とくに、USB 機器・音の機材・休止状態・モダン スタンバイ
+- 音の機材から値を読むこと（8 章）
 - 休止状態を変える・戻すこと（だから「手で行う項目」にした）
 - 高速スタートアップの値がないPCでの動き
 - 「高パフォーマンス」のプランがないPC（モダン スタンバイ）での動き。検証の環境には、プランがあった
-- 機材ごとの設定のすべて（8 章）
+- 手で行う手順と、画面の文言のすべて。画面を開いて確かめていない。手順だけの 9 項目は、Livenest では済んだかどうかを確かめられない
 - ドメインやMDMから当たったポリシー（7 章）
 - 設定を変えた結果、配信や送出が実際に安定するかどうか。根拠のページが言っている範囲を、文言で超えないようにしている
+
