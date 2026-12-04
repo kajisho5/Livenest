@@ -34,7 +34,7 @@ export function Frame({
         <h1 className="text-[27px] leading-[35px] font-semibold tracking-[-0.2px]">{headline}</h1>
         {sub && <div className="mt-2 text-[14px] leading-[1.5] text-mute">{sub}</div>}
       </section>
-      <div className="relative mt-5 min-h-0 flex-1">
+      <div className="relative mt-[30px] min-h-0 flex-1">
         <div className="list-scroll h-full overflow-y-auto pb-10">{children}</div>
         <div className="list-fade" aria-hidden="true" />
       </div>
