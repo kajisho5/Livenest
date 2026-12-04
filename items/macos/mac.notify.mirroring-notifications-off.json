@@ -23,7 +23,7 @@
       "checked": "2026-12-04",
       "official": true,
       "says": {
-        "en": "macOS 26: 'Show Notifications: when mirroring or sharing the display' — pause or allow notifications when you mirror or share the display. 'Notifications Off': pause notifications. 'Allow Notifications': let notifications appear. For example, you might want to pause notifications while you're giving a presentation.",
+        "en": "macOS 26: 'Show Notifications: when mirroring or sharing the display': pause or allow notifications when you mirror or share the display. 'Notifications Off': pause notifications. 'Allow Notifications': let notifications appear. For example, you might want to pause notifications while you're giving a presentation.",
         "ja": "macOS 26：「通知を表示: ディスプレイをミラーリング中または共有中」。画面をミラーリング・共有している間の通知を、一時停止するか許可する。「通知オフ」は通知を一時停止する。「通知を許可」は通知を表示する。たとえば、プレゼンテーションの間は通知を止めたい場合がある。"
       }
     },
@@ -32,7 +32,7 @@
       "checked": "2026-12-04",
       "official": true,
       "says": {
-        "en": "macOS 15: 'Allow notifications when mirroring or sharing the display' — pause or allow notifications when you mirror or share the display (for example, when playing a presentation).",
+        "en": "macOS 15: 'Allow notifications when mirroring or sharing the display': pause or allow notifications when you mirror or share the display (for example, when playing a presentation).",
         "ja": "macOS 15：「ディスプレイのミラーリング中または共有中に通知を許可」。画面をミラーリング・共有している間（プレゼンテーションの再生中など）の通知を、一時停止するか許可する。"
       }
     }

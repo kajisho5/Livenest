@@ -23,7 +23,7 @@
       "checked": "2026-12-04",
       "official": true,
       "says": {
-        "en": "Lock Screen settings (macOS 15): 'Start Screen Saver when inactive' — choose how long your Mac can be inactive before the screen saver starts.",
+        "en": "Lock Screen settings (macOS 15): 'Start Screen Saver when inactive': choose how long your Mac can be inactive before the screen saver starts.",
         "ja": "「ロック画面」設定（macOS 15）：「使用していない場合はスクリーンセーバを開始」。Macを使わない状態がどのくらい続いたらスクリーンセーバを始めるかを選ぶ。"
       }
     },
