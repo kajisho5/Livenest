@@ -62,6 +62,18 @@ function Exit-ScreenSaverFixture($State) {
     }
 }
 
+function Invoke-Cli([string]$Exe, [string[]]$Arguments) {
+    Show ("    > $Exe " + ($Arguments -join ' '))
+    # Windows PowerShell 5.1 では、外のコマンドのエラー出力が例外になる。終了コードで判定するので、ここでは止めない。
+    $ErrorActionPreference = 'Continue'
+    $out = & $Exe @Arguments 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    foreach ($line in ($out -split "`r?`n")) { if ($line.Trim()) { Show ("      " + $line.TrimEnd()) } }
+    Show "      (exit code $code)"
+    if ($code -ne 0) { throw "$Exe exited with code $code" }
+}
+
 # 読む。戻り値：@{ state = 'read' | 'not-applicable'; value = ...; detail = ... }
 function Read-Item($Item) {
     $r = $Item.read
