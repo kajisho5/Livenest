@@ -23,9 +23,9 @@ Livenest shows the current value of each setting, changes only the ones you pick
 > **Status: design approved, application not built yet. There is nothing to download.**
 > The design document, the look and the logo were approved on 2026-12-04. What exists today is the groundwork: 22 Windows setting definitions and the records of how they were checked.
 
-![Design mock-up of the Livenest window: a list of eight settings joined by one line, three of them marked amber as not set for streaming](docs/design/screens/N1-Before.png)
+![Design mock-up of the Livenest window: a list of eight settings joined by one line. Three are marked amber as not set for streaming, and two with a dashed ring are set by hand](docs/design/screens/N1-Before.png)
 
-<p align="center"><sub>A design mock-up, not a screenshot. The application does not exist yet. The settings in the picture were drawn before the items were checked, so they differ from the real list below.</sub></p>
+<p align="center"><sub>A design mock-up, not a screenshot. The application does not exist yet. The picture shows 8 of the 22 Windows items listed below, under the names in their definitions. The values are samples.</sub></p>
 
 ## What it will do
 
