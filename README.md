@@ -134,7 +134,7 @@ Three small tools for the streaming PC. Each one works alone.
 
 ## Licence
 
-There is no licence file in this repository yet, and no licence has been decided. Until one is added, please do not assume one.
+[MIT](LICENSE)
 
 ---
 
