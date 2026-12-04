@@ -159,6 +159,88 @@ summary {
     height: 40px;
     background: linear-gradient(transparent, var(--color-panel));
   }
+  /* 変える・戻す画面の印をつなぐ線（見本 N6〜N9）。下の印の上端まで伸ばす */
+  .step-line {
+    position: absolute;
+    top: 30px;
+    bottom: -4px;
+    left: calc((var(--spacing-mark) - var(--line-width)) / 2);
+    width: var(--line-width);
+  }
+  .step-line-ink {
+    background: var(--color-ink);
+  }
+  .step-line-dotted {
+    left: calc((var(--spacing-mark) - var(--line-width-dotted)) / 2);
+    width: 0;
+    border-left: var(--line-width-dotted) dotted var(--color-faint);
+  }
+  .step-line-red {
+    width: 0;
+    border-left: var(--line-width) dashed var(--color-red);
+  }
+  .was {
+    font-size: 13px;
+    color: var(--color-mute);
+    text-decoration: line-through;
+  }
+  /* 押す物（DESIGN.md 7 章）。大事な操作は INK の地、ほかは輪郭だけ */
+  .btn {
+    display: inline-flex;
+    height: var(--spacing-control);
+    align-items: center;
+    padding: 0 18px;
+    border: 1.5px solid var(--color-faint);
+    border-radius: 22px;
+    font-size: 14.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-main {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-panel);
+  }
+  .btn:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+  /* スイッチ（見本 N1・N9）。入っているときは INK の地 */
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 26px;
+    flex-shrink: 0;
+    border: 1.5px solid var(--color-faint);
+    border-radius: 13px;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3.5px;
+    left: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--color-faint);
+  }
+  .switch[aria-checked="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+  }
+  .switch[aria-checked="true"]::after {
+    left: 21px;
+    background: var(--color-panel);
+  }
+  /* 押せる高さは 44px のまま、行の高さ（34px）は押し広げない */
+  .switch-area {
+    display: flex;
+    margin: -5px 0;
+    min-height: var(--spacing-control);
+    align-items: center;
+    gap: 12px;
+    font-size: 13.5px;
+  }
   .source-link {
     font-size: 13px;
     text-align: left;

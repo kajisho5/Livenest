@@ -40,6 +40,8 @@ function row(item, spec) {
     value: null,
     want: null,
     managed: spec.managed ?? false,
+    // 選んで変えられるか（look.rs と同じ決め方：変えたほうがよく、自動で変える項目で、会社の管理でなく、機材ごとでない）
+    canChange: spec.state === "shouldChange" && item.apply.kind !== "manual" && !spec.managed && !spec.devices,
     devices: [],
     sources: item.source.map((s) => ({ url: s.url, checked: s.checked, says: s.says })),
   };
@@ -78,7 +80,7 @@ function build(items, specs) {
   const group = (s) => (s === "notApplicable" ? 1 : s === "byHand" ? 2 : 0);
   const rows = [...items.values()].map((item) => row(item, specs[item.id] ?? { state: "byHand" }));
   rows.sort((a, b) => group(a.state) - group(b.state) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { pc: PC, os: "Windows 11", summary: summarize(rows), rows, problem: null };
+  return { pc: PC, os: "Windows 11", summary: summarize(rows), rows, problem: null, changes: true };
 }
 
 const allSet = {
@@ -127,17 +129,181 @@ const someUnknown = {
   "win.startup.automatic-sign-in": { state: "unknown", reason: { kind: "error", detail: "the registry key could not be opened (sample)" } },
 };
 
+// ---- 変える・記録・元に戻す（イシュー #11。見本 N3・N6〜N9） ----
+
+const SLEEP = "win.power.sleep-never-ac";
+const FAST = "win.power.fast-startup-off";
+const SAVER = "win.screen.screen-saver-off";
+const USB = "win.power.usb-selective-suspend";
+
+const toChange = {
+  ...allSet,
+  [USB]: { state: "shouldChange", value: 1 },
+  [SLEEP]: { state: "shouldChange", value: 1800 },
+  [FAST]: { state: "shouldChange", value: 1 },
+  [SAVER]: { state: "shouldChange", value: true },
+};
+
+/** 確かめの画面（change.rs の ConfirmView と同じ形）。 */
+function confirmView(items, ids, now) {
+  return {
+    rows: ids.map((id) => {
+      const item = items.get(id);
+      return {
+        id,
+        title: item.title,
+        now: text(item, now[id]),
+        after: text(item, item.want.value),
+        risk: item.risk,
+        restart: item.needs.restart === "none" ? "none" : item.needs.restart === "sign-out" ? "signOut" : "restart",
+        needsAdmin: item.needs.admin.apply,
+        seen: now[id],
+      };
+    }),
+    refused: [],
+    restart: "none",
+  };
+}
+
+function resultRow(items, id, fate, before, now) {
+  const item = items.get(id);
+  return { id, title: item.title, fate, before: before === undefined ? null : text(item, before), now: now === undefined ? null : text(item, now) };
+}
+
+function sessionItem(items, id, before, after, result) {
+  const item = items.get(id);
+  return { id, title: item.title, before: text(item, before), after: text(item, after), result };
+}
+
+/** 記録の時刻。今日の 10:12 と、11 月 12 日の 16:40（その PC の時刻）を、協定世界時で書く。 */
+function at(month, day, hour, minute, today = false) {
+  const now = new Date();
+  const d = today ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute) : new Date(now.getFullYear(), month - 1, day, hour, minute);
+  return d.toISOString();
+}
+
+function recordView(items) {
+  return {
+    problems: [],
+    sessions: [
+      {
+        place: "user",
+        id: "change-sample-2",
+        time: at(0, 0, 10, 12, true),
+        action: "change",
+        canPutBack: true,
+        items: [sessionItem(items, USB, 1, 0, "changed"), sessionItem(items, SLEEP, 1800, 0, "changed"), sessionItem(items, SAVER, true, false, "changed")],
+      },
+      {
+        place: "machine",
+        id: "change-sample-1",
+        time: at(11, 12, 16, 40),
+        action: "change",
+        canPutBack: true,
+        items: [sessionItem(items, "win.power.display-never-off-ac", 600, 0, "changed"), sessionItem(items, FAST, 1, 0, "changed")],
+      },
+    ],
+  };
+}
+
+function putBackView(items) {
+  const row = (id, state, after, before, now) => {
+    const item = items.get(id);
+    return { id, title: item.title, state, after: text(item, after), before: text(item, before), now: text(item, now), seen: now };
+  };
+  return {
+    place: "user",
+    session: "change-sample-2",
+    time: at(0, 0, 10, 12, true),
+    rows: [row(USB, "ready", 0, 1, 0), row(SLEEP, "conflict", 0, 1800, 3600), row(SAVER, "ready", false, true, false)],
+  };
+}
+
+const L = (en, ja) => ({ en, ja });
+const pick = (ids) => ids.map((id) => ({ switch: id }));
+
 export async function samples(root) {
   const items = await loadItems(root);
   const usb = items.get("win.power.usb-selective-suspend").title;
+  const chosen = [SLEEP, FAST, SAVER];
+  const look = build(items, toChange);
+  const answers = {
+    look,
+    prepare_change: confirmView(items, chosen, { [SLEEP]: 1800, [FAST]: 1, [SAVER]: true }),
+    record: recordView(items),
+    prepare_put_back: putBackView(items),
+  };
+  const toConfirm = [...pick(chosen), { click: L("Change these 3", "この 3 つを変える") }];
+  const toChangeRun = [...toConfirm, { click: L("Change these 3", "この 3 つを変える") }];
+  const toRecord = [{ click: L("What Livenest changed", "変えた記録") }];
+  const toPutBack = [...toRecord, { click: L("Put these back", "これらを元に戻す"), nth: 0 }];
+  const flow = [
+    { name: "change-chosen", answers, steps: pick(chosen) },
+    { name: "change-confirm", answers, steps: toConfirm },
+    {
+      name: "change-result-partial",
+      answers: {
+        ...answers,
+        change: {
+          action: "change",
+          rows: [
+            resultRow(items, SLEEP, { kind: "failed", failure: { kind: "notChanged", detail: "Access is denied. (os error 5)" } }, 1800, 1800),
+            resultRow(items, FAST, { kind: "done" }, 1, 0),
+            resultRow(items, SAVER, { kind: "done" }, true, false),
+          ],
+          stopped: null,
+          restart: "none",
+        },
+      },
+      steps: toChangeRun,
+    },
+    {
+      name: "change-result-declined",
+      answers: {
+        ...answers,
+        change: {
+          action: "change",
+          rows: [
+            resultRow(items, SLEEP, { kind: "failed", failure: { kind: "stopped" } }, 1800, 1800),
+            resultRow(items, FAST, { kind: "failed", failure: { kind: "permissionNotGiven", code: 1223 } }, 1, 1),
+            resultRow(items, SAVER, { kind: "failed", failure: { kind: "stopped" } }, true, true),
+          ],
+          stopped: { kind: "permissionNotGiven", code: 1223 },
+          restart: "none",
+        },
+      },
+      steps: toChangeRun,
+    },
+    { name: "record", answers, steps: toRecord },
+    { name: "record-empty", answers: { ...answers, record: { problems: [], sessions: [] } }, steps: toRecord },
+    { name: "put-back-conflict", answers, steps: toPutBack },
+    {
+      name: "put-back-result",
+      answers: {
+        ...answers,
+        put_back: {
+          action: "putBack",
+          rows: [
+            resultRow(items, USB, { kind: "done" }, 0, 1),
+            resultRow(items, SLEEP, { kind: "done" }, 3600, 1800),
+            resultRow(items, SAVER, { kind: "done" }, false, true),
+          ],
+          stopped: null,
+          restart: "none",
+        },
+      },
+      steps: [...toPutBack, { switch: SLEEP }, { click: L("Put back 3", "3 つを元に戻す") }],
+    },
+  ];
   return [
+    ...flow,
     { name: "should-change", look: build(items, shouldChange) },
     { name: "should-change-open", look: build(items, shouldChange), open: usb },
     { name: "all-set", look: build(items, allSet) },
     { name: "some-unknown", look: build(items, someUnknown) },
     {
       name: "problem",
-      look: { pc: PC, os: "Windows 11", summary: { total: 0, shouldChange: 0, unknown: 0, byHand: 0, notApplicable: 0 }, rows: [], problem: "the item definitions break the rules:\nsample.json: not JSON (sample)" },
+      look: { pc: PC, os: "Windows 11", summary: { total: 0, shouldChange: 0, unknown: 0, byHand: 0, notApplicable: 0 }, rows: [], problem: "the item definitions break the rules:\nsample.json: not JSON (sample)", changes: false },
     },
   ];
 }

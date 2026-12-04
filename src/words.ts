@@ -28,16 +28,16 @@ export function headline(s: Summary, lang: Lang): string {
   return `${set} of ${s.total} ${plural(set, "is", "are")} set for streaming`;
 }
 
-/** 1文の下の補足。 */
-export function subline(s: Summary, lang: Lang): string {
+/** 1文の下の補足。`changes` は、この OS で Livenest が設定を変えられるか。 */
+export function subline(s: Summary, lang: Lang, changes: boolean): string {
   if (lang === "ja") {
-    const parts = ["このバージョンは見るだけで、何も変えません。"];
+    const parts = [changes ? "Livenest は、選んだ項目だけを変えます。" : "この OS では、このバージョンは見るだけで、何も変えません。"];
     if (s.unknown > 0) parts.push(`${s.unknown} つは読めませんでした。`);
     if (s.notApplicable > 0) parts.push(`${s.notApplicable} つはこのPCには当てはまりません。`);
     if (s.byHand > 0) parts.push(`ほかに ${s.byHand} つは手で行う項目で、Livenest では確かめられません。`);
     return parts.join("");
   }
-  const parts = ["This version only looks and changes nothing."];
+  const parts = [changes ? "Livenest changes only the settings you choose." : "On this OS, this version only looks and changes nothing."];
   if (s.unknown > 0) parts.push(`${s.unknown} could not be read.`);
   if (s.notApplicable > 0)
     parts.push(`${s.notApplicable} ${plural(s.notApplicable, "does", "do")} not apply to this PC.`);
@@ -68,7 +68,7 @@ export const words = {
     notApplicable: "Does not apply to this PC",
     byHand: "By hand",
     checked: "checked",
-    footer: "This version only looks. Nothing on this PC has been changed.",
+    footer: "On this OS, this version only looks. Nothing on this PC has been changed.",
     reading: "Reading the settings of this PC",
     noDevice: "No device",
     problem: "Livenest could not make the list",
@@ -80,7 +80,7 @@ export const words = {
     notApplicable: "このPCには当てはまらない",
     byHand: "手で行う",
     checked: "確認",
-    footer: "このバージョンは見るだけです。このPCの設定は何も変えていません。",
+    footer: "この OS では、このバージョンは見るだけです。このPCの設定は何も変えていません。",
     reading: "このPCの設定を読んでいます",
     noDevice: "機材がない",
     problem: "一覧を作れませんでした",

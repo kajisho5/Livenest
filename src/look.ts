@@ -31,6 +31,8 @@ export type Row = {
   value: Text | null;
   want: Text | null;
   managed: boolean;
+  /** 選んで変えられるか（中核の計画に入るか） */
+  canChange: boolean;
   devices: Device[];
   sources: Source[];
 };
@@ -49,6 +51,8 @@ export type Look = {
   summary: Summary;
   rows: Row[];
   problem: string | null;
+  /** この OS で、Livenest が設定を変えられるか（いまは Windows だけ） */
+  changes: boolean;
 };
 
 /** いまの PC を見る。読むだけで、何も変えない。 */
@@ -59,4 +63,127 @@ export function look(): Promise<Look> {
 /** 根拠の URL を OS のブラウザで開く。定義にある URL だけが開く（アプリの側で確かめる）。 */
 export function openSource(url: string): Promise<void> {
   return invoke<void>("open_source", { url });
+}
+
+// ---- 変える・記録・元に戻す（src-tauri/src/change.rs と同じ形。イシュー #11） ----
+
+export type Restart = "none" | "signOut" | "restart";
+
+export type ConfirmRow = {
+  id: string;
+  title: Text;
+  now: Text;
+  after: Text;
+  risk: Text;
+  restart: Restart;
+  needsAdmin: boolean;
+  seen: unknown;
+};
+
+export type ConfirmView = {
+  rows: ConfirmRow[];
+  refused: { id: string; title: Text; why: string }[];
+  restart: Restart;
+};
+
+export type Failure =
+  | { kind: "permissionNotGiven"; code: number }
+  | { kind: "helperNotStarted"; code: number }
+  | { kind: "helperRefused"; code: number }
+  | { kind: "stopped" }
+  | { kind: "notPlanned"; why: string }
+  | { kind: "movedSinceShown"; now: Text }
+  | { kind: "cannotRead"; detail: string }
+  | { kind: "notRecorded"; detail: string }
+  | { kind: "notChanged"; detail: string | null }
+  | { kind: "rolledBack"; detail: string | null }
+  | { kind: "leftDifferent"; detail: string | null }
+  | { kind: "notTouched" }
+  | { kind: "recordUnusable"; detail: string }
+  | { kind: "deviceMissing" }
+  | { kind: "noDefinition" }
+  | { kind: "conflictMoved" };
+
+export type Fate =
+  | { kind: "done" }
+  | { kind: "alreadyThere" }
+  | { kind: "skipped"; why: "nothingChanged" | "alreadyReverted" | "conflictKept" }
+  | { kind: "failed"; failure: Failure }
+  | { kind: "unknown"; detail: string };
+
+export type ResultRow = { id: string; title: Text; fate: Fate; before: Text | null; now: Text | null };
+
+export type ResultView = {
+  action: "change" | "putBack";
+  rows: ResultRow[];
+  stopped: Failure | null;
+  restart: Restart;
+};
+
+export type Place = "machine" | "user";
+
+export type SessionItem = {
+  id: string;
+  title: Text;
+  before: Text;
+  after: Text;
+  result: "changed" | "notChanged" | "rolledBack" | "leftDifferent" | null;
+};
+
+export type SessionRow = {
+  place: Place;
+  id: string;
+  time: string;
+  action: "change" | "revert";
+  canPutBack: boolean;
+  items: SessionItem[];
+};
+
+export type RecordView = { problems: { place: Place; detail: string }[]; sessions: SessionRow[] };
+
+export type PutBackState =
+  | "ready"
+  | "conflict"
+  | "alreadyBack"
+  | "alreadyReverted"
+  | "nothingChanged"
+  | "cannotRead"
+  | "deviceMissing"
+  | "noDefinition";
+
+export type PutBackRow = {
+  id: string;
+  title: Text;
+  state: PutBackState;
+  after: Text;
+  before: Text;
+  now: Text | null;
+  seen: unknown;
+};
+
+export type PutBackView = { place: Place; session: string; time: string; rows: PutBackRow[] };
+
+/** 変える前の確かめ。読むだけで、何も変えない。 */
+export function prepareChange(ids: string[]): Promise<ConfirmView> {
+  return invoke<ConfirmView>("prepare_change", { ids });
+}
+
+/** 利用者が確かめた項目を変える。`seen` は確かめの画面で見せた値。 */
+export function change(items: { item: string; seen: unknown }[]): Promise<ResultView> {
+  return invoke<ResultView>("change", { items });
+}
+
+/** 変えた記録。読むだけ。 */
+export function record(): Promise<RecordView> {
+  return invoke<RecordView>("record");
+}
+
+/** 元に戻す前の確かめ。読むだけで、何も変えない。 */
+export function preparePutBack(place: Place, session: string): Promise<PutBackView> {
+  return invoke<PutBackView>("prepare_put_back", { place, session });
+}
+
+/** 記録の1回分を元に戻す。`confirmed` は、食い違いを確かめて「これも戻す」とした項目と、そのとき見た値。 */
+export function putBack(place: Place, session: string, confirmed: { item: string; seen: unknown }[]): Promise<ResultView> {
+  return invoke<ResultView>("put_back", { place, session, confirmed });
 }

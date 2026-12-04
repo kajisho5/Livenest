@@ -1,8 +1,18 @@
-// 状態の印（DESIGN.md 6 章）。直径 26px の丸。形で状態を伝え、色は「見てほしい」にだけ使う。
+// 状態の印（DESIGN.md 6 章）。直径 26px の丸。形で状態を伝え、色は「見てほしい」「止まった」にだけ使う。
 import type { State } from "./look";
 
-export function Mark({ state }: { state: State }) {
-  if (state === "set") {
+/** 正常・見てほしい・止まった・まだ（分からない、始まっていない） */
+export type MarkKind = "ok" | "warn" | "stop" | "wait";
+
+export function markOf(state: State): MarkKind {
+  if (state === "set") return "ok";
+  if (state === "shouldChange") return "warn";
+  // 分からない・当てはまらない・手で行う：破線の輪（「設定済み」の印では出さない）
+  return "wait";
+}
+
+export function Mark({ kind }: { kind: MarkKind }) {
+  if (kind === "ok") {
     return (
       <svg className="mark" viewBox="0 0 26 26" aria-hidden="true">
         <circle cx="13" cy="13" r="11.75" fill="none" stroke="var(--color-ink)" strokeWidth="2" />
@@ -10,7 +20,7 @@ export function Mark({ state }: { state: State }) {
       </svg>
     );
   }
-  if (state === "shouldChange") {
+  if (kind === "warn") {
     return (
       <svg className="mark" viewBox="0 0 26 26" aria-hidden="true">
         <circle cx="13" cy="13" r="13" fill="var(--color-amber)" />
@@ -19,7 +29,14 @@ export function Mark({ state }: { state: State }) {
       </svg>
     );
   }
-  // 分からない・当てはまらない・手で行う：破線の輪（「設定済み」の印では出さない）
+  if (kind === "stop") {
+    return (
+      <svg className="mark" viewBox="0 0 26 26" aria-hidden="true">
+        <circle cx="13" cy="13" r="13" fill="var(--color-red)" />
+        <path d="M8.8 8.8l8.4 8.4M17.2 8.8l-8.4 8.4" stroke="var(--color-on-red)" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
   return (
     <svg className="mark" viewBox="0 0 26 26" aria-hidden="true">
       <circle cx="13" cy="13" r="12" fill="none" stroke="var(--color-faint)" strokeWidth="2" strokeDasharray="3.2 3.2" />

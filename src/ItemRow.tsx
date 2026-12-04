@@ -1,6 +1,7 @@
 // 項目の1行。中核が決めた状態を描くだけで、ここでは判断しない。
 import { useState } from "react";
-import { Mark } from "./Mark";
+import { Switch } from "./Frame";
+import { Mark, markOf } from "./Mark";
 import { openSource, type Device, type Row, type State, type Text } from "./look";
 import { reasonText, t, words, type Lang } from "./words";
 
@@ -74,7 +75,20 @@ function DeviceLine({ device, lang }: { device: Device; lang: Lang }) {
   );
 }
 
-export function ItemRow({ row, next, first, lang }: { row: Row; next: Row | null; first: boolean; lang: Lang }) {
+export function ItemRow({
+  row,
+  next,
+  first,
+  lang,
+  select,
+}: {
+  row: Row;
+  next: Row | null;
+  first: boolean;
+  lang: Lang;
+  /** 選んで変えられる行だけに渡す。スイッチは最初は切ってある（選ばれた項目だけを変える） */
+  select?: { on: boolean; label: string; onChange: (on: boolean) => void };
+}) {
   const [open, setOpen] = useState(false);
   const w = words[lang];
   const dim = isDim(row.state);
@@ -84,25 +98,32 @@ export function ItemRow({ row, next, first, lang }: { row: Row; next: Row | null
       {!first && <span className={dim ? "joint joint-faint top-0 h-[15.5px]" : "joint top-0 h-[15.5px]"} />}
       {next && <span className={isDim(next.state) ? "joint joint-faint top-[41.5px] bottom-0" : "joint top-[41.5px] bottom-0"} />}
       <span className="absolute left-0 top-[15.5px]">
-        <Mark state={row.state} />
+        <Mark kind={markOf(row.state)} />
       </span>
-      <button
-        type="button"
-        className="row-button"
-        aria-expanded={open}
-        title={open ? w.close : w.open}
-        onClick={() => setOpen(!open)}
-      >
-        <span className={dim ? "row-title text-mute" : "row-title"}>
-          {t(row.title, lang)}
-          <span className="chevron" aria-hidden="true">
-            {open ? "⌄" : "›"}
+      <div className="flex items-start">
+        <button
+          type="button"
+          className="row-button"
+          aria-expanded={open}
+          title={open ? w.close : w.open}
+          onClick={() => setOpen(!open)}
+        >
+          <span className={dim ? "row-title text-mute" : "row-title"}>
+            {t(row.title, lang)}
+            <span className="chevron" aria-hidden="true">
+              {open ? "⌄" : "›"}
+            </span>
           </span>
-        </span>
-        <span className="row-right">
-          <Right row={row} lang={lang} />
-        </span>
-      </button>
+          <span className="row-right">
+            <Right row={row} lang={lang} />
+          </span>
+        </button>
+        {select && (
+          <span className="shrink-0 pt-[15.5px] pl-5">
+            <Switch on={select.on} label={select.label} onChange={select.onChange} />
+          </span>
+        )}
+      </div>
       {row.devices.length > 0 && (
         <ul className="-mt-2.5 pb-2">
           {row.devices.map((d) => (

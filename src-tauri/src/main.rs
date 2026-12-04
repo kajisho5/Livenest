@@ -1,7 +1,10 @@
 // Windows のリリースの組み立てでは、窓のほかにコマンドプロンプトの窓を出さない。
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod change;
 mod look;
+
+use tauri::Manager;
 
 #[cfg(target_os = "macos")]
 use livenest_os_macos as _;
@@ -13,6 +16,73 @@ async fn look() -> Result<look::Look, String> {
     tauri::async_runtime::spawn_blocking(look::look_now)
         .await
         .map_err(|e| format!("reading stopped: {e}"))
+}
+
+/// 記録の場所と、計画ファイルを置くところ（設計書 6.3）。
+fn places(app: &tauri::AppHandle) -> Result<change::Places, String> {
+    let base = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| format!("cannot find the app data folder: {e}"))?;
+    Ok(change::Places {
+        user_record: base.join("records").join("changes.jsonl"),
+        plans: base.join("plans"),
+    })
+}
+
+/// 窓を止めないよう、別のスレッドで行う。
+async fn off_window<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| format!("stopped: {e}"))?
+}
+
+/// 変える前の確かめ（設計書 6.2 の 2）。いまの値を読むだけで、何も変えない。
+#[tauri::command]
+async fn prepare_change(ids: Vec<String>) -> Result<change::ConfirmView, String> {
+    off_window(move || change::confirm(&ids)).await
+}
+
+/// 利用者が確かめた項目を変える（設計書 6.2 の 3〜5）。
+#[tauri::command]
+async fn change(
+    app: tauri::AppHandle,
+    items: Vec<change::ChosenIn>,
+) -> Result<change::ResultView, String> {
+    let places = places(&app)?;
+    off_window(move || change::change(&places, items)).await
+}
+
+/// 変えた記録（設計書 6.3）。読むだけ。
+#[tauri::command]
+async fn record(app: tauri::AppHandle) -> Result<change::RecordView, String> {
+    let places = places(&app)?;
+    off_window(move || change::record(&places)).await
+}
+
+/// 元に戻す前の確かめ（設計書 6.4）。いまの値を読むだけで、何も変えない。
+#[tauri::command]
+async fn prepare_put_back(
+    app: tauri::AppHandle,
+    place: change::PlaceView,
+    session: String,
+) -> Result<change::PutBackView, String> {
+    let places = places(&app)?;
+    off_window(move || change::put_back_view(&places, place, &session)).await
+}
+
+/// 記録の1回分を元に戻す（設計書 6.4）。食い違いの項目は、利用者が選んだものだけ。
+#[tauri::command]
+async fn put_back(
+    app: tauri::AppHandle,
+    place: change::PlaceView,
+    session: String,
+    confirmed: Vec<change::ChosenIn>,
+) -> Result<change::ResultView, String> {
+    let places = places(&app)?;
+    off_window(move || change::put_back(&places, place, &session, confirmed)).await
 }
 
 /// 根拠の URL を OS のブラウザで開く。利用者が押したときだけ呼ばれる。
@@ -68,7 +138,15 @@ fn open_in_browser(_url: &str) -> Result<(), String> {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![look, open_source])
+        .invoke_handler(tauri::generate_handler![
+            look,
+            open_source,
+            prepare_change,
+            change,
+            record,
+            prepare_put_back,
+            put_back
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Livenest");
 }
