@@ -18,7 +18,7 @@ $RegKey     = 'HKLM:\SOFTWARE\LivenestVerify'
 $PolicyKey  = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
 $StdUser    = 'lnverify'
 $Failures   = New-Object System.Collections.Generic.List[string]
-$script:N   = 0
+$script:StdRun   = 0
 $script:Mechanism = $null
 
 function Section([string]$t) { Write-Host ''; Write-Host "===== $t =====" }
@@ -42,8 +42,8 @@ function Launch-AsAdmin([string]$plan, [string]$hashFrom = $null) {
 
 # ふつうの利用者として、1行のコマンドを動かす。出力と終了コードはファイルで受け取る。
 function Invoke-Std([string]$commandLine, [int]$timeoutSec = 90, [string]$mechanism = $script:Mechanism) {
-  $script:N++
-  $base = Join-Path $OutDir ('std-{0:d2}' -f $script:N)
+  $script:StdRun++
+  $base = Join-Path $OutDir ('std-{0:d2}' -f $script:StdRun)
   $cmdFile = "$base.cmd"
   Set-Content -Path $cmdFile -Encoding ascii -Value @(
     '@echo off',
@@ -60,7 +60,7 @@ function Invoke-Std([string]$commandLine, [int]$timeoutSec = 90, [string]$mechan
       & taskkill.exe /F /T /PID $p.Id 2>&1 | Out-Null
     }
   } elseif ($mechanism -eq 'scheduled-task') {
-    $tn = "lnverify-$($script:N)"
+    $tn = "lnverify-$($script:StdRun)"
     $action = New-ScheduledTaskAction -Execute $cmdExe -Argument "/c `"$cmdFile`""
     Register-ScheduledTask -TaskName $tn -Action $action -User $StdUser -Password $script:StdPass -RunLevel Limited -Force | Out-Null
     Start-ScheduledTask -TaskName $tn
