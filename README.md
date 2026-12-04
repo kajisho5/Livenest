@@ -9,6 +9,7 @@
 Livenest shows the current value of each setting, changes only the ones you pick, writes down the old value first, and can put it back.</p>
 
 <p align="center">
+  <a href="https://kajisho5.github.io/Livenest/"><b>Website</b></a> ·
   <a href="docs/design.ja.md"><b>Design document</b> (Japanese)</a> ·
   <a href="ROADMAP.md">Roadmap (Japanese)</a> ·
   <a href="items/windows/">Windows items</a> ·

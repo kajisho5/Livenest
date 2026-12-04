@@ -1,0 +1,72 @@
+# The landing page (site/). Built on every pull request that touches it, and published to GitHub
+# Pages from main. The way to publish is Astro's own guide:
+# https://docs.astro.build/en/guides/deploy/github/
+name: site
+
+on:
+  push:
+    branches: [main]
+    # package.json: the page says whether the Mac app of the newest version is notarized.
+    paths: ["site/**", "src/Mark.tsx", "assets/logo/**", "package.json", ".github/workflows/site.yml"]
+  pull_request:
+    paths: ["site/**", "src/Mark.tsx", "assets/logo/**", "package.json", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the landing page
+    runs-on: ubuntu-latest
+    env:
+      # Astro would otherwise send anonymous usage data from the build.
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install, build, and upload the page
+        uses: withastro/action@v6
+        with:
+          path: site
+      - name: Check that the page loads no script and nothing from another site
+        run: |
+          set -euo pipefail
+          for page in site/dist/index.html site/dist/ja/index.html; do
+            test -f "$page"
+            if grep -q '<script' "$page"; then echo "::error::$page has a script"; exit 1; fi
+            if grep -Eo '(src|href)="https?://[^"]+"' "$page" | grep -v 'href="https://github.com/kajisho5/Livenest' | grep -v 'href="https://kajisho5.github.io/Livenest/' | grep -v 'href="https://support.apple.com/'; then
+              echo "::error::$page loads or links something outside Livenest's GitHub, its page and Apple's help"; exit 1
+            fi
+          done
+          # The app screens and the pictures for shared links are on the site.
+          for lang in en ja; do
+            test -s "site/dist/og-$lang.png"
+            for screen in list confirm record; do test -s "site/dist/screens/$screen-$lang.webp"; done
+          done
+          grep -q 'content="https://kajisho5.github.io/Livenest/og-en.png"' site/dist/index.html
+          grep -q 'content="https://kajisho5.github.io/Livenest/og-ja.png"' site/dist/ja/index.html
+          # Not made by, or connected with, Microsoft or Apple (issue #16).
+          grep -q 'not made by, or connected with, Microsoft or Apple' site/dist/index.html
+          grep -q 'Microsoft や Apple が作ったものではなく、両社とは関係ありません' site/dist/ja/index.html
+          # Made-up sample names are only in the pictures, never in the page's text.
+          if grep -nE "Streaming PC 01|Delta Capture 4K|サンプル会場A" site/dist/index.html site/dist/ja/index.html; then exit 1; fi
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

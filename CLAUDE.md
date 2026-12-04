@@ -37,6 +37,7 @@
 - `items`：項目の定義（JSON）
 - `assets/logo`：ロゴとアプリのアイコン
 - `docs`：設計書、画面の見本、検証の記録
+- `site`：紹介のページ（LP。Astro で組み立て、GitHub Pages に出す。設計書 12 章）
 - `tests/look-only`：窓の中身を見本用の架空の結果で開いて撮影する。製品には入らない
 
 ## 確かめ方
@@ -46,6 +47,7 @@
 - `npm run build`（型の検査と、窓の中身の組み立て）
 - アプリ本体（`src-tauri`）は Linux では組み立てられない。`rustup target add x86_64-pc-windows-msvc` のあと `cargo clippy -p livenest --target x86_64-pc-windows-msvc -- -D warnings` で検査する
 - アプリ本体の組み立て、起動の確認、撮影は GitHub Actions（`.github/workflows/build.yml`。Windows・macOS）で行う。撮影は `screens-Windows`・`screens-macOS` という名前の成果物に入る
+- 紹介のページは `cd site && npm ci && npm run build` で組み立て、`node scripts/shoot.mjs <出力先>` で撮れる。アプリの窓を変えたら `site/scripts/screens.mjs` で窓の画像を撮り直す
 - 画面を変えたら実際に開いて撮影して確認する。窓の中身だけなら `npm run build` のあと `node tests/look-only/shot.mjs <出力先>` で撮れる
 
 ## リリース

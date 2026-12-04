@@ -9,6 +9,7 @@
 いまの値を見せ、選んだ項目だけを変えます。変える前の値を先に書き残すので、元に戻せます。</p>
 
 <p align="center">
+  <a href="https://kajisho5.github.io/Livenest/ja/"><b>紹介のページ</b></a> ·
   <a href="../design.ja.md"><b>設計書</b></a> ·
   <a href="../../ROADMAP.md">ロードマップ</a> ·
   <a href="../../items/windows/">Windows の項目</a> ·
