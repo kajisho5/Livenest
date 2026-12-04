@@ -47,12 +47,15 @@
     "kind": "display-scale",
     "api": "SetThreadDpiAwarenessContext(PER_MONITOR_AWARE_V2) + EnumDisplayMonitors + GetDpiForMonitor(MDT_EFFECTIVE_DPI); percent = DPI * 100 / 96",
     "command": null,
-    "unit": "percent",
     "unverified": {
       "en": "Not verified on a real PC. The verification machines have one virtual display at 100%; a display with another scale, and a PC with two or more displays, were not read.",
       "ja": "実機では確かめていない。検証の環境にあるのは、100% の仮想の画面が1つだけ。ほかの拡大率の画面と、画面が2つ以上あるPCは、読んでいない。"
     },
-    "policy": null
+    "policy": null,
+    "unit": {
+      "en": "%",
+      "ja": "%"
+    }
   },
   "want": {
     "value": 100,

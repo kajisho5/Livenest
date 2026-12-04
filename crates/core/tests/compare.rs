@@ -272,6 +272,20 @@ fn devices_take_the_worst_state() {
 }
 
 #[test]
+fn a_device_list_that_could_not_be_read_keeps_its_reason() {
+    // 権限がなくて機材の一覧を作れなかったときは、1つの「分からない」で返る。理由を書き換えない
+    let items = set_of(&[per_device("win.audio.sample")]);
+    let mut reader = FakeReader::new([(
+        "win.audio.sample",
+        Reading::Single(ReadResult::Failed(Unread::NeedsAdmin)),
+    )]);
+    let checked = check(&items, &WINDOWS, None, &mut reader);
+    assert_eq!(checked[0].state, State::Unknown(Unread::NeedsAdmin));
+    assert!(checked[0].devices.is_empty());
+    assert_eq!(checked[0].value, None);
+}
+
+#[test]
 fn a_reading_of_the_wrong_shape_is_unknown() {
     let items = set_of(&[
         automatic("win.power.sleep", json!(0)),
@@ -427,4 +441,26 @@ fn no_value_is_unknown() {
         states(&items, &mut reader),
         vec![("win.power.sleep".into(), State::Unknown(Unread::NoValue))]
     );
+}
+
+/// OS が値に名前を付けている読む口（電源プランの名前など）。
+struct NamingReader;
+
+impl Reader for NamingReader {
+    fn read(&mut self, _item: &livenest_core::items::Item) -> Reading {
+        value(json!("a"))
+    }
+
+    fn value_name(&mut self, _item: &livenest_core::items::Item, value: &Value) -> Option<String> {
+        value.as_str().map(|v| format!("Plan {v}"))
+    }
+}
+
+#[test]
+fn names_given_by_the_os_are_kept() {
+    let items = set_of(&[automatic("win.power.plan", json!("b"))]);
+    let checked = check(&items, &WINDOWS, None, &mut NamingReader);
+    assert_eq!(checked[0].state, State::ShouldChange);
+    assert_eq!(checked[0].value_name.as_deref(), Some("Plan a"));
+    assert_eq!(checked[0].want_name.as_deref(), Some("Plan b"));
 }

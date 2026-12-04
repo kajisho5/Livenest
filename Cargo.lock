@@ -1762,8 +1762,11 @@ dependencies = [
  "livenest-core",
  "livenest-os-macos",
  "livenest-os-windows",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
+ "windows",
 ]
 
 [[package]]

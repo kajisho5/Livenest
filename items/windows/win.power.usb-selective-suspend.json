@@ -82,6 +82,16 @@
         "ja": "有効"
       }
     },
+    "labels": {
+      "0": {
+        "en": "Disabled",
+        "ja": "無効"
+      },
+      "1": {
+        "en": "Enabled",
+        "ja": "有効"
+      }
+    },
     "not_applicable_when": "PowerReadACValueIndex returns a nonzero error for this setting (the setting is not registered on this PC)",
     "policy": {
       "kind": "power-setting-access-check",

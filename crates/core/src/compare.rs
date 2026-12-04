@@ -13,6 +13,11 @@ use crate::items::{Fit, Item, ItemSet, OsVersion};
 pub trait Reader {
     /// 項目のいまの値を読む。手順だけの項目と範囲の外の項目では呼ばれない。
     fn read(&mut self, item: &Item) -> Reading;
+
+    /// OS が値に付けている名前（電源プランの名前など）。なければ `None`。
+    fn value_name(&mut self, _item: &Item, _value: &Value) -> Option<String> {
+        None
+    }
 }
 
 /// 1項目を読んだ結果。
@@ -20,7 +25,8 @@ pub trait Reader {
 pub enum Reading {
     /// 1つの値の項目
     Single(ReadResult),
-    /// 機材ごとの項目（`each` のある項目）。機材が1つもなければ空
+    /// 機材ごとの項目（`each` のある項目）。機材が1つもなければ空。
+    /// 機材の一覧そのものを読めなかったとき（権限がないなど）は、`Single(ReadResult::Failed(..))` で返す
     Devices(Vec<DeviceReading>),
 }
 
@@ -104,6 +110,10 @@ pub struct Checked<'a> {
     pub value: Option<Value>,
     /// 会社の管理で決められている（変えない）
     pub managed: bool,
+    /// 読めた値に OS が付けている名前
+    pub value_name: Option<String>,
+    /// 配信向けの値に OS が付けている名前
+    pub want_name: Option<String>,
     /// 機材ごとの項目の、機材ごとの結果
     pub devices: Vec<CheckedDevice>,
     /// 項目の状態。機材ごとの項目は機材の中でいちばん悪いもの
@@ -184,6 +194,8 @@ pub fn check_item<'a>(
         target,
         value: None,
         managed: false,
+        value_name: None,
+        want_name: None,
         devices: Vec::new(),
         state: State::ByHand,
     };
@@ -198,6 +210,12 @@ pub fn check_item<'a>(
     match (reader.read(item), item.each.is_some()) {
         (Reading::Single(result), false) => {
             checked.state = state_of(&result, want);
+            if let ReadResult::Value(value) | ReadResult::Managed(value) = &result {
+                checked.value_name = reader.value_name(item, value);
+                if !want.is_null() {
+                    checked.want_name = reader.value_name(item, want);
+                }
+            }
             match result {
                 ReadResult::Value(value) => checked.value = Some(value),
                 ReadResult::Managed(value) => {
@@ -218,6 +236,10 @@ pub fn check_item<'a>(
                 })
                 .collect();
             checked.state = worst(checked.devices.iter().map(|d| &d.state));
+        }
+        // 機材の一覧そのものを読めなかった。理由をそのまま「分からない」にする
+        (Reading::Single(ReadResult::Failed(why)), true) => {
+            checked.state = State::Unknown(why);
         }
         // OS の口が定義と合わない形で返した。値を推測せず「分からない」にする
         (Reading::Single(_), true) => {

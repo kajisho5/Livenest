@@ -179,6 +179,28 @@ fn missing_english_or_japanese_is_an_error() {
 }
 
 #[test]
+fn names_for_values_must_be_text() {
+    let mut item = automatic();
+    item["read"]["labels"] = json!({ "0": { "en": "Never", "ja": "なし" } });
+    item["read"]["unit"] = json!({ "en": " seconds", "ja": " 秒" });
+    assert!(load(&[item]).is_ok());
+
+    let mut item = automatic();
+    item["read"]["labels"] = json!({ "0": "Never" });
+    assert_eq!(
+        problems(&[item]),
+        vec![ProblemKind::Invalid(
+            "read.labels.0 must have en and ja".to_string()
+        )]
+    );
+
+    let mut item = automatic();
+    item["read"]["labels"] = json!({});
+    item["read"]["unit"] = json!("seconds");
+    assert_eq!(problems(&[item]).len(), 2);
+}
+
+#[test]
 fn one_bad_item_refuses_the_whole_set() {
     let mut bad = steps_only();
     bad["title"] = json!({ "en": "Sample steps", "ja": "見本の手順" });

@@ -68,3 +68,103 @@ summary {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
+
+/* 部品の形。色と太さは上のテーマの値だけを使う（DESIGN.md 5〜7 章、見本 N1・N4・N5） */
+@layer components {
+  .mark {
+    display: block;
+    width: var(--spacing-mark);
+    height: var(--spacing-mark);
+  }
+  /* 印をつなぐ線 */
+  .joint {
+    position: absolute;
+    left: calc((var(--spacing-mark) - var(--line-width)) / 2);
+    width: var(--line-width);
+    background: var(--color-ink);
+  }
+  .joint-faint {
+    left: calc((var(--spacing-mark) - var(--line-width-dotted)) / 2);
+    width: var(--line-width-dotted);
+    background: var(--color-faint);
+  }
+  .row-button {
+    display: flex;
+    width: 100%;
+    min-height: 57px;
+    align-items: flex-start;
+    padding: 15.5px 0;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .row-button:focus-visible {
+    outline: 2px solid var(--color-mute);
+    outline-offset: 2px;
+  }
+  .row-title {
+    flex: 1;
+    min-width: 0;
+    margin-right: 24px;
+    font-size: 17px;
+    line-height: 26px;
+    font-weight: 600;
+  }
+  .row-right {
+    display: flex;
+    height: 26px;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .chevron {
+    margin-left: 10px;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--color-faint);
+  }
+  .note {
+    font-size: 13px;
+    color: var(--color-mute);
+  }
+  .pill {
+    border: 1px solid var(--color-edge);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 13px;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+  .pill-want {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-panel);
+    font-weight: 600;
+  }
+  .arrow {
+    font-size: 16px;
+    color: var(--color-mute);
+  }
+  /* 一覧のスクロールバーを暗い窓になじませる（Windows で明るいバーが出たため） */
+  .list-scroll {
+    scrollbar-color: var(--color-faint) transparent;
+  }
+  .list-fade {
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 40px;
+    background: linear-gradient(transparent, var(--color-panel));
+  }
+  .source-link {
+    font-size: 13px;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    word-break: break-all;
+    cursor: pointer;
+  }
+}

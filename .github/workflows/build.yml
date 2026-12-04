@@ -62,6 +62,14 @@ jobs:
             echo "the built window loads something from outside" && exit 1
           fi
           ls dist/assets | grep -E "ibm-plex-sans-(latin|condensed|jp)" | head -3
+      - name: 見本用の架空の結果が、窓の中身に入っていないこと
+        run: |
+          # 撮影に使う架空の結果は tests/look-only にだけ置く（イシュー #8）。組み立てた窓の中身に架空の名前があれば落とす。
+          if grep -rnE "Streaming PC 01|Delta Capture 4K|サンプル会場A" dist; then
+            echo "sample data is in the built window" && exit 1
+          fi
+          # この確かめ方が空回りしていないこと
+          grep -q "Streaming PC 01" tests/look-only/samples.mjs
 
   app:
     name: ${{ matrix.name }} のアプリの組み立てと起動

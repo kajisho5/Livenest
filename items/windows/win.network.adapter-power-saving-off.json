@@ -71,6 +71,16 @@
         "ja": "対応していない：このアダプターには、この設定がない（当てはまらない）"
       }
     },
+    "labels": {
+      "1": {
+        "en": "Disabled",
+        "ja": "無効"
+      },
+      "2": {
+        "en": "Enabled",
+        "ja": "有効"
+      }
+    },
     "unverified": {
       "en": "Not verified on a real PC. The verification machines have only virtual adapters.",
       "ja": "実機では確かめていない。検証の環境には、仮想のアダプターしかない。"

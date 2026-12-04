@@ -67,6 +67,16 @@
         "ja": "値がない。Livenest は「無効」ではなく「分からない」と出す。"
       }
     },
+    "labels": {
+      "0": {
+        "en": "Off",
+        "ja": "無効"
+      },
+      "1": {
+        "en": "On",
+        "ja": "有効"
+      }
+    },
     "policy": {
       "kind": "registry",
       "registry": {

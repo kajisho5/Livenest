@@ -11,10 +11,14 @@ tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
 livenest-core = { path = "../crates/core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
 tauri = { version = "2.13.0", features = [] }
 
 [target.'cfg(windows)'.dependencies]
 livenest-os-windows = { path = "../crates/os-windows" }
+# 根拠の URL を OS のブラウザで開くため（ShellExecuteW）。Tauri と同じバージョン
+windows = { version = "0.62.2", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 livenest-os-macos = { path = "../crates/os-macos" }

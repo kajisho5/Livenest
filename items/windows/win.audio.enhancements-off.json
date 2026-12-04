@@ -80,6 +80,16 @@
         "ja": "機材に値が入っていない。Livenest は「分からない」と出す。"
       }
     },
+    "labels": {
+      "1": {
+        "en": "Off",
+        "ja": "無効"
+      },
+      "0": {
+        "en": "On",
+        "ja": "有効"
+      }
+    },
     "values_source": {
       "en": "The numbers 0 and 1 come from the Windows SDK header mmdeviceapi.h (read on the verification machines). The documentation page gives only the names.",
       "ja": "0 と 1 という数は、Windows SDK のヘッダー mmdeviceapi.h にある（検証の環境で読んだ）。説明のページには、名前だけが書かれている。"

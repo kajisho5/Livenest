@@ -52,6 +52,16 @@
         "ja": "休止状態を使える"
       }
     },
+    "labels": {
+      "false": {
+        "en": "Unavailable",
+        "ja": "使えない"
+      },
+      "true": {
+        "en": "Available",
+        "ja": "使える"
+      }
+    },
     "policy": null
   },
   "want": {
