@@ -21,12 +21,12 @@ Livenest shows the current value of each setting, changes only the ones you pick
   <a href="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml"><img alt="Windows item definitions checked on GitHub Actions" src="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml/badge.svg?branch=main"></a>
 </p>
 
-> **Status: design approved, the application is being built. There is nothing to download yet.**
-> The design document, the look and the logo were approved on 2026-12-04. What exists today is the groundwork: 22 Windows and 11 macOS setting definitions, the records of how they were checked, and an empty application window that builds on Windows and macOS.
+> **Status: version 0.1.0 is out as a pre-release for Windows. It only looks and changes nothing. It has not been tried on a real PC yet.**
+> The design document, the look and the logo were approved on 2026-12-04. Version 0.1.0 reads the settings of this PC and shows which ones are not set for streaming. There is no button to change them yet. On macOS it does not read anything yet. Download it from [Releases](https://github.com/kajisho5/Livenest/releases).
 
 ![Design mock-up of the Livenest window: a list of eight settings joined by one line. Three are marked amber as not set for streaming, and two with a dashed ring are set by hand](docs/design/screens/N1-Before.png)
 
-<p align="center"><sub>A design mock-up, not a screenshot. The application does not exist yet. The picture shows 8 of the 22 Windows items listed below, under the names in their definitions. The values are samples.</sub></p>
+<p align="center"><sub>A design mock-up, not a screenshot. Version 0.1.0 shows the list, but has no button to change anything yet. The picture shows 8 of the 22 Windows items listed below, under the names in their definitions. The values are samples.</sub></p>
 
 ## What it will do
 
