@@ -7,3 +7,5 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+livenest-core = { path = "../core" }
+serde_json = "1.0.154"

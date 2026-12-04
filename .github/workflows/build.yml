@@ -3,6 +3,7 @@ name: build
 # 自動確認と自動リリース。
 # - 中核のテストと検査、窓の中身の組み立て（Linux）
 # - アプリ本体の組み立て、起動の確認、撮影（Windows・macOS）
+# - macOS の項目を、4 つの Mac で読む（読むだけ）
 # - main に入ったとき、そのバージョンの札（タグ）がまだ無ければリリースする
 
 on:
@@ -192,9 +193,30 @@ jobs:
           path: screens/
           if-no-files-found: error
 
+  mac-read:
+    name: macOS の項目をすべて読む（${{ matrix.os }}）
+    # M0 で確かめた 4 つの Mac（macOS 15・26、Apple シリコン・Intel）で読む。読むだけで、何も変えない
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust（入っていなければ入れる）
+        run: |
+          if ! command -v cargo >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+      - uses: Swatinem/rust-cache@v2
+      - name: 読む（結果を表で残す）
+        run: cargo test -p livenest-os-macos --test read_all -- --nocapture --test-threads=1
+
   release:
     name: バージョンが新しければリリースする
-    needs: [core, app]
+    needs: [core, app, mac-read]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

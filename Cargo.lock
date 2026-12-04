@@ -1789,6 +1789,10 @@ dependencies = [
 [[package]]
 name = "livenest-os-macos"
 version = "0.2.0"
+dependencies = [
+ "livenest-core",
+ "serde_json",
+]
 
 [[package]]
 name = "livenest-os-windows"

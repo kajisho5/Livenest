@@ -199,11 +199,13 @@ pub fn check_item<'a>(
         devices: Vec::new(),
         state: State::ByHand,
     };
-    if item.is_steps_only() {
-        return checked;
-    }
+    // 確かめた OS のバージョンの範囲の外では、手順だけの項目も「分からない」にする（設計書 10 章）。
+    // その OS では、手順の画面やその設定がないことがあるため（macOS 26 のスクリーンセーバなど）
     if fit == Fit::OutOfRange {
         checked.state = State::Unknown(Unread::OutOfRange);
+        return checked;
+    }
+    if item.is_steps_only() {
         return checked;
     }
     let want = checked.target.value.unwrap_or(&Value::Null);

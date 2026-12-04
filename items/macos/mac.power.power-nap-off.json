@@ -53,6 +53,16 @@
         "ja": "オン"
       }
     },
+    "labels": {
+      "0": {
+        "en": "Off",
+        "ja": "オフ"
+      },
+      "1": {
+        "en": "On",
+        "ja": "オン"
+      }
+    },
     "not_applicable_when": "'powernap' is not listed under 'Capabilities for AC Power:' in the output of pmset -g cap (this Mac does not support the setting)",
     "unverified": {
       "en": "Not verified on a real Mac. The value was read on GitHub Actions virtual machines only, which have no battery, never sleep in practice and have no real disks or displays.",
