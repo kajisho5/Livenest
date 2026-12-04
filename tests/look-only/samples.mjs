@@ -306,6 +306,11 @@ export async function samples(root) {
       },
       steps: toChangeRun,
     },
+    {
+      name: "report-saved",
+      answers: { ...answers, export_report: "C:\\Users\\Sample\\Documents\\Livenest-report-Streaming-PC-01-20261204.html" },
+      steps: [{ click: L("Write a report", "報告を書き出す") }],
+    },
     { name: "record", answers, steps: toRecord },
     { name: "record-empty", answers: { ...answers, record: { problems: [], sessions: [] } }, steps: toRecord },
     { name: "put-back-conflict", answers, steps: toPutBack },

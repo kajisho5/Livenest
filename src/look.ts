@@ -76,6 +76,12 @@ export function openSource(url: string): Promise<void> {
   return invoke<void>("open_source", { url });
 }
 
+/** 報告を書き出す（設計書 6.6）。OS の保存の画面で利用者が場所と名前を決める。やめたら null、書いたら書いた場所。
+ * `offsetMinutes` は、この PC の時刻と協定世界時の差（東へ進むほど正）。外へは送らない。 */
+export function exportReport(lang: "en" | "ja", offsetMinutes: number): Promise<string | null> {
+  return invoke<string | null>("export_report", { lang, offsetMinutes });
+}
+
 // ---- 変える・記録・元に戻す（src-tauri/src/change.rs と同じ形。イシュー #11） ----
 
 export type Restart = "none" | "signOut" | "restart";

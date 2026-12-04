@@ -109,3 +109,11 @@ fn items_read_in_m0_are_read_on_the_runner() {
         );
     }
 }
+
+/// 報告に書く機種（イシュー #14）。GitHub Actions の Windows でも読めること。
+#[test]
+fn the_model_is_read() {
+    let model = livenest_os_windows::pc_model();
+    println!("model: {model:?}");
+    assert!(model.is_ok_and(|m| !m.trim().is_empty()), "the model can be read");
+}

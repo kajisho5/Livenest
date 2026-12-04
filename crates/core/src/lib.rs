@@ -11,4 +11,5 @@ pub mod helper;
 pub mod items;
 pub mod plan;
 pub mod record;
+pub mod report;
 pub mod revert;

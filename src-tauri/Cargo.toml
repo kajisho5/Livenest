@@ -14,6 +14,8 @@ livenest-core = { path = "../crates/core" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 tauri = { version = "2.13.0", features = [] }
+# 報告を書き出す場所を、利用者に OS の保存の画面で選んでもらう（設計書 6.6）。アプリ本体からだけ使い、窓には許可を渡さない
+tauri-plugin-dialog = "2.9.0"
 
 [target.'cfg(windows)'.dependencies]
 livenest-os-windows = { path = "../crates/os-windows" }

@@ -3,6 +3,7 @@
 
 mod change;
 mod look;
+mod report;
 
 use tauri::Manager;
 
@@ -82,6 +83,52 @@ async fn put_back(
     off_window(move || change::put_back(&places, place, &session, confirmed)).await
 }
 
+/// 報告を書き出す（設計書 6.6）。OS の保存の画面で、利用者が場所と名前を決める。
+/// やめたときは `None`。書いた場所を返す。外へは送らない。
+/// `offset_minutes` は、その PC の時刻と協定世界時の差（窓が `Date` から求める。東へ進むほど正）。
+#[tauri::command]
+async fn export_report(
+    app: tauri::AppHandle,
+    lang: String,
+    offset_minutes: i32,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let places = places(&app)?;
+    let lang = if lang == "ja" {
+        livenest_core::report::Lang::Ja
+    } else {
+        livenest_core::report::Lang::En
+    };
+    let when = livenest_core::report::When {
+        utc_seconds: report::now_seconds(),
+        offset_minutes,
+    };
+    off_window(move || {
+        #[cfg(windows)]
+        let pc = livenest_os_windows::pc_name().ok();
+        #[cfg(target_os = "macos")]
+        let pc = livenest_os_macos::pc_name().ok();
+        #[cfg(not(any(windows, target_os = "macos")))]
+        let pc: Option<String> = None;
+        let chosen = app
+            .dialog()
+            .file()
+            .set_file_name(report::default_name(pc.as_deref(), when.utc_seconds, when.offset_minutes))
+            .add_filter("HTML", &["html"])
+            .add_filter("JSON", &["json"])
+            .blocking_save_file();
+        let Some(chosen) = chosen else {
+            return Ok(None);
+        };
+        let path = chosen
+            .into_path()
+            .map_err(|e| format!("the chosen place is not a file on this PC: {e}"))?;
+        report::write_report(&path, lang, when, &places.user_record)?;
+        Ok(Some(path.display().to_string()))
+    })
+    .await
+}
+
 /// 根拠の URL を OS のブラウザで開く。利用者が押したときだけ呼ばれる。
 /// 定義にある根拠の URL だけを開く（窓から渡された文字をそのまま開かない）。
 #[tauri::command]
@@ -135,6 +182,7 @@ fn open_in_browser(_url: &str) -> Result<(), String> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             look,
             open_source,
@@ -142,7 +190,8 @@ fn main() {
             change,
             record,
             prepare_put_back,
-            put_back
+            put_back,
+            export_report
         ])
         .run(tauri::generate_context!())
         .expect("error while running Livenest");

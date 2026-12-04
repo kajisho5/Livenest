@@ -8,7 +8,7 @@ use std::path::Path;
 
 use livenest_core::compare::{check, State, Unread};
 use livenest_core::items::ItemSet;
-use livenest_os_macos::{os_label, os_version, pc_name, MacReader};
+use livenest_os_macos::{os_label, os_version, pc_model, pc_name, MacReader};
 
 fn load_items() -> ItemSet {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../items/macos");
@@ -28,7 +28,7 @@ fn load_items() -> ItemSet {
 fn every_macos_item_is_read() {
     let items = load_items();
     let os = os_version().expect("the macOS version can be read");
-    println!("OS: {os:?} / {:?} / name read: {}", os_label(), pc_name().is_ok());
+    println!("OS: {os:?} / {:?} / name read: {} / model: {:?}", os_label(), pc_name().is_ok(), pc_model());
     let checked = check(&items, &os, None, &mut MacReader::new());
 
     let mut bad = Vec::new();
@@ -53,5 +53,6 @@ fn every_macos_item_is_read() {
     }
     assert!(os_label().is_ok(), "the OS name can be read");
     assert!(pc_name().is_ok(), "the computer name can be read");
+    assert!(pc_model().is_ok(), "the model can be read");
     assert!(bad.is_empty(), "{bad:#?}");
 }
