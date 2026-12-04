@@ -2,7 +2,7 @@
 
 配信機・映像送出機にするPC（Windows・Mac）の設定を、項目ごとに確かめて整えるソフト。いまの値を見せ、選んだ項目だけを変え、変える前の値を書き残し、元に戻せる。
 
-設計書とデザインは承認済み（2026-12-04）。**実装は「GO」が出てから、`ROADMAP.md` の順に始める。**
+設計書とデザインは承認済み（2026-12-04）。実装は 2026-12-04 に「GO」が出た。**`ROADMAP.md` の順に進める。**
 
 ## 最初に読むもの
 
@@ -28,7 +28,7 @@
 - 日本語の文（画面の文言、項目の文、説明書、設計書）を書いたり直したりしたら、yomiyasu（https://github.com/nanaism/yomiyasu ）の手順で見直す。意味・条件・言い切りの強さは変えない
 - git のコミットの作者メールは `info@seventh-well.com`
 
-## つくり（予定）
+## つくり
 
 - `crates/core`：項目の定義の読み込み、いまの値との比べ方、変える計画、記録、元に戻す計画、報告。OSに依らずテストできる。判断はすべてここ
 - `crates/os-windows`・`crates/os-macos`：値を読む・書く。中核が決めたことを実行するだけ
@@ -38,13 +38,18 @@
 - `assets/logo`：ロゴとアプリのアイコン
 - `docs`：設計書、画面の見本、検証の記録
 
-## 確かめ方（予定。土台のイシューで確定する）
+## 確かめ方
 
-- `cargo test -p livenest-core`、`cargo clippy -p livenest-core --all-targets -- -D warnings`
-- `npm run build`
-- アプリ本体の組み立てと実機の確認は GitHub Actions（Windows・macOS）で行う
+- `cargo test -p livenest-core`
+- `cargo clippy -p livenest-core -p livenest-os-windows -p livenest-os-macos --all-targets -- -D warnings`
+- `npm run build`（型の検査と、窓の中身の組み立て）
+- アプリ本体（`src-tauri`）は Linux では組み立てられない。`rustup target add x86_64-pc-windows-msvc` のあと `cargo clippy -p livenest --target x86_64-pc-windows-msvc -- -D warnings` で検査する
+- アプリ本体の組み立て、起動の確認、撮影は GitHub Actions（`.github/workflows/build.yml`。Windows・macOS）で行う。撮影は `screens-Windows`・`screens-macOS` という名前の成果物に入る
 - 画面を変えたら実際に開いて撮影して確認する
 
 ## リリース
 
 `Cargo.toml` と `package.json` のバージョンを揃えて上げ、`docs/release-notes/<バージョン>.md` を書く。main に入ると、そのバージョンの札（タグ）がまだ無いときだけ自動でリリースされる。メジャーバージョンは自動では上げない。
+
+- バージョン 0.0.0 は「まだ出さない」の印。0.0.0 のあいだは main に入ってもリリースしない。0.1.0 に上げるのは ROADMAP の M1 が終わったとき
+- 1.0 より前のバージョンは先行公開（pre-release）として出る

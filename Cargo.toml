@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/os-windows", "crates/os-macos", "src-tauri"]
+default-members = ["crates/core"]
+
+[workspace.package]
+# 0.0.0 は「まだ出さない」の印。自動のリリースは 0.0.0 では何もしない（.github/workflows/build.yml）。
+# 0.1.0 にするのは、ROADMAP の M1 が終わったとき。
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/kajisho5/livenest"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

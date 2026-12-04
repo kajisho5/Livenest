@@ -63,13 +63,19 @@ Livecanary・Livecarrier と同じ構成にする。3つで部品と決まりを
 
 | 部品 | バージョン | 根拠 |
 |---|---|---|
-| Tauri | 2.13 | https://v2.tauri.app/ |
-| React | 19.3.1 | https://react.dev/ |
-| Vite | 8.4.1 | https://vite.dev/ |
-| Tailwind CSS | 4.3.5 | https://tailwindcss.com/ |
-| TypeScript | 7.0.2 | https://www.typescriptlang.org/ |
+| Tauri（Rust の `tauri`） | 2.13.0 | https://crates.io/crates/tauri |
+| Tauri の組み立て（`tauri-build`） | 2.8.0 | https://crates.io/crates/tauri-build |
+| Tauri CLI（`@tauri-apps/cli`）・API（`@tauri-apps/api`） | 2.13.0 | https://www.npmjs.com/package/@tauri-apps/cli 、 https://www.npmjs.com/package/@tauri-apps/api |
+| React・React DOM | 19.3.1 | https://www.npmjs.com/package/react |
+| Vite | 8.4.1 | https://www.npmjs.com/package/vite |
+| Vite の React 用の部品（`@vitejs/plugin-react`） | 6.3.1 | https://www.npmjs.com/package/@vitejs/plugin-react |
+| Tailwind CSS（`tailwindcss`・`@tailwindcss/vite`） | 4.3.5 | https://www.npmjs.com/package/tailwindcss |
+| TypeScript | 7.0.2 | https://www.npmjs.com/package/typescript |
+| 書体 IBM Plex Sans・Condensed（Fontsource） | 5.3.0 | https://www.npmjs.com/package/@fontsource/ibm-plex-sans 、 https://www.npmjs.com/package/@fontsource/ibm-plex-sans-condensed |
+| 書体 IBM Plex Sans JP（Fontsource） | 5.3.1 | https://www.npmjs.com/package/@fontsource/ibm-plex-sans-jp |
+| Node.js（組み立てに使う） | 22 | https://nodejs.org/en/about/previous-releases |
 
-バージョンは Livecanary 0.1.0 と Livecarrier の設計書で確認した値（2026-12-04）。土台のイシューで、その時点の最新の安定バージョンをもう一度確かめて固定する。
+2026-12-04 に、土台のイシュー（#4）で、それぞれの公開元（crates.io・npm）の最新の安定バージョンを確かめて固定した。Livecanary 0.4.0 と同じバージョンになった。Node.js は Livecanary に合わせて 22 にした。22 のサポートは 2027-04-30 まで（https://github.com/nodejs/Release ）。
 
 ## 5. 項目
 
@@ -187,7 +193,7 @@ Livecanary・Livecarrier と同じ構成にする。3つで部品と決まりを
 
 - 置き場所は2か所ある。どちらに書くかは、誰が変えたかで決まる（6.5）
   - PC全体の設定の記録：PCごとの場所（Windows は `%ProgramData%\Livenest\`。ふつうの権限で読めて、管理者の権限がなければ書けない形にする。作り方は 6.5）
-  - 利用者ごとの設定の記録：その利用者のアプリのデータの場所（具体的な場所は土台のイシューで決める）
+  - 利用者ごとの設定の記録：その利用者のアプリのデータの場所の中の `records`。Tauri の `app_local_data_dir` の下で、Windows は `%LOCALAPPDATA%\com.seventhwell.livenest\records\`、macOS は `~/Library/Application Support/com.seventhwell.livenest/records/`（土台のイシュー #4 で決めた。利用者ごとの設定はそのPCでだけ意味があるので、ほかのPCへ移る場所（Windows の Roaming）にしない。Windows ではこの場所に窓（WebView）のデータも入るので、記録は `records` に分ける。根拠：https://docs.rs/tauri/2.13.0/tauri/path/struct.PathResolver.html#method.app_local_data_dir ）
   - macOS は、当面は権限つきで変えないので（6.5）、記録は利用者ごとの場所だけになる。`/Library/Application Support/Livenest/` を管理者だけが書ける形にできることは M0 で確かめたが、いまは使わない
 - 画面では、2か所の記録を合わせて1つの並びで見せる
 - 1回の「変える」が1つのまとまり。日時、ソフトのバージョン、項目ごとの「前の値・あとの値・結果」を持つ
@@ -282,7 +288,6 @@ docs                設計書、画面の見本、検証の記録
 - Windows・macOS の各項目の、読み方・変え方・根拠URL（M0）
 - Windows で、権限の確認（UAC）の画面が実際に出ることと、人が断ったときの動き（方式は 6.5 で決定。実機での確認は M4）
 - macOS で、権限つきで設定を変える方法（6.5。当面は手で行う項目にする。署名ができるようになってから検証する）
-- 利用者ごとの設定の記録を置く、具体的な場所（6.3。土台のイシューで決める）
 - 会社の管理下にある設定の見分け方（M0）
 - 「Livenest」という名前の商標・ドメイン
 - Windows の署名、Mac の署名・公証（Mac は `kajisho5/runway` を使う予定）
