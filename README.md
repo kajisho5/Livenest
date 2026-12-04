@@ -84,13 +84,13 @@ Planned versions:
 
 [`items/windows/`](items/windows/) holds 22 definitions for Windows 11 (build 22000 or later). Each is a JSON file with the reason, the official sources, how the value is read, and how it is changed and put back.
 
-| Kind | Count | Items |
-|---|---|---|
-| Changed automatically | 7 | High performance power plan; never sleep, never turn off the display, never power down the disk (plugged in); USB selective suspend off (plugged in); fast startup off; screen saver off |
-| Value is read, change is by hand | 6 | Hibernation; automatic sign-in; time synchronisation; and, for each device, audio enhancements, network adapter power saving, display scale |
-| Steps only. Livenest cannot check these. | 9 | Audio exclusive mode (two items); communications volume; USB hub power saving; Windows Update active hours and pause; Do not disturb; welcome experience; tips |
+| Kind | Items |
+|---|---|
+| Changed automatically (7) | High performance power plan; never sleep, never turn off the display, never power down the disk (plugged in); USB selective suspend off (plugged in); fast startup off; screen saver off |
+| Value is read, change is by hand (6) | Hibernation; automatic sign-in; time synchronisation; and, for each device, audio enhancements, network adapter power saving, display scale |
+| Steps only; Livenest cannot check these (9) | Audio exclusive mode (two items); communications volume; USB hub power saving; Windows Update active hours and pause; Do not disturb; welcome experience; tips |
 
-Twelve more candidates were looked at and left out, most of them because no official way to read or change them was found. The reasons are in the record.
+Twelve more candidates were looked at and left out. The reason for each one is in the record.
 
 ### What was checked, and what was not
 
