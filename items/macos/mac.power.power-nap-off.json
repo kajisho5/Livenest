@@ -71,11 +71,20 @@
   "apply": {
     "kind": "manual",
     "steps": {
-      "en": "Open Terminal as a user who is an administrator and run: sudo pmset -c powernap 0  (to go back: sudo pmset -c powernap 1). In System Settings, Apple's page describes 'Enable Power Nap' under Battery > Options (laptop) and under Energy (desktop, Intel-based Mac computers only). The wording on screen was taken from Apple's page and was not checked on a real screen; Apple's page does not say that this option and the pmset value are the same setting. Then let Livenest read the value again.",
-      "ja": "管理者のユーザーで「ターミナル」を開き、sudo pmset -c powernap 0 を実行する（元に戻すときは sudo pmset -c powernap 1）。「システム設定」では、Apple の説明に「Power Napを有効にする」がある（ノートブックは「バッテリー」＞「オプション」。デスクトップは「エネルギー」で、Intel プロセッサのMacだけ）。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。この画面の設定と pmset の値が同じものだとは、Apple の説明には書かれていない。そのあと、Livenest で値を読み直す。"
+      "en": "Open Terminal as a user who is an administrator and run: sudo pmset -c powernap 0  (to go back: sudo pmset -c powernap 1). In System Settings, Apple's page describes 'Enable Power Nap' under Battery > Options (laptop) and under Energy (desktop, Intel-based Mac computers only). The wording on screen was taken from Apple's page and was not checked on a real screen; Apple's page does not say that this option and the pmset value are the same setting. On the verification machines (Apple silicon, virtual), the output of pmset -g custom showed one more line, 'SleepServices', after this command was run, and the line stayed after going back; the manual page of pmset does not describe that line. Then let Livenest read the value again.",
+      "ja": "管理者のユーザーで「ターミナル」を開き、sudo pmset -c powernap 0 を実行する（元に戻すときは sudo pmset -c powernap 1）。「システム設定」では、Apple の説明に「Power Napを有効にする」がある（ノートブックは「バッテリー」＞「オプション」。デスクトップは「エネルギー」で、Intel プロセッサのMacだけ）。画面の文言は Apple の説明から取ったもので、実際の画面では確かめていない。この画面の設定と pmset の値が同じものだとは、Apple の説明には書かれていない。検証の環境（Apple シリコンの仮想のMac）では、このコマンドを実行したあと、pmset -g custom の出力に SleepServices という行が1つ増え、元に戻したあとも残った。この行のことは、pmset のマニュアルには書かれていない。そのあと、Livenest で値を読み直す。"
     },
     "command": "sudo pmset -c powernap 0",
-    "undo_command": "sudo pmset -c powernap <previous value>"
+    "undo_command": "sudo pmset -c powernap <previous value>",
+    "leaves": {
+      "lines": [
+        "SleepServices"
+      ],
+      "note": {
+        "en": "Seen on the verification machines (Apple silicon, virtual, macOS 15 and 26): after 'sudo pmset -c powernap 0', pmset -g custom shows a line 'SleepServices' that was not shown before. It follows the value of powernap (0 or 1) and stays after the undo command. pmset's manual page does not describe it, and no documented way to remove the line was found.",
+        "ja": "検証の環境（Apple シリコンの仮想のMac、macOS 15 と 26）で見たこと。sudo pmset -c powernap 0 のあと、pmset -g custom に、それまで出ていなかった SleepServices という行が出る。値は powernap と同じ（0 か 1）になり、元に戻すコマンドのあとも残る。pmset のマニュアルにはこの行の説明がなく、行を消す方法で説明のあるものは見つからなかった。"
+      }
+    }
   },
   "revert": null,
   "needs": {

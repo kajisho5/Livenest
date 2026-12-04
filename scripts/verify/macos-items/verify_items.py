@@ -57,6 +57,51 @@ def sections(text):
     return result
 
 
+def snapshot():
+    """pmset -g custom の全体を、{電源: {設定: 値}} で返す。確認の前後を比べるために使う。"""
+    done = subprocess.run(["pmset", "-g", "custom"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+    if done.returncode != 0:
+        return None
+    result = {}
+    for source, lines in sections(done.stdout).items():
+        result[source] = {}
+        for line in lines:
+            name, _, value = line.rpartition(" ")
+            result[source][name.strip()] = value
+    return result
+
+
+def show_side_effects(before, after, declared):
+    """確認の前後で、pmset -g custom の出力に違いが残っていないかを出す。
+
+    declared は、動かした項目の定義（apply.leaves.lines）が「このコマンドのあとに残る」と書いている行の名前。
+    定義に書かれていない違いが1つでも残っていれば True（失敗）。定義に書かれている違いも、必ず出力に出す。
+    """
+    show("")
+    show("=== pmset -g custom: before the checks and after everything was put back ===")
+    if before is None or after is None:
+        show("  NG: pmset -g custom could not be read, so the two could not be compared")
+        return True
+    differences = []
+    for source in sorted(set(before) | set(after)):
+        old = before.get(source, {})
+        new = after.get(source, {})
+        for name in sorted(set(old) | set(new)):
+            if old.get(name) != new.get(name):
+                differences.append((source, name, f"  {source}: {name}: before '{old.get(name, '(not shown)')}', after '{new.get(name, '(not shown)')}'"))
+    if not differences:
+        show("  no difference")
+        return False
+    unexpected = False
+    for source, name, line in differences:
+        if name in declared:
+            show(line + "  <- left behind; the item definition says so (apply.leaves)")
+        else:
+            show(line + "  <- NOT put back, and no item definition says so")
+            unexpected = True
+    return unexpected
+
+
 def version_in_range(os_field):
     """このMacの macOS のバージョンが、項目の範囲に入っているか。"""
     here = tuple(int(part) for part in platform.mac_ver()[0].split("."))
@@ -168,6 +213,8 @@ def main():
     show(f"Mode: {args.mode}")
     failed = False
     results = []
+    before_all = snapshot() if args.mode == "full" else None
+    declared = set()
     for path in sorted(pathlib.Path(args.items_dir).glob("*.json")):
         item = json.loads(path.read_text(encoding="utf-8"))
         show(f"=== {item['id']} ===")
@@ -186,11 +233,18 @@ def main():
         elif args.mode == "full":
             if state == "read":
                 entry["exercised"] = exercise(item, value)
+                declared.update(item["apply"].get("leaves", {}).get("lines", []))
                 if not entry["exercised"]:
                     failed = True
             else:
                 show("  nothing is changed")
         results.append(entry)
+
+    if args.mode == "full":
+        # 項目の値は戻っても、ほかの行が変わったままなら「元に戻った」とは言えない。違いが残れば失敗にする。
+        if show_side_effects(before_all, snapshot(), declared):
+            show("  NG: something is different from before, and no item definition says that it stays")
+            failed = True
 
     if args.result_path:
         pathlib.Path(args.result_path).write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
