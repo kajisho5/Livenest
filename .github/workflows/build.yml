@@ -165,15 +165,21 @@ jobs:
           if (-not (Test-Path $exe)) { throw "the installer did not put livenest.exe at $exe" }
           $helper = Join-Path $env:ProgramFiles "Livenest\livenest-helper.exe"
           if (-not (Test-Path $helper)) { throw "the installer did not put livenest-helper.exe at $helper" }
-          # 権限つきの部分を差し替えられないこと：ふつうの利用者（Users・Authenticated Users）が、入れた場所に書けない
-          $writable = (Get-Acl (Split-Path $helper)).Access | Where-Object {
-            $_.AccessControlType -eq 'Allow' -and
-            $_.IdentityReference -match '\\(Users|Authenticated Users)$' -and
-            # 書く・消す・権限を変える権利（WriteData・AppendData・WriteExtendedAttributes・DeleteSubdirectoriesAndFiles・
-            # WriteAttributes・Delete・ChangePermissions・TakeOwnership、GENERIC_WRITE・GENERIC_ALL）のどれか
-            (([int64]$_.FileSystemRights) -band 0x500D0156)
+          # 権限つきの部分を差し替えられないこと：入れた場所に書けるのは、SYSTEM・Administrators・TrustedInstaller・
+          # CREATOR OWNER だけ（ふつうの利用者も、いまの利用者個人も書けない）
+          function Get-Writers([string]$folder) {
+            (Get-Acl $folder).Access | Where-Object {
+              $_.AccessControlType -eq 'Allow' -and
+              # 書く・消す・権限を変える権利（WriteData・AppendData・WriteExtendedAttributes・DeleteSubdirectoriesAndFiles・
+              # WriteAttributes・Delete・ChangePermissions・TakeOwnership、GENERIC_WRITE・GENERIC_ALL）のどれか
+              (([int64]$_.FileSystemRights) -band 0x500D0156) -and
+              $_.IdentityReference.Value -notmatch '^(NT AUTHORITY\\SYSTEM|BUILTIN\\Administrators|NT SERVICE\\TrustedInstaller|CREATOR OWNER)$'
+            }
           }
-          if ($writable) { $writable | Format-List | Out-String | Write-Host; throw "ordinary users can write to $(Split-Path $helper)" }
+          $writers = Get-Writers (Split-Path $helper)
+          if ($writers) { $writers | Format-List | Out-String | Write-Host; throw "others can write to $(Split-Path $helper)" }
+          # この確かめ方が空回りしていないこと：前のバージョンの置き場所（利用者のフォルダー）では、書ける人が見つかる
+          if (-not (Get-Writers $env:LOCALAPPDATA)) { throw "the check found no writers in LOCALAPPDATA; it is not checking anything" }
           $app = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 20
           if ($app.HasExited) { throw "the app exited on its own (exit code $($app.ExitCode))" }
