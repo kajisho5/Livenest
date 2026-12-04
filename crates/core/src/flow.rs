@@ -15,7 +15,7 @@
 
 use serde_json::Value;
 
-use crate::compare::{check, same, Reader};
+use crate::compare::{check, same, target, Checked, Reader, Role};
 use crate::helper::{
     helper_may_change, ChangeRequest, HelperExit, HelperPlan, RevertRequest, SCHEMA,
 };
@@ -169,6 +169,30 @@ pub fn plan_change<'a>(
         })
         .collect();
     make_plan(&checked, &selection)
+}
+
+/// 用途の組を選んだとき、最初からスイッチを入れる項目（設計書 5.4、イシュー #12）。
+///
+/// 組の値が入っていて（`null` でない）、選べば計画に入る項目だけを返す。読み直さず、何も変えない。
+/// 選んだあとは、利用者が1つずつ外せる。変えるときは、ほかの選び方と同じく確かめの画面を通る。
+pub fn chosen_for_use(checked: &[Checked<'_>], role: Role) -> Vec<String> {
+    checked
+        .iter()
+        .filter(|c| target(c.item, Some(role)).preselected)
+        .filter(|c| {
+            make_plan(
+                checked,
+                &[Selection {
+                    item: c.item.id.clone(),
+                    device: None,
+                }],
+            )
+            .changes
+            .len()
+                == 1
+        })
+        .map(|c| c.item.id.clone())
+        .collect()
 }
 
 /// その項目を、最初に権限つきの部分で変えるか（定義で管理者の権限が要るとされている）。

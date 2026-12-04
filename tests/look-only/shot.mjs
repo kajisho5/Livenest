@@ -1,4 +1,4 @@
-// 窓の中身を、見本用の架空の結果で開いて撮影する（イシュー #8・#11 で確かめるため）。
+// 窓の中身を、見本用の架空の結果で開いて撮影する（イシュー #8・#11・#12 で確かめるため）。
 // 変える・記録・元に戻すの画面は、ボタンとスイッチを押して進める。アプリ本体には何も頼まない（何も変わらない）。
 // 製品には入らない。窓の中身（dist）を開き、アプリ本体への問い合わせだけをここで差し替える。
 //
@@ -58,7 +58,9 @@ for (const sample of await samples(root)) {
         const title = sample.answers.look.rows.find((r) => r.id === step.switch)?.title[lang];
         const sw = page.locator("li", { hasText: title }).getByRole("switch").first();
         await sw.click();
-        if ((await sw.getAttribute("aria-checked")) !== "true") problems.push(`${sample.name}-${lang}: the switch for ${step.switch} did not turn on`);
+        const on = step.on ?? true;
+        if ((await sw.getAttribute("aria-checked")) !== String(on))
+          problems.push(`${sample.name}-${lang}: the switch for ${step.switch} did not turn ${on ? "on" : "off"}`);
       } else {
         const buttons = page.getByRole("button", { name: step.click[lang], exact: true });
         await buttons.nth(step.nth ?? 0).click();

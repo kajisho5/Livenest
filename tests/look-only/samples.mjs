@@ -4,6 +4,12 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const PC = "Streaming PC 01";
+/** 窓で使う組の名前と、定義の profiles の名前 */
+const USES = [
+  ["streamer", "streamer"],
+  ["videoPlayout", "video-playout"],
+  ["audioPlayout", "audio-playout"],
+];
 
 async function loadItems(root) {
   const dir = join(root, "items/windows");
@@ -44,7 +50,14 @@ function row(item, spec) {
     canChange: spec.state === "shouldChange" && item.apply.kind !== "manual" && !spec.managed && !spec.devices,
     devices: [],
     sources: item.source.map((s) => ({ url: s.url, checked: s.checked, says: s.says })),
+    steps: item.apply.kind === "manual" ? item.apply.steps : null,
+    canCheck: item.read.kind !== "none",
+    // 組の値が null でない組（look.rs と同じ）
+    uses: USES.filter(([, key]) => item.want.profiles[key] !== null).map(([use]) => use),
+    picks: [],
   };
+  // 組を選んだときにスイッチを入れる組（中核の chosen_for_use と同じ決め方：組に入り、選んで変えられる）
+  base.picks = base.canChange ? base.uses : [];
   if (spec.name) base.value = { en: spec.name, ja: spec.name };
   else if ("value" in spec) base.value = text(item, spec.value);
   if (item.apply.kind !== "manual" || item.want.value !== null) base.want = want(item);
@@ -219,6 +232,25 @@ function putBackView(items) {
   };
 }
 
+// ---- 用途の組と手で行う項目（イシュー #12。見本 N10〜N12） ----
+
+const DISPLAY = "win.power.display-never-off-ac";
+const SCALE = "win.screen.scale-100";
+const HOURS = "win.update.active-hours";
+
+const forUse = {
+  ...allSet,
+  [DISPLAY]: { state: "shouldChange", value: 600 },
+  [SLEEP]: { state: "shouldChange", value: 1800 },
+  [SAVER]: { state: "shouldChange", value: true },
+  [SCALE]: { state: "set", devices: [{ key: "\\\\.\\DISPLAY1", label: "\\\\.\\DISPLAY1", state: "set", value: 100 }] },
+};
+
+const scaleToFix = {
+  ...forUse,
+  [SCALE]: shouldChange[SCALE],
+};
+
 const L = (en, ja) => ({ en, ja });
 const pick = (ids) => ids.map((id) => ({ switch: id }));
 
@@ -295,8 +327,16 @@ export async function samples(root) {
       steps: [...toPutBack, { switch: SLEEP }, { click: L("Put back 3", "3 つを元に戻す") }],
     },
   ];
+  const video = { click: L("Video playback", "映像送出機") };
+  const useLook = build(items, forUse);
+  const uses = [
+    { name: "use-chosen", answers: { look: useLook }, steps: [video, { switch: SAVER, on: false }] },
+    { name: "use-steps", answers: { look: useLook }, steps: [video], open: items.get(HOURS).title },
+    { name: "use-steps-check", answers: { look: build(items, scaleToFix) }, steps: [video], open: items.get(SCALE).title },
+  ];
   return [
     ...flow,
+    ...uses,
     { name: "should-change", look: build(items, shouldChange) },
     { name: "should-change-open", look: build(items, shouldChange), open: usb },
     { name: "all-set", look: build(items, allSet) },

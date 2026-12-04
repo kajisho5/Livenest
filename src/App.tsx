@@ -5,7 +5,7 @@ import symbol from "../assets/logo/symbol-white.svg";
 import { Button } from "./Frame";
 import { Confirm, PutBack, RecordScreen, Result } from "./Flow";
 import { flowWords } from "./flowWords";
-import { ItemRow } from "./ItemRow";
+import { faintBetween, ItemRow } from "./ItemRow";
 import {
   change,
   look,
@@ -19,8 +19,9 @@ import {
   type RecordView,
   type ResultView,
   type SessionRow,
+  type Use,
 } from "./look";
-import { headline, pickLang, subline, t, words } from "./words";
+import { headline, pickLang, subline, t, USES, words } from "./words";
 
 type Screen =
   | { kind: "list" }
@@ -37,6 +38,8 @@ export function App() {
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [screen, setScreen] = useState<Screen>({ kind: "list" });
   const [busy, setBusy] = useState(false);
+  const [use, setUse] = useState<Use | null>(null);
+  const [rereading, setRereading] = useState(false);
   const w = words[lang];
   const f = flowWords[lang];
 
@@ -64,8 +67,23 @@ export function App() {
     setScreen({ kind: "list" });
     if (fresh) {
       setChosen(new Set());
+      setUse(null);
       reload();
     }
+  };
+
+  /** 手で行ったあとに読み直す。一覧は出したまま、用途と選んだ項目はそのまま（選べなくなった項目だけ外す）。 */
+  const readAgain = () => {
+    setRereading(true);
+    look()
+      .then(
+        (fresh) => {
+          setResult(fresh);
+          setChosen((old) => new Set(fresh.rows.filter((r) => r.canChange && old.has(r.id)).map((r) => r.id)));
+        },
+        (e: unknown) => setFailure(String(e)),
+      )
+      .finally(() => setRereading(false));
   };
   const openRecord = () => ask(record(), (view) => ({ kind: "record", view }));
   const head = { pc: result?.pc ?? null, os: result?.os ?? null, lang };
@@ -110,6 +128,12 @@ export function App() {
   const problem = screen.kind === "failed" ? screen.detail : (failure ?? result?.problem ?? null);
   const changes = result?.changes === true && !problem;
   const n = chosen.size;
+  /** 用途を選ぶ：中核が決めた項目のスイッチを入れるだけ。値は何も変えない。 */
+  const pickUse = (next: Use | null) => {
+    setUse(next);
+    setChosen(new Set(next && result ? result.rows.filter((r) => r.picks.includes(next)).map((r) => r.id) : []));
+  };
+  const useByHand = use && result ? result.rows.filter((r) => r.state === "byHand" && r.uses.includes(use)).length : null;
   const choose = (id: string, on: boolean) => {
     const next = new Set(chosen);
     if (on) next.add(id);
@@ -139,19 +163,38 @@ export function App() {
         <>
           <section className="mt-9 shrink-0">
             <h1 className="text-[27px] leading-[35px] font-semibold tracking-[-0.2px]">{headline(result.summary, lang)}</h1>
-            <p className="mt-2 text-[14px] text-mute">{subline(result.summary, lang, result.changes)}</p>
+            <p className="mt-2 text-[14px] text-mute">{subline(result.summary, lang, result.changes, useByHand)}</p>
           </section>
+          {changes && (
+            <div className="mt-3.5 flex shrink-0 items-center gap-2" role="group" aria-label={w.use}>
+              <span className="mr-1.5 text-[13.5px] text-mute">{w.use}</span>
+              {[null, ...USES].map((u) => (
+                <button
+                  key={u ?? "none"}
+                  type="button"
+                  className={u === use ? "chip chip-on" : "chip"}
+                  aria-pressed={u === use}
+                  onClick={() => pickUse(u)}
+                >
+                  {w.uses[u ?? "none"]}
+                </button>
+              ))}
+              <span className="ml-auto text-[13px] text-mute">{w.useHint}</span>
+            </div>
+          )}
           <div className="relative mt-3 min-h-0 flex-1">
             <ul className="list-scroll h-full overflow-y-auto pb-10">
               {result.rows.map((row, i) => (
                 <ItemRow
                   key={row.id}
                   row={row}
-                  first={i === 0}
-                  next={result.rows[i + 1] ?? null}
+                  up={i === 0 ? null : faintBetween(result.rows[i - 1], row, use)}
+                  down={i === result.rows.length - 1 ? null : faintBetween(row, result.rows[i + 1], use)}
+                  use={use}
                   lang={lang}
+                  readAgain={row.steps && row.canCheck ? { busy: rereading, onClick: readAgain } : undefined}
                   select={
-                    changes && row.canChange
+                    changes && row.canChange && (!use || row.uses.includes(use))
                       ? {
                           on: chosen.has(row.id),
                           label: t(row.title, lang),
