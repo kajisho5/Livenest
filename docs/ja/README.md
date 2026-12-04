@@ -68,8 +68,7 @@ Livecanary は見張り、Livecarrier は送ります。Livenest の役は、そ
 | | |
 |---|---|
 | 承認済み | 設計書、画面の見本、見た目の決まり（[`DESIGN.md`](../../DESIGN.md)）、ロゴ |
-| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。 |
-| 作業中 | macOS の項目の確認（[#2](https://github.com/kajisho5/Livenest/issues/2)）。11 の定義と記録は入りました。記録に書いた 4 つの質問が決まるまで、イシューは開けてあります。 |
+| できている | Windows の項目を確かめて定義にした（[#1](https://github.com/kajisho5/Livenest/issues/1)）。macOS の項目を確かめて定義にした（[#2](https://github.com/kajisho5/Livenest/issues/2)）。Windows での権限の求め方を、試作を動かして決めた（[#3](https://github.com/kajisho5/Livenest/issues/3)）。 |
 | まだ | アプリ本体。中核、値を読む部分、画面、変える・元に戻す部分 |
 
 予定しているバージョンは次のとおりです。

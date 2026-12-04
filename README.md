@@ -68,8 +68,7 @@ Checked against [`ROADMAP.md`](ROADMAP.md), the issue list and the verification 
 | | |
 |---|---|
 | Approved | Design document, screen mock-ups, design rules ([`DESIGN.md`](DESIGN.md)), logo |
-| Done | Windows items checked and written as definitions ([#1](https://github.com/kajisho5/Livenest/issues/1)). How to ask for administrator rights on Windows, decided with a prototype ([#3](https://github.com/kajisho5/Livenest/issues/3)). |
-| In progress | Checking the macOS items ([#2](https://github.com/kajisho5/Livenest/issues/2)). The 11 definitions and the record are in; the issue stays open until four questions in the record are decided. |
+| Done | Windows items checked and written as definitions ([#1](https://github.com/kajisho5/Livenest/issues/1)). macOS items checked and written as definitions ([#2](https://github.com/kajisho5/Livenest/issues/2)). How to ask for administrator rights on Windows, decided with a prototype ([#3](https://github.com/kajisho5/Livenest/issues/3)). |
 | Not started | The application itself: the core, reading values, the window, changing and reverting |
 
 Planned versions:
