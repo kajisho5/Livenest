@@ -67,7 +67,7 @@ class CheckItems(unittest.TestCase):
         self.assertTrue(self.errors(lambda i: i["read"].update(note={"en": "only English"})))
 
     def test_banned_character(self):
-        self.assertTrue(self.errors(lambda i: i["why"].update(ja="新しい版")))
+        self.assertTrue(self.errors(lambda i: i["why"].update(ja="新しい\u7248")))
 
     def test_file_name_matches_id(self):
         item = copy.deepcopy(GOOD)
