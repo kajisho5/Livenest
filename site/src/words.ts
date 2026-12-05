@@ -73,8 +73,8 @@ export const w = {
       ja: ["変える", "変える前の値を記録に書いてから変え、読み直して確かめます。Windows では、PC全体の設定を変えるときだけ、その時に管理者の権限を求めます。"],
     },
     {
-      en: ["Put back", "From the record, put back a whole run at once. If someone changed a value after Livenest, it asks before overwriting it."],
-      ja: ["元に戻す", "記録から、1回分をまとめて戻せます。Livenest のあとにほかの人が変えた値は、上書きする前に聞きます。"],
+      en: ["Put back", "From the record, put back a whole run at once, or only the settings you choose. If someone changed a value after Livenest, it asks before overwriting it."],
+      ja: ["元に戻す", "記録から、1回分をまとめて、または選んだ項目だけを戻せます。Livenest のあとにほかの人が変えた値は、上書きする前に聞きます。"],
     },
   ] satisfies Pair[],
   confirmAlt: {

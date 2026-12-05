@@ -149,8 +149,8 @@ export function App() {
         view={screen.view}
         busy={busy}
         onBack={openRecord}
-        onPutBack={(confirmed) =>
-          ask(putBack(screen.view.place, screen.view.session, confirmed), (view) => ({ kind: "result", view, at: new Date() }))
+        onPutBack={(picked, confirmed) =>
+          ask(putBack(screen.view.place, screen.view.session, picked, confirmed), (view) => ({ kind: "result", view, at: new Date() }))
         }
       />
     );

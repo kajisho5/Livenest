@@ -22,12 +22,12 @@ Livenest shows the current value of each setting, changes only the ones you pick
   <a href="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml"><img alt="Windows item definitions checked on GitHub Actions" src="https://github.com/kajisho5/Livenest/actions/workflows/verify-windows-items.yml/badge.svg?branch=main"></a>
 </p>
 
-> **Status: version 0.6.0 is out as a pre-release. On Windows it changes only the settings you choose, and can put them back. On macOS it reads the settings and changes nothing. It has not been tried on a real PC or Mac yet.**
-> The design document, the look and the logo were approved on 2026-12-04. Version 0.6.0 reads the settings of this PC, shows which ones are not set for streaming, and on Windows changes the ones you choose after writing down their previous values, and puts them back from the record. On macOS it reads the power settings without administrator rights and shows the steps to change them by hand. It also writes a report of the settings as HTML or JSON. The Mac app is signed with a Developer ID and notarized by Apple. Download it from [Releases](https://github.com/kajisho5/Livenest/releases).
+> **Status: version 0.7.0 is out as a pre-release. On Windows it changes only the settings you choose, and can put them back. On macOS it reads the settings and changes nothing. It has not been tried on a real PC or Mac yet.**
+> The design document, the look and the logo were approved on 2026-12-04. Version 0.7.0 reads the settings of this PC, shows which ones are not set for streaming, and on Windows changes the ones you choose after writing down their previous values, and puts them back from the record. On macOS it reads the power settings without administrator rights and shows the steps to change them by hand. It also writes a report of the settings as HTML or JSON. The Mac app is signed with a Developer ID and notarized by Apple. Download it from [Releases](https://github.com/kajisho5/Livenest/releases).
 
 ![Design mock-up of the Livenest window: a list of eight settings joined by one line. Three are marked amber as not set for streaming, and two with a dashed ring are set by hand](docs/design/screens/N1-Before.png)
 
-<p align="center"><sub>A design mock-up, not a screenshot. In version 0.6.0 the switches are off at first, and only the items you turn on are changed. The picture shows 8 of the 26 Windows items listed below, under the names in their definitions. The values are samples.</sub></p>
+<p align="center"><sub>A design mock-up, not a screenshot. In version 0.7.0 the switches are off at first, and only the items you turn on are changed. The picture shows 8 of the 26 Windows items listed below, under the names in their definitions. The values are samples.</sub></p>
 
 ## What it does
 
@@ -86,6 +86,7 @@ Planned versions:
 | 0.4.3 | A power setting is put back only while the power plan it was changed in is active. The record now says which plan was changed |
 | 0.5.0 | On Windows, the list shows when a setting changed again after Livenest changed it |
 | 0.6.0 | Three Windows services that can be turned off (Print Spooler, Windows Search, Connected User Experiences and Telemetry), and the output RGB range (Full or Limited) as a by-hand item |
+| 0.7.0 | Putting back one setting at a time: on the screen before putting back, turn off the settings to leave as they are |
 | 1.0.0 | After tests on real PCs. Raised by hand. |
 
 ### The Windows items so far

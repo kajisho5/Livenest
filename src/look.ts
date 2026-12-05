@@ -127,7 +127,7 @@ export type Failure =
 export type Fate =
   | { kind: "done" }
   | { kind: "alreadyThere" }
-  | { kind: "skipped"; why: "nothingChanged" | "alreadyReverted" | "conflictKept" }
+  | { kind: "skipped"; why: "nothingChanged" | "alreadyReverted" | "conflictKept" | "notChosen" }
   | { kind: "failed"; failure: Failure }
   | { kind: "unknown"; detail: string };
 
@@ -206,7 +206,15 @@ export function preparePutBack(place: Place, session: string): Promise<PutBackVi
   return invoke<PutBackView>("prepare_put_back", { place, session });
 }
 
-/** 記録の1回分を元に戻す。`confirmed` は、食い違いを確かめて「これも戻す」とした項目と、そのとき見た値。 */
-export function putBack(place: Place, session: string, confirmed: { item: string; seen: unknown }[]): Promise<ResultView> {
-  return invoke<ResultView>("put_back", { place, session, confirmed });
+/**
+ * 記録の1回分のうち、選んだ項目を元に戻す。`picked` は戻せる項目のうち選んだもの。
+ * `confirmed` は、食い違いを確かめて「これも戻す」とした項目と、そのとき見た値。
+ */
+export function putBack(
+  place: Place,
+  session: string,
+  picked: string[],
+  confirmed: { item: string; seen: unknown }[],
+): Promise<ResultView> {
+  return invoke<ResultView>("put_back", { place, session, picked, confirmed });
 }

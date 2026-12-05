@@ -110,6 +110,8 @@ pub enum Skip {
     AlreadyReverted,
     /// 食い違いがあり、利用者が「これも戻す」を選ばなかった
     ConflictKept,
+    /// 戻せる項目だが、利用者が戻す項目に選ばなかった（1項目ずつ戻す。設計書 6.4）
+    NotChosen,
 }
 
 /// 変えられなかった理由。
@@ -625,11 +627,14 @@ pub fn plan_put_back<'a>(
 /// 利用者が「これも戻す」を選んだ、食い違いの項目と、そのとき見た値。
 pub type ConfirmedConflict = Chosen;
 
-/// 記録の1回分を元に戻す。食い違いの項目は、`confirmed` にあり、見た値がいまの値と同じものだけを戻す。
+/// 記録の1回分のうち、利用者が選んだ項目を元に戻す。
+/// - 戻せる項目（いまの値が Livenest が変えたあとの値のまま）は、`picked` にあるものだけを戻す
+/// - 食い違いの項目は、`confirmed` にあり、見た値がいまの値と同じものだけを戻す
 pub fn put_back(
     items: &ItemSet,
     place: Place,
     session: &str,
+    picked: &[String],
     confirmed: &[ConfirmedConflict],
     tools: &mut Tools<'_>,
 ) -> RunResult {
@@ -665,12 +670,23 @@ pub fn put_back(
         }
     }
 
+    // 戻せる項目のうち、利用者が選ばなかったもの。戻さない
+    let left_out: Vec<String> = plan
+        .steps
+        .iter()
+        .filter(|s| s.state == RevertState::Ready && !picked.contains(&s.item_id))
+        .map(|s| s.item_id.clone())
+        .collect();
+
     // 何もしない項目の結果
     let mut results: Vec<ItemResult> = plan
         .steps
         .iter()
         .map(|s| {
             let fate = match &s.state {
+                RevertState::Ready if left_out.contains(&s.item_id) => {
+                    Fate::Skipped(Skip::NotChosen)
+                }
                 RevertState::Ready | RevertState::ConflictConfirmed => {
                     Fate::Unknown(String::new())
                 }
@@ -698,6 +714,7 @@ pub fn put_back(
             }
         })
         .collect();
+    plan.steps.retain(|s| !left_out.contains(&s.item_id));
     let work: Vec<&str> = plan
         .steps
         .iter()
