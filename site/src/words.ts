@@ -121,9 +121,9 @@ export const w = {
   },
   itemsHead: { en: ["", "Windows", "macOS"], ja: ["", "Windows", "macOS"] },
   itemsRows: [
-    { en: "Changed by Livenest", ja: "Livenest が変える", windows: 7, mac: 0 },
+    { en: "Changed by Livenest", ja: "Livenest が変える", windows: 10, mac: 0 },
     { en: "Read by Livenest, changed by hand", ja: "Livenest が読み、変えるのは手で", windows: 6, mac: 5 },
-    { en: "Steps only", ja: "手順だけ", windows: 9, mac: 6 },
+    { en: "Steps only", ja: "手順だけ", windows: 10, mac: 6 },
   ],
   itemsWindowsLink: { en: "The Windows settings", ja: "Windows の設定" },
   itemsMacLink: { en: "The macOS settings", ja: "macOS の設定" },

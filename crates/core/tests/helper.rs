@@ -240,6 +240,9 @@ fn only_pc_wide_automatic_items_are_changed_with_administrator_rights() {
             PLAN,
             SLEEP,
             "win.power.usb-selective-suspend",
+            "win.service.print-spooler-off",
+            "win.service.search-indexing-off",
+            "win.service.telemetry-off",
         ]
     );
     let saver = items

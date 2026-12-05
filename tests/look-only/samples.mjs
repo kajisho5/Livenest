@@ -116,6 +116,9 @@ const allSet = {
     ],
   },
   "win.screen.screen-saver-off": { state: "set", value: false },
+  "win.service.print-spooler-off": { state: "set", value: "disabled" },
+  "win.service.search-indexing-off": { state: "set", value: "disabled" },
+  "win.service.telemetry-off": { state: "set", value: "disabled" },
   "win.startup.automatic-sign-in": { state: "set", value: "1" },
   "win.time.sync-source": { state: "set", value: "NTP" },
 };
@@ -129,6 +132,8 @@ const shouldChange = {
   "win.power.fast-startup-off": { state: "unknown", reason: { kind: "noValue" } },
   "win.power.sleep-never-ac": { state: "set", value: 0, managed: true },
   "win.power.usb-selective-suspend": { state: "shouldChange", value: 1 },
+  "win.service.print-spooler-off": { state: "shouldChange", value: "automatic" },
+  "win.service.search-indexing-off": { state: "shouldChange", value: "automatic-delayed" },
   "win.screen.scale-100": {
     state: "shouldChange",
     devices: [
@@ -263,6 +268,7 @@ const pick = (ids) => ids.map((id) => ({ switch: id }));
 export async function samples(root) {
   const items = await loadItems(root);
   const usb = items.get("win.power.usb-selective-suspend").title;
+  const titleOf = (id) => items.get(id).title;
   const chosen = [SLEEP, FAST, SAVER];
   const look = build(items, toChange);
   const answers = {
@@ -370,6 +376,9 @@ export async function samples(root) {
     ...uses,
     { name: "should-change", look: build(items, shouldChange) },
     { name: "should-change-open", look: build(items, shouldChange), open: usb },
+    // サービスの項目（開始の種類を変える。設計書 5.2）と、出力の RGB の範囲（手で行う）
+    { name: "service-open", look: build(items, shouldChange), open: titleOf("win.service.print-spooler-off") },
+    { name: "rgb-range-open", look: build(items, shouldChange), open: titleOf("win.screen.output-range-matches-display") },
     { name: "all-set", look: build(items, allSet) },
     // Livenest が変えたあとで戻った項目（Windows の更新などで。理由は Livenest には分からない）
     {

@@ -103,6 +103,8 @@ pub enum ReadKind {
     NetworkAdapterPower,
     DisplayScale,
     PmsetCustom,
+    /// Windows のサービスの開始の種類（`automatic`・`automatic-delayed`・`manual`・`disabled`）
+    Service,
     /// 値を読めない（手順だけの項目）
     None,
 }
@@ -155,6 +157,8 @@ pub enum ApplyKind {
     PowerActiveScheme,
     Registry,
     SystemParameter,
+    /// Windows のサービスの開始の種類。サービス コントロール マネージャーの関数で変える
+    Service,
 }
 
 /// 戻し方。

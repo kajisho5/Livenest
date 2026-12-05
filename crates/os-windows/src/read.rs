@@ -15,7 +15,7 @@ use windows::Wdk::System::SystemServices::RtlGetVersion;
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::{
     CloseHandle, LocalFree, ERROR_ACCESS_DENIED, ERROR_ACCESS_DISABLED_BY_POLICY,
-    ERROR_FILE_NOT_FOUND, ERROR_NO_MORE_ITEMS, ERROR_SUCCESS, HANDLE, HLOCAL, LPARAM, PROPERTYKEY,
+    ERROR_FILE_NOT_FOUND, ERROR_NO_MORE_ITEMS, ERROR_SERVICE_DOES_NOT_EXIST, ERROR_SUCCESS, HANDLE, HLOCAL, LPARAM, PROPERTYKEY,
     RECT, WIN32_ERROR,
 };
 use windows::Win32::Graphics::Gdi::{
@@ -43,6 +43,11 @@ use windows::Win32::System::Registry::{
     RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
 };
 use windows::Win32::System::Rpc::{RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE};
+use windows::Win32::System::Services::{
+    CloseServiceHandle, OpenSCManagerW, OpenServiceW, QueryServiceConfig2W, QueryServiceConfigW,
+    QUERY_SERVICE_CONFIGW, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_AUTO_START,
+    SERVICE_CONFIG_DELAYED_AUTO_START_INFO, SERVICE_DELAYED_AUTO_START_INFO, SERVICE_QUERY_CONFIG,
+};
 use windows::Win32::System::SystemInformation::{
     ComputerNameDnsHostname, GetComputerNameExW, OSVERSIONINFOW,
 };
@@ -63,7 +68,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SystemParametersInfoW, SPI_GETSCREENSAVEACTIVE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
 };
 
-use crate::parse::{guid, guid_text, property_key, read_str, scale_percent};
+use crate::parse::{guid, guid_text, property_key, read_str, scale_percent, service_start_name};
 
 /// 機種（製造元と型番）。WMI の `Win32_ComputerSystem` の `Manufacturer` と `Model`（報告、設計書 6.6）。
 /// 根拠：https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-computersystem
@@ -228,6 +233,7 @@ impl Reader for WindowsReader {
             ReadKind::PowerCapability => Reading::Single(single(read_power_capability(item))),
             ReadKind::Registry => Reading::Single(single(read_registry_item(item))),
             ReadKind::SystemParameter => Reading::Single(single(read_system_parameter(item))),
+            ReadKind::Service => Reading::Single(read_service(item)),
             ReadKind::DisplayScale => devices(read_display_scales()),
             ReadKind::AudioEndpointProperty => devices(read_audio_endpoints(item)),
             ReadKind::NetworkAdapterPower => devices(read_network_adapters()),
@@ -570,6 +576,86 @@ fn read_registry_item(item: &Item) -> Result<ReadResult, Unread> {
         Some(value) => Ok(wrap(value, managed)),
         // 値がない。「無効」などと推測しない
         None => Err(Unread::NoValue),
+    }
+}
+
+// ---- サービス ----
+
+/// サービスの開始の種類。サービス コントロール マネージャーに、設定を見るだけの権限で聞く（管理者の権限は要らない）。
+/// サービスがこのPCになければ「当てはまらない」。
+fn read_service(item: &Item) -> ReadResult {
+    let name = match read_str(item, "name") {
+        Ok(name) => HSTRING::from(name),
+        Err(e) => return ReadResult::Failed(definition(e)),
+    };
+    unsafe {
+        let manager = match OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_CONNECT) {
+            Ok(h) => h,
+            Err(e) => return ReadResult::Failed(service_error("OpenSCManagerW", &e)),
+        };
+        let result = match OpenServiceW(manager, &name, SERVICE_QUERY_CONFIG) {
+            Err(e) if e.code() == ERROR_SERVICE_DOES_NOT_EXIST.to_hresult() => {
+                ReadResult::NotApplicable
+            }
+            Err(e) => ReadResult::Failed(service_error("OpenServiceW", &e)),
+            Ok(service) => {
+                let read = service_start(service);
+                let _ = CloseServiceHandle(service);
+                match read {
+                    Ok(value) => ReadResult::Value(value),
+                    Err(why) => ReadResult::Failed(why),
+                }
+            }
+        };
+        let _ = CloseServiceHandle(manager);
+        result
+    }
+}
+
+unsafe fn service_start(service: SC_HANDLE) -> Result<Value, Unread> {
+    // 1回目で大きさを聞き、2回目で読む
+    let mut needed = 0u32;
+    let _ = unsafe { QueryServiceConfigW(service, None, 0, &mut needed) };
+    if needed == 0 {
+        return Err(error("QueryServiceConfigW did not say how much room it needs"));
+    }
+    // QUERY_SERVICE_CONFIGW の並びに合わせて、8 バイトごとにそろえた入れ物を使う
+    let mut buffer = vec![0u64; (needed as usize).div_ceil(8)];
+    let config = buffer.as_mut_ptr() as *mut QUERY_SERVICE_CONFIGW;
+    unsafe { QueryServiceConfigW(service, Some(config), (buffer.len() * 8) as u32, &mut needed) }
+        .map_err(|e| service_error("QueryServiceConfigW", &e))?;
+    let start_type = unsafe { (*config).dwStartType.0 };
+    let delayed = if start_type == SERVICE_AUTO_START.0 {
+        let mut info = SERVICE_DELAYED_AUTO_START_INFO::default();
+        let bytes = unsafe {
+            std::slice::from_raw_parts_mut(
+                &mut info as *mut _ as *mut u8,
+                std::mem::size_of::<SERVICE_DELAYED_AUTO_START_INFO>(),
+            )
+        };
+        unsafe {
+            QueryServiceConfig2W(
+                service,
+                SERVICE_CONFIG_DELAYED_AUTO_START_INFO,
+                Some(bytes),
+                &mut needed,
+            )
+        }
+        .map_err(|e| service_error("QueryServiceConfig2W", &e))?;
+        info.fDelayedAutostart.as_bool()
+    } else {
+        false
+    };
+    service_start_name(start_type, delayed)
+        .map(|name| json!(name))
+        .ok_or_else(|| error(format!("the service start type {start_type} is not one Livenest knows")))
+}
+
+fn service_error(what: &str, e: &windows::core::Error) -> Unread {
+    if e.code() == ERROR_ACCESS_DENIED.to_hresult() {
+        Unread::NeedsAdmin
+    } else {
+        error(format!("{what} failed: {e}"))
     }
 }
 

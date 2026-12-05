@@ -1,0 +1,128 @@
+{
+  "id": "win.service.search-indexing-off",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). Microsoft's guidance on services is written for Windows 10 IoT Enterprise and Windows 11 IoT Enterprise.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。サービスについての Microsoft の説明は、Windows 10 IoT Enterprise と Windows 11 IoT Enterprise 向けに書かれている。"
+    }
+  },
+  "title": {
+    "en": "Turn off the Windows Search service",
+    "ja": "Windows Search のサービスを止める"
+  },
+  "why": {
+    "en": "Microsoft's guidance for fixed-function devices on Windows IoT Enterprise says a device maker may disable services a device does not need, to reduce resource overhead or to increase security, and lists this service as OK to disable. This service indexes the content of files, e-mail and other content.",
+    "ja": "Windows IoT Enterprise で決まった用途の機器を作るときの Microsoft の説明では、機器に要らないサービスを無効にして、資源の使用を減らしたり安全性を高めたりしてよいとし、このサービスを「無効にしてよい」としている。このサービスはファイルやメールなどの中身の索引を作る。"
+  },
+  "source": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services",
+      "checked": "2026-12-05",
+      "official": true,
+      "says": {
+        "en": "When building a fixed-function, specialized device based on Windows IoT Enterprise, a device maker might need to reconfigure startup values to increase the security posture or reduce resource overhead by disabling services that aren't needed for a specific device scenario. Windows Search (WSearch): OK to disable. Provides content indexing, property caching, and search results for files, e-mail, and other content.",
+        "ja": "Windows IoT Enterprise で決まった用途の機器を作るとき、機器の作り手は、その用途に要らないサービスを無効にして、安全性を高めたり、資源の使用を減らしたりするために、開始の種類を変えることがある。Windows Search（WSearch）：無効にしてよい。ファイル、メール、そのほかの中身の索引づくり、属性の保存、検索の結果の提供をする。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-changeserviceconfigw",
+      "checked": "2026-12-05",
+      "official": true,
+      "says": {
+        "en": "ChangeServiceConfigW changes the start type (SERVICE_AUTO_START 2, SERVICE_DEMAND_START 3, SERVICE_DISABLED 4). The handle needs the SERVICE_CHANGE_CONFIG access right. If the configuration is changed for a service that is running, the changes do not take effect until the service is stopped.",
+        "ja": "ChangeServiceConfigW で開始の種類（SERVICE_AUTO_START は 2、SERVICE_DEMAND_START は 3、SERVICE_DISABLED は 4）を変える。ハンドルには SERVICE_CHANGE_CONFIG の権限が要る。動いているサービスの設定を変えたときは、サービスが止まるまで変更は効かない。"
+      }
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/services/database-of-installed-services",
+      "checked": "2026-12-05",
+      "official": true,
+      "says": {
+        "en": "The SCM keeps the database of installed services in the registry under HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services. You must use the functions provided by the SCM instead of modifying the database directly.",
+        "ja": "サービス コントロール マネージャーは、入っているサービスの一覧を、レジストリの HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services に持つ。この一覧は直に書き換えず、サービス コントロール マネージャーの関数を使う必要がある。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "service",
+    "name": "WSearch",
+    "api": "QueryServiceConfigW, QueryServiceConfig2W (advapi32.dll)",
+    "command": "sc qc WSearch",
+    "values": {
+      "automatic": {
+        "en": "Automatic",
+        "ja": "自動"
+      },
+      "automatic-delayed": {
+        "en": "Automatic (delayed start)",
+        "ja": "自動（遅延開始）"
+      },
+      "manual": {
+        "en": "Manual",
+        "ja": "手動"
+      },
+      "disabled": {
+        "en": "Disabled",
+        "ja": "無効"
+      },
+      "absent": {
+        "en": "The service is not on this PC. Livenest shows the item as not applicable.",
+        "ja": "このPCにはサービスがない。Livenest は「当てはまらない」と出す。"
+      }
+    },
+    "labels": {
+      "automatic": {
+        "en": "Automatic",
+        "ja": "自動"
+      },
+      "automatic-delayed": {
+        "en": "Automatic (delayed start)",
+        "ja": "自動（遅延開始）"
+      },
+      "manual": {
+        "en": "Manual",
+        "ja": "手動"
+      },
+      "disabled": {
+        "en": "Disabled",
+        "ja": "無効"
+      }
+    }
+  },
+  "want": {
+    "value": "disabled",
+    "profiles": {
+      "streamer": null,
+      "video-playout": null,
+      "audio-playout": null
+    }
+  },
+  "apply": {
+    "kind": "service",
+    "value_from": "want",
+    "api": "ChangeServiceConfigW (advapi32.dll)",
+    "command": "sc config WSearch start= disabled"
+  },
+  "revert": {
+    "kind": "restore-previous",
+    "command": "sc config WSearch start= <previous start type>"
+  },
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": true
+    },
+    "restart": "restart",
+    "note": {
+      "en": "Livenest changes only the start type. It does not stop the service. A service that is running keeps running until the PC restarts.",
+      "ja": "Livenest が変えるのは開始の種類だけで、サービスは止めない。動いているサービスはPCを再起動するまで動き続ける。"
+    }
+  },
+  "risk": {
+    "en": "The indexing, property caching and search results that this service provides for files, e-mail and other content stop.",
+    "ja": "このサービスがしている、ファイルやメールなどの索引づくり、属性の保存、検索の結果の提供が止まる。"
+  }
+}

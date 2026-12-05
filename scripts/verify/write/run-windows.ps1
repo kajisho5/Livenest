@@ -28,7 +28,13 @@ $DISK    = 'win.power.disk-never-off-ac'
 $USB     = 'win.power.usb-selective-suspend'
 $FAST    = 'win.power.fast-startup-off'
 $SAVER   = 'win.screen.screen-saver-off'
-$Machine = @($PLAN, $SLEEP, $DISPLAY, $DISK, $USB, $FAST)
+$SPOOLER = 'win.service.print-spooler-off'
+$SEARCH  = 'win.service.search-indexing-off'
+$DIAG    = 'win.service.telemetry-off'
+# サービスの項目と、サービスの名前（定義の read.name）
+$Services = @{ $SPOOLER = 'Spooler'; $SEARCH = 'WSearch'; $DIAG = 'DiagTrack' }
+$ServiceNames = @{ 'automatic' = 'auto'; 'automatic-delayed' = 'delayed-auto'; 'manual' = 'demand'; 'disabled' = 'disabled' }
+$Machine = @($PLAN, $SLEEP, $DISPLAY, $DISK, $USB, $FAST, $SPOOLER, $SEARCH, $DIAG)
 $HIGH     = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
 $BALANCED = '381b4222-f694-41f0-9685-ff5bb260df2e'
 # 電源の設定の場所（定義の read.subgroup・read.setting）と、配信向けでない値（準備に使う）
@@ -235,6 +241,28 @@ try {
   $back = ReadAll $five; Write-Host $back
   Check 'put back: all five are what they were before (exit 0)' ($code -eq 0 -and $back -eq $before)
 
+  Section '6b. Services: change the start type, check, put back'
+  # サービスがこのPCにないときは「当てはまらない」で、変えるものがない。あるものだけで回す
+  $svc = @($Services.Keys | Where-Object { (ValueOf $_) -match '^String' })
+  Write-Host "services on this PC: $($svc -join ' ')"
+  Check 'the Print Spooler service is read' ($svc -contains $SPOOLER)
+  foreach ($id in $svc) {
+    if ((ValueOf $id) -eq 'String("disabled")') {
+      Write-Host "$id is already disabled. To see a change, set it to manual first (outside Livenest):"
+      Show "sc.exe config $($Services[$id]) start= demand"; & sc.exe config $Services[$id] start= demand | Out-Null
+    }
+  }
+  $before = ReadAll $svc; Write-Host $before
+  Plan (@("$OutDir\svc-change.json", 'ci-svc-change', 'change') + $svc)
+  $code = Launch "$OutDir\svc-change.json"
+  $after = ReadAll $svc; Write-Host $after
+  Check 'changed: the services are disabled (exit 0)' ($code -eq 0 -and (($svc | Where-Object { (ValueOf $_) -ne 'String("disabled")' }).Count -eq 0))
+  foreach ($id in $svc) { Show "sc.exe qc $($Services[$id])"; & sc.exe qc $Services[$id] | Select-String 'START_TYPE' | ForEach-Object { Write-Host $_ } }
+  Plan (@("$OutDir\svc-revert.json", 'ci-svc-revert', 'revert', 'ci-svc-change') + $svc)
+  $code = Launch "$OutDir\svc-revert.json"
+  $back = ReadAll $svc; Write-Host $back
+  Check 'put back: the start types are what they were before (exit 0)' ($code -eq 0 -and $back -eq $before)
+
   Section '7. Screen saver (each user): changed without administrator rights'
   Enter-SaverFixture
   if ((ValueOf $SAVER) -eq 'Bool(false)') {
@@ -346,6 +374,12 @@ finally {
     if ($Original[$PLAN] -match '"([0-9a-f-]{36})"') { & powercfg.exe /setactive $Matches[1] }
     foreach ($id in $PowerSettings.Keys) { if ($Original[$id] -match 'Number\((\d+)\)') { Set-PowerValue $id ([int]$Matches[1]) } }
     if ($Original[$FAST] -match 'Number\((\d+)\)') { Set-ItemProperty -Path $FastKey -Name HiberbootEnabled -Value ([int]$Matches[1]) -Type DWord }
+    foreach ($id in $Services.Keys) {
+      if ($Original[$id] -match 'String\("([a-z-]+)"\)') {
+        $start = $ServiceNames[$Matches[1]]
+        Show "sc.exe config $($Services[$id]) start= $start"; & sc.exe config $Services[$id] start= $start | Out-Null
+      }
+    }
     if ($Original[$SAVER] -match 'Bool\((true|false)\)') { Set-Saver ($Matches[1] -eq 'true') }
     Exit-SaverFixture
     Write-Host (ReadAll ($Machine + $SAVER))
