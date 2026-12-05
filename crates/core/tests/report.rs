@@ -72,6 +72,9 @@ fn sample_reader() -> FakeReader {
         ("win.time.sync-source", single(ReadResult::Value(json!("time.windows.com,0x9")))),
         ("win.network.adapter-power-saving-off", single(ReadResult::Failed(Unread::NeedsAdmin))),
         ("win.audio.enhancements-off", Reading::Devices(Vec::new())),
+        ("win.service.print-spooler-off", single(ReadResult::Value(json!("automatic")))),
+        ("win.service.search-indexing-off", single(ReadResult::Value(json!("automatic-delayed")))),
+        ("win.service.telemetry-off", single(ReadResult::NotApplicable)),
         (
             "win.screen.scale-100",
             Reading::Devices(vec![

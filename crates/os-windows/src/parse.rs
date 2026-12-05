@@ -83,6 +83,29 @@ pub fn scale_percent(dpi: u32) -> u32 {
     (dpi * 100 + 48) / 96
 }
 
+/// サービスの開始の種類（`QueryServiceConfigW` の `dwStartType` と、遅延開始の印）を、定義で使う名前にする。
+/// ドライバーにしか使わない種類（0・1）や、知らない数は `None`（推測しない）。
+pub fn service_start_name(start_type: u32, delayed: bool) -> Option<&'static str> {
+    match (start_type, delayed) {
+        (2, true) => Some("automatic-delayed"),
+        (2, false) => Some("automatic"),
+        (3, _) => Some("manual"),
+        (4, _) => Some("disabled"),
+        _ => None,
+    }
+}
+
+/// 定義で使う名前を、書くときの開始の種類と遅延開始の印にする。遅延開始の印は、自動のときだけ書く（`None` は触らない）。
+pub fn service_start_type(name: &str) -> Option<(u32, Option<bool>)> {
+    match name {
+        "automatic-delayed" => Some((2, Some(true))),
+        "automatic" => Some((2, Some(false))),
+        "manual" => Some((3, None)),
+        "disabled" => Some((4, None)),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,5 +153,24 @@ mod tests {
         assert_eq!(scale_percent(144), 150);
         assert_eq!(scale_percent(168), 175);
         assert_eq!(scale_percent(192), 200);
+    }
+
+    #[test]
+    fn service_start_types_go_both_ways() {
+        for (start, delayed) in [(2, true), (2, false), (3, false), (4, false)] {
+            let name = service_start_name(start, delayed).unwrap();
+            let (back, flag) = service_start_type(name).unwrap();
+            assert_eq!(back, start, "{name}");
+            if start == 2 {
+                assert_eq!(flag, Some(delayed), "{name}");
+            } else {
+                assert_eq!(flag, None, "{name}");
+            }
+        }
+        // ドライバーの種類と知らない数は、名前にしない
+        for start in [0, 1, 5] {
+            assert_eq!(service_start_name(start, false), None);
+        }
+        assert_eq!(service_start_type("boot"), None);
     }
 }

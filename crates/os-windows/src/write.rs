@@ -4,13 +4,21 @@
 //! - 書けたかどうかは中核が読み直して確かめる。ここでは、OS が返した失敗を理由つきで返す
 //! - 書き込みの口はこのファイルの中にだけ置く（自動確認で確かめる）
 
+use std::ffi::c_void;
+
 use serde_json::Value;
-use windows::core::{BOOL, GUID, HSTRING};
+use windows::core::{BOOL, GUID, HSTRING, PCWSTR};
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, WIN32_ERROR};
 use windows::Win32::System::Power::{PowerSetActiveScheme, PowerWriteACValueIndex};
 use windows::Win32::System::Registry::{
     RegCloseKey, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY, HKEY_LOCAL_MACHINE,
     KEY_QUERY_VALUE, KEY_SET_VALUE, KEY_WOW64_64KEY, REG_DWORD, REG_VALUE_TYPE,
+};
+use windows::Win32::System::Services::{
+    ChangeServiceConfig2W, ChangeServiceConfigW, CloseServiceHandle, OpenSCManagerW, OpenServiceW,
+    ENUM_SERVICE_TYPE, SC_MANAGER_CONNECT, SERVICE_CHANGE_CONFIG,
+    SERVICE_CONFIG_DELAYED_AUTO_START_INFO, SERVICE_DELAYED_AUTO_START_INFO, SERVICE_ERROR,
+    SERVICE_NO_CHANGE, SERVICE_START_TYPE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     SystemParametersInfoW, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_SETSCREENSAVEACTIVE,
@@ -19,7 +27,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use livenest_core::items::{ApplyKind, Item, ReadKind};
 use livenest_core::plan::{WritePermit, Writer};
 
-use crate::parse::{guid, read_str};
+use crate::parse::{guid, read_str, service_start_type};
 use crate::read::active_scheme;
 
 /// Windows の書く口。
@@ -47,6 +55,7 @@ impl Writer for WindowsWriter {
             ApplyKind::PowerActiveScheme => write_active_scheme(value),
             ApplyKind::Registry => write_registry(item, value),
             ApplyKind::SystemParameter => write_system_parameter(item, value),
+            ApplyKind::Service => write_service(item, value),
             ApplyKind::Manual => Err(format!("{} is changed by hand", item.id)),
         }
     }
@@ -160,6 +169,62 @@ fn write_registry(item: &Item, value: &Value) -> Result<(), String> {
             )
         };
         let _ = RegCloseKey(handle);
+        written
+    }
+}
+
+/// サービスの開始の種類。サービス コントロール マネージャーの関数で変える（レジストリを直に書かない）。
+/// 変えるのは開始の種類と、自動のときの遅延開始の印だけ。サービスを止めたり始めたりはしない（次の起動から効く）。
+/// サービスがなければ開けずに失敗する（作らない）。
+fn write_service(item: &Item, value: &Value) -> Result<(), String> {
+    if item.read.kind != ReadKind::Service {
+        return Err(format!("{}: read.kind is not service", item.id));
+    }
+    let name = HSTRING::from(read_str(item, "name")?);
+    let wanted = value
+        .as_str()
+        .ok_or_else(|| format!("{value} is not a service start type"))?;
+    let (start_type, delayed) = service_start_type(wanted)
+        .ok_or_else(|| format!("'{wanted}' is not a service start type Livenest writes"))?;
+    unsafe {
+        let manager = OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_CONNECT)
+            .map_err(|e| format!("OpenSCManagerW failed: {e}"))?;
+        let written = match OpenServiceW(manager, &name, SERVICE_CHANGE_CONFIG) {
+            Err(e) => Err(format!("OpenServiceW failed: {e}")),
+            Ok(service) => {
+                let done = ChangeServiceConfigW(
+                    service,
+                    ENUM_SERVICE_TYPE(SERVICE_NO_CHANGE),
+                    SERVICE_START_TYPE(start_type),
+                    SERVICE_ERROR(SERVICE_NO_CHANGE),
+                    PCWSTR::null(),
+                    PCWSTR::null(),
+                    None,
+                    PCWSTR::null(),
+                    PCWSTR::null(),
+                    PCWSTR::null(),
+                    PCWSTR::null(),
+                )
+                .map_err(|e| format!("ChangeServiceConfigW failed: {e}"))
+                .and_then(|()| match delayed {
+                    None => Ok(()),
+                    Some(on) => {
+                        let info = SERVICE_DELAYED_AUTO_START_INFO {
+                            fDelayedAutostart: BOOL::from(on),
+                        };
+                        ChangeServiceConfig2W(
+                            service,
+                            SERVICE_CONFIG_DELAYED_AUTO_START_INFO,
+                            Some(&info as *const _ as *const c_void),
+                        )
+                        .map_err(|e| format!("ChangeServiceConfig2W failed: {e}"))
+                    }
+                });
+                let _ = CloseServiceHandle(service);
+                done
+            }
+        };
+        let _ = CloseServiceHandle(manager);
         written
     }
 }

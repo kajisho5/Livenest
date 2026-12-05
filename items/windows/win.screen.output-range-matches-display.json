@@ -1,0 +1,82 @@
+{
+  "id": "win.screen.output-range-matches-display",
+  "os": {
+    "family": "windows",
+    "min_build": 22000,
+    "max_build": null,
+    "note": {
+      "en": "Scope of Livenest: Windows 11 (build 22000 or later). The setting belongs to the graphics driver (NVIDIA, Intel), not to Windows.",
+      "ja": "Livenest が扱う範囲は Windows 11（ビルド 22000 以降）。この設定は Windows ではなく、グラフィックスのドライバー（NVIDIA、Intel）のもの。"
+    }
+  },
+  "title": {
+    "en": "Match the output RGB range (Full or Limited) to the display (Livenest cannot check this)",
+    "ja": "出力の RGB の範囲（フル／リミテッド）を画面に合わせる（Livenest では確かめられない）"
+  },
+  "why": {
+    "en": "The graphics driver sends RGB either in the full range (0-255) or in the limited range (16-235). NVIDIA says that if you switch to the full range on a display that does not support it, colors may not appear correctly. Intel says that, depending on the display, colors may look a little gray, that Limited is most commonly used on TV screens, and that Full is the recommended setting.",
+    "ja": "グラフィックスのドライバーは、RGB をフルの範囲（0〜255）か、リミテッドの範囲（16〜235）で送る。NVIDIA は、フルを表せない画面でフルにすると、色が正しく出ないことがあると書いている。Intel は、画面によっては色が少し灰色っぽく見えること、リミテッドはテレビで使われることが多いこと、フルが勧める設定であることを書いている。"
+  },
+  "source": [
+    {
+      "url": "https://www.nvidia.com/content/Control-Panel-Help/vLatest/en-us/mergedProjects/nvdsp/To_change_the_RGB_range.htm",
+      "checked": "2026-12-05",
+      "official": true,
+      "says": {
+        "en": "NVIDIA Control Panel > Display > Change Resolution: select the display, set Output color format to RGB, then set Output dynamic range to Full (0-255), to use the full RGB range on HD displays that support it, or Limited (16-235), for example if the display is not capable of showing the full RGB range. Click Apply. It is possible to switch to the full dynamic range on monitors that do not support it; then colors may not appear correctly, and you should revert to the default settings.",
+        "ja": "NVIDIA Control Panel の Display＞Change Resolution で画面を選び、Output color format を RGB にして、Output dynamic range を選ぶ。Full（0〜255）は、フルの RGB の範囲を表せる HD の画面向け。Limited（16〜235）は、たとえば画面がフルの範囲を表せないとき。最後に Apply を押す。フルを表せない画面でもフルに切り替えられてしまい、そのときは色が正しく出ないことがある。その場合は既定の設定に戻す。"
+      }
+    },
+    {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000029572/graphics.html",
+      "checked": "2026-12-05",
+      "official": true,
+      "says": {
+        "en": "The Quantization Range option is in Intel Graphics Software on the Display tab, and in Intel Graphics Control Panel and Intel Graphics Command Center under Display > General Settings. Limited Range typically has a black level of 16 and a white level of 235 in 8-bit mode; Full Range uses 0-255. Depending on the display, colors may look a little gray. Limited is most commonly used on TV screens, while Full is the recommended setting.",
+        "ja": "Quantization Range の設定は、Intel Graphics Software では Display のタブに、Intel Graphics Control Panel と Intel Graphics Command Center では Display＞General Settings にある。リミテッドは、8 ビットでふつう黒が 16、白が 235。フルは 0〜255。画面によっては、色が少し灰色っぽく見える。リミテッドはテレビで使われることが多く、フルが勧める設定。"
+      }
+    }
+  ],
+  "read": {
+    "kind": "none",
+    "cannot_check": {
+      "en": "This setting belongs to the graphics driver. The pages from NVIDIA and Intel describe how to change it on screen. No documented way to read it from a program was used. AMD's page could not be read when this item was written, so its steps are not shown. Livenest shows the steps only and never shows this item as set.",
+      "ja": "この設定はグラフィックスのドライバーのもの。NVIDIA と Intel の説明には、画面での変え方がある。プログラムから読む公式の方法は使っていない。AMD の説明は、この項目を書いたときに読めなかったので、手順を載せていない。Livenest は手順を見せるだけで、この項目を「設定済み」とは出さない。"
+    }
+  },
+  "want": {
+    "value": null,
+    "text": {
+      "en": "The output RGB range matches what the connected display can show: Full (0-255) if it supports the full range, Limited (16-235) if it does not",
+      "ja": "出力の RGB の範囲が、つないだ画面が表せる範囲と合っている（フルを表せるならフル（0〜255）、表せないならリミテッド（16〜235））"
+    },
+    "profiles": {
+      "streamer": true,
+      "video-playout": true,
+      "audio-playout": null
+    }
+  },
+  "apply": {
+    "kind": "manual",
+    "steps": {
+      "en": "The names are those on English screens. NVIDIA: open NVIDIA Control Panel > Display > Change Resolution, select the display, set Output color format to RGB, set Output dynamic range to Full (0-255) or Limited (16-235), and click Apply. Intel: open Intel Graphics Software > Display tab (or Intel Graphics Command Center / Intel Graphics Control Panel > Display > General Settings) and set Quantization Range to Full Range or Limited Range. If colors do not look right after the change, go back to the default setting.",
+      "ja": "名前は英語の画面のもの。日本語の画面での名前は確かめていない。NVIDIA：NVIDIA Control Panel の Display＞Change Resolution を開き、画面を選ぶ。Output color format を RGB にし、Output dynamic range を Full（0〜255）か Limited（16〜235）にして、Apply を押す。Intel：Intel Graphics Software の Display のタブ（Intel Graphics Command Center と Intel Graphics Control Panel では Display＞General Settings）を開き、Quantization Range を Full Range か Limited Range にする。変えたあとで色が正しく見えなければ、既定の設定に戻す。"
+    }
+  },
+  "revert": null,
+  "needs": {
+    "admin": {
+      "read": false,
+      "apply": false
+    },
+    "restart": "none",
+    "note": {
+      "en": "The setting is made in the graphics driver's own app, for each display.",
+      "ja": "設定はグラフィックスのドライバーのアプリで、画面ごとに行う。"
+    }
+  },
+  "risk": {
+    "en": "If you choose Full for a display that cannot show the full range, colors may not appear correctly (NVIDIA).",
+    "ja": "フルを表せない画面でフルにすると、色が正しく出ないことがある（NVIDIA）。"
+  }
+}

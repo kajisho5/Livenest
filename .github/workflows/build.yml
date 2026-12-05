@@ -59,14 +59,14 @@ jobs:
         run: |
           # 値を書く口は write.rs、権限つきの部分の起動は elevate.rs、記録の入れ物を作るのは record_folder.rs だけ（#10）。
           # 読む口（read.rs）やほかのファイルに書き込みの口の名前があれば落とす。
-          writes="RegSet|RegDelete|RegCreate|RegCopy|RegRestore|RegLoad|PowerWrite|PowerSetActiveScheme|PowerDelete|PowerCreate|PowerImport|PowerDuplicate|SPI_SET|SPIF_|STGM_WRITE|STGM_READWRITE|SetValue|PutInstance|ExecMethod|DeleteInstance|Commit|ShellExecute|CreateProcess|Command::new|CreateDirectory|SetNamedSecurityInfo|SetFileSecurity"
+          writes="RegSet|RegDelete|RegCreate|RegCopy|RegRestore|RegLoad|PowerWrite|PowerSetActiveScheme|PowerDelete|PowerCreate|PowerImport|PowerDuplicate|SPI_SET|SPIF_|STGM_WRITE|STGM_READWRITE|SetValue|PutInstance|ExecMethod|DeleteInstance|Commit|ShellExecute|CreateProcess|Command::new|CreateDirectory|SetNamedSecurityInfo|SetFileSecurity|ChangeServiceConfig|SERVICE_CHANGE_CONFIG|ControlService|StartService|CreateService|DeleteService"
           if grep -rnE "$writes" crates/os-windows/src --exclude=write.rs --exclude=elevate.rs --exclude=record_folder.rs; then
             echo "only write.rs, elevate.rs and record_folder.rs may write" && exit 1
           fi
           # それぞれのファイルにも、受け持ち以外の口がないこと
           if grep -nE "ShellExecute|CreateProcess|Command::new|CreateDirectory" crates/os-windows/src/write.rs; then exit 1; fi
-          if grep -nE "RegSet|PowerWrite|PowerSetActiveScheme|SPI_SET|CreateDirectory|CreateProcess|Command::new" crates/os-windows/src/elevate.rs; then exit 1; fi
-          if grep -nE "RegSet|PowerWrite|PowerSetActiveScheme|SPI_SET|ShellExecute|CreateProcess|Command::new" crates/os-windows/src/record_folder.rs; then exit 1; fi
+          if grep -nE "RegSet|PowerWrite|PowerSetActiveScheme|SPI_SET|ChangeServiceConfig|CreateDirectory|CreateProcess|Command::new" crates/os-windows/src/elevate.rs; then exit 1; fi
+          if grep -nE "RegSet|PowerWrite|PowerSetActiveScheme|SPI_SET|ChangeServiceConfig|ShellExecute|CreateProcess|Command::new" crates/os-windows/src/record_folder.rs; then exit 1; fi
       - uses: actions/setup-node@v7
         with:
           node-version: 22

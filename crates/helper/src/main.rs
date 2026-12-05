@@ -181,6 +181,6 @@ mod tests {
             .iter()
             .filter(|i| helper_may_change(i, &os).is_ok())
             .count();
-        assert_eq!(allowed, 6);
+        assert_eq!(allowed, 9);
     }
 }
