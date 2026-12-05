@@ -46,6 +46,8 @@ fn windows_items() -> ItemSet {
             files.push((name, fs::read_to_string(&path).unwrap()));
         }
     }
+    // read_dir の順は場所によって違う。テストの結果が順に依らないよう、名前の順にそろえる
+    files.sort();
     ItemSet::load(files.iter().map(|(n, t)| (n.as_str(), t.as_str()))).unwrap()
 }
 
@@ -897,7 +899,7 @@ fn an_item_that_went_back_after_livenest_changed_it_is_found() {
     w.pc.borrow_mut().values.insert(FAST.into(), json!(1));
     let found = drifts(&w);
     let ids: Vec<&str> = found.iter().map(|d| d.item.as_str()).collect();
-    assert_eq!(ids, [SLEEP, FAST], "in the order of the checked list");
+    assert_eq!(ids, [FAST, SLEEP], "in the order of the checked list (file names)");
     let sleep = found.iter().find(|d| d.item == SLEEP).unwrap();
     assert_eq!(sleep.place, Place::User);
     assert_eq!(sleep.after, json!(0));
