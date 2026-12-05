@@ -147,6 +147,29 @@ pub enum Failure {
     NoDefinition,
     /// 食い違いを確かめたあとで、値がまた変わっていた
     ConflictMoved,
+    /// 値の入れ物（電源プラン）が、変えたときと違うので戻さなかった（設計書 6.4）。`now` は、いまの入れ物（読めた範囲）
+    OtherContainer {
+        recorded: Container,
+        now: Option<Container>,
+    },
+}
+
+/// 値の入れ物（電源プランなど）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Container {
+    /// 記録に書く名前（電源プランの GUID）
+    pub id: String,
+    /// OS が付けている名前。分からなければ `None`
+    pub name: Option<String>,
+}
+
+impl Container {
+    fn unnamed(id: &str) -> Self {
+        Container {
+            id: id.to_string(),
+            name: None,
+        }
+    }
 }
 
 /// 変える・戻すの結果。
@@ -432,6 +455,10 @@ fn fate_of(outcome: &Outcome) -> Fate {
         Outcome::ChangedSincePlan { now } => {
             Fate::Failed(Failure::MovedSinceShown { now: now.clone() })
         }
+        Outcome::OtherContainer { recorded, now } => Fate::Failed(Failure::OtherContainer {
+            recorded: Container::unnamed(recorded),
+            now: now.as_deref().map(Container::unnamed),
+        }),
         Outcome::CannotRead(problem) => Fate::Failed(Failure::CannotRead(problem_text(problem))),
         Outcome::NotRecorded(why) => Fate::Failed(Failure::NotRecorded(why.clone())),
         Outcome::NotChanged { reason } => Fate::Failed(Failure::NotChanged(reason.clone())),
@@ -657,6 +684,12 @@ pub fn put_back(
                 RevertState::CannotRead(p) => Fate::Failed(Failure::CannotRead(problem_text(p))),
                 RevertState::DeviceMissing => Fate::Failed(Failure::DeviceMissing),
                 RevertState::NoDefinition => Fate::Failed(Failure::NoDefinition),
+                RevertState::OtherContainer { recorded, now } => {
+                    Fate::Failed(Failure::OtherContainer {
+                        recorded: Container::unnamed(recorded),
+                        now: now.as_deref().map(Container::unnamed),
+                    })
+                }
             };
             ItemResult {
                 item: s.item_id.clone(),
@@ -755,6 +788,12 @@ pub fn put_back(
         };
         if work.contains(&result.item.as_str()) {
             result.now = read_value(tools.reader, item, None).ok();
+        }
+        // 入れ物（電源プラン）は、利用者が分かる名前で見せる
+        if let Fate::Failed(Failure::OtherContainer { recorded, now }) = &mut result.fate {
+            for container in std::iter::once(recorded).chain(now.as_mut()) {
+                container.name = tools.reader.container_name(item, &container.id);
+            }
         }
         if result.fate == Fate::Done {
             restart = heavier(restart, item.needs.restart);

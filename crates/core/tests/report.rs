@@ -104,7 +104,7 @@ fn history(lines: &[Entry]) -> History {
 fn user_history() -> History {
     history(&[
         Entry::Session { session: "change-1".into(), time: "2026-12-04T09:00:00Z".into(), version: "0.3.0".into(), action: Action::Change },
-        Entry::Before { session: "change-1".into(), item: "win.screen.screen-saver-off".into(), device: None, before: json!(true), after: json!(false), reverts: None },
+        Entry::Before { session: "change-1".into(), item: "win.screen.screen-saver-off".into(), device: None, before: json!(true), after: json!(false), reverts: None, container: None },
         Entry::Result { session: "change-1".into(), item: "win.screen.screen-saver-off".into(), device: None, result: ResultKind::Changed, now: Some(json!(false)), reason: None },
     ])
 }
@@ -112,9 +112,9 @@ fn user_history() -> History {
 fn machine_history() -> History {
     history(&[
         Entry::Session { session: "change-2".into(), time: "2026-12-04T09:30:00Z".into(), version: "0.3.0".into(), action: Action::Change },
-        Entry::Before { session: "change-2".into(), item: "win.power.plan-high-performance".into(), device: None, before: json!("381b4222-f694-41f0-9685-ff5bb260df2e"), after: json!("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"), reverts: None },
+        Entry::Before { session: "change-2".into(), item: "win.power.plan-high-performance".into(), device: None, before: json!("381b4222-f694-41f0-9685-ff5bb260df2e"), after: json!("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"), reverts: None, container: None },
         Entry::Result { session: "change-2".into(), item: "win.power.plan-high-performance".into(), device: None, result: ResultKind::Changed, now: Some(json!("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c")), reason: None },
-        Entry::Before { session: "change-2".into(), item: "win.power.display-never-off-ac".into(), device: None, before: json!(600), after: json!(0), reverts: None },
+        Entry::Before { session: "change-2".into(), item: "win.power.display-never-off-ac".into(), device: None, before: json!(600), after: json!(0), reverts: None, container: None },
         Entry::Result { session: "change-2".into(), item: "win.power.display-never-off-ac".into(), device: None, result: ResultKind::RolledBack, now: Some(json!(600)), reason: Some("the value did not change".into()) },
     ])
 }
@@ -124,7 +124,7 @@ fn device_history() -> History {
     let device = || Some(DeviceRef { key: "k".into(), label: "<b>Delta Capture 4K</b>".into() });
     history(&[
         Entry::Session { session: "change-3".into(), time: "2026-12-04T10:00:00Z".into(), version: "0.3.0".into(), action: Action::Change },
-        Entry::Before { session: "change-3".into(), item: "win.audio.enhancements-off".into(), device: device(), before: json!(0), after: json!(1), reverts: None },
+        Entry::Before { session: "change-3".into(), item: "win.audio.enhancements-off".into(), device: device(), before: json!(0), after: json!(1), reverts: None, container: None },
         Entry::Result { session: "change-3".into(), item: "win.audio.enhancements-off".into(), device: device(), result: ResultKind::Changed, now: Some(json!(1)), reason: None },
     ])
 }

@@ -245,6 +245,22 @@ impl Reader for WindowsReader {
         let scheme = GUID::from_u128(guid(value.as_str()?).ok()?);
         scheme_name(&scheme)
     }
+
+    /// 電源プランの中の設定は、いま有効な電源プランに入っている（設計書 6.3 の `container`）
+    fn container(&mut self, item: &Item) -> Result<Option<String>, Unread> {
+        if item.read.kind != ReadKind::PowerSetting {
+            return Ok(None);
+        }
+        Ok(Some(to_text(&active_scheme()?)))
+    }
+
+    fn container_name(&mut self, item: &Item, container: &str) -> Option<String> {
+        if item.read.kind != ReadKind::PowerSetting {
+            return None;
+        }
+        let scheme = GUID::from_u128(guid(container).ok()?);
+        scheme_name(&scheme)
+    }
 }
 
 /// 電源プランの名前。この PC にないプランなら `None`。

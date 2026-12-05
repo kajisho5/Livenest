@@ -18,6 +18,17 @@ pub trait Reader {
     fn value_name(&mut self, _item: &Item, _value: &Value) -> Option<String> {
         None
     }
+
+    /// 値の入れ物（設計書 6.3 の `container`）。Windows の電源プランの中の設定なら、いま有効な電源プランの GUID。
+    /// 入れ物で書く先が変わらない項目では `Ok(None)`。入れ物を読めなかったら `Err`
+    fn container(&mut self, _item: &Item) -> Result<Option<String>, Unread> {
+        Ok(None)
+    }
+
+    /// 入れ物に OS が付けている名前（電源プランの名前）。分からなければ `None`
+    fn container_name(&mut self, _item: &Item, _container: &str) -> Option<String> {
+        None
+    }
 }
 
 /// 1項目を読んだ結果。

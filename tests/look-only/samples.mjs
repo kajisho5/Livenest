@@ -219,16 +219,20 @@ function recordView(items) {
   };
 }
 
-function putBackView(items) {
-  const row = (id, state, after, before, now) => {
+function putBackView(items, sleepState = "conflict") {
+  const row = (id, state, after, before, now, plan = null) => {
     const item = items.get(id);
-    return { id, title: item.title, state, after: text(item, after), before: text(item, before), now: text(item, now), seen: now };
+    return { id, title: item.title, state, after: text(item, after), before: text(item, before), now: now === null ? null : text(item, now), seen: now, plan };
   };
+  const sleep =
+    sleepState === "otherPlan"
+      ? row(SLEEP, "otherPlan", 0, 1800, null, { recorded: "バランス", now: "高パフォーマンス" })
+      : row(SLEEP, "conflict", 0, 1800, 3600);
   return {
     place: "user",
     session: "change-sample-2",
     time: at(0, 0, 10, 12, true),
-    rows: [row(USB, "ready", 0, 1, 0), row(SLEEP, "conflict", 0, 1800, 3600), row(SAVER, "ready", false, true, false)],
+    rows: [row(USB, "ready", 0, 1, 0), sleep, row(SAVER, "ready", false, true, false)],
   };
 }
 
@@ -330,6 +334,26 @@ export async function samples(root) {
         },
       },
       steps: [...toPutBack, { switch: SLEEP }, { click: L("Put back 3", "3 つを元に戻す") }],
+    },
+    // 変えたときと別の電源プランが有効なとき（イシュー #50）。その項目は戻さない
+    { name: "put-back-other-plan", answers: { ...answers, prepare_put_back: putBackView(items, "otherPlan") }, steps: toPutBack },
+    {
+      name: "put-back-result-other-plan",
+      answers: {
+        ...answers,
+        prepare_put_back: putBackView(items, "otherPlan"),
+        put_back: {
+          action: "putBack",
+          rows: [
+            resultRow(items, USB, { kind: "done" }, 0, 1),
+            resultRow(items, SLEEP, { kind: "failed", failure: { kind: "otherPlan", recorded: "バランス", now: "高パフォーマンス" } }),
+            resultRow(items, SAVER, { kind: "done" }, false, true),
+          ],
+          stopped: null,
+          restart: "none",
+        },
+      },
+      steps: [...toPutBack, { click: L("Put back 2", "2 つを元に戻す") }],
     },
   ];
   const video = { click: L("Video playback", "映像送出機") };

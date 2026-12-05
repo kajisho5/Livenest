@@ -119,7 +119,8 @@ export type Failure =
   | { kind: "recordUnusable"; detail: string }
   | { kind: "deviceMissing" }
   | { kind: "noDefinition" }
-  | { kind: "conflictMoved" };
+  | { kind: "conflictMoved" }
+  | { kind: "otherPlan"; recorded: string; now: string | null };
 
 export type Fate =
   | { kind: "done" }
@@ -166,7 +167,8 @@ export type PutBackState =
   | "nothingChanged"
   | "cannotRead"
   | "deviceMissing"
-  | "noDefinition";
+  | "noDefinition"
+  | "otherPlan";
 
 export type PutBackRow = {
   id: string;
@@ -176,6 +178,8 @@ export type PutBackRow = {
   before: Text;
   now: Text | null;
   seen: unknown;
+  /** "otherPlan" のときだけ：変えたときの電源プランと、いま有効なプラン */
+  plan: { recorded: string; now: string | null } | null;
 };
 
 export type PutBackView = { place: Place; session: string; time: string; rows: PutBackRow[] };

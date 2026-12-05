@@ -95,6 +95,8 @@ struct Pc {
     lands_on: BTreeMap<String, Value>,
     /// 書く口が断る項目
     refuse: Vec<String>,
+    /// 値の入れ物（電源プランなど）。ない項目は `Ok(None)`
+    containers: BTreeMap<String, Result<Option<String>, Unread>>,
 }
 
 type Shared = Rc<RefCell<Pc>>;
@@ -125,13 +127,25 @@ impl Reader for PcReader {
                 .unwrap_or(ReadResult::Failed(Unread::NoValue)),
         )
     }
+
+    fn container(&mut self, item: &Item) -> Result<Option<String>, Unread> {
+        self.0
+            .borrow()
+            .containers
+            .get(&item.id)
+            .cloned()
+            .unwrap_or(Ok(None))
+    }
 }
 
 impl Writer for PcWriter {
     fn write(&mut self, permit: &WritePermit<'_>) -> Result<(), String> {
         let mut pc = self.0.borrow_mut();
         let id = permit.item().id.clone();
-        pc.journal.push(format!("write {id} {}", permit.value()));
+        match permit.container() {
+            Some(c) => pc.journal.push(format!("write {id} {} in {c}", permit.value())),
+            None => pc.journal.push(format!("write {id} {}", permit.value())),
+        }
         if pc.refuse.contains(&id) {
             return Err("access denied (sample)".to_string());
         }
@@ -929,4 +943,135 @@ fn an_item_removed_from_the_definitions_is_not_put_back() {
     )
     .unwrap();
     assert_eq!(plan.steps[0].state, RevertState::NoDefinition);
+}
+
+// ---- 値の入れ物（電源プラン。イシュー #50） ----
+
+fn in_plan(pc: &Shared, id: &str, plan: &str) {
+    pc.borrow_mut()
+        .containers
+        .insert(id.to_string(), Ok(Some(plan.to_string())));
+}
+
+/// 変えるときは、読んだ入れ物を記録に書き、同じ入れ物を書く口に渡す。
+#[test]
+fn the_container_is_recorded_and_given_to_the_writer() {
+    let items = samples();
+    let pc = pc();
+    in_plan(&pc, "win.power.sleep", "plan-a");
+    let mut store = record(&pc);
+    change(&items, &pc, &mut store, &[pick("win.power.sleep"), pick("win.power.display")], "s1");
+    let history = History::parse(&store.text).unwrap();
+    let changes = &history.session("s1").unwrap().changes;
+    assert_eq!(changes[0].container.as_deref(), Some("plan-a"));
+    assert_eq!(changes[1].container, None);
+    assert!(journal(&pc).contains(&"write win.power.sleep 0 in plan-a".to_string()));
+    assert!(journal(&pc).contains(&"write win.power.display 0".to_string()));
+}
+
+/// 入れ物を読めなかったら、記録に書かず、変えない。
+#[test]
+fn an_unreadable_container_stops_the_item_before_the_record() {
+    let items = samples();
+    let pc = pc();
+    pc.borrow_mut().containers.insert(
+        "win.power.sleep".into(),
+        Err(Unread::Error("PowerGetActiveScheme returned error 5 (sample)".into())),
+    );
+    let mut store = record(&pc);
+    let plan = plan_for(&items, &pc, &[pick("win.power.sleep")]);
+    let report = execute(
+        &plan,
+        &session("s1"),
+        &mut PcReader(pc.clone()),
+        &mut PcWriter(pc.clone()),
+        &mut store,
+    );
+    assert!(matches!(
+        report.items[0].outcome,
+        Outcome::CannotRead(ReadProblem::Unread(Unread::Error(_)))
+    ));
+    assert_eq!(journal(&pc), ["record session"]);
+    assert_eq!(value_of(&pc, "win.power.sleep"), json!(1800));
+}
+
+/// 戻す計画を作ったあとで入れ物が変わったら、戻す直前に気づいて、記録にも書かず、書かない。
+#[test]
+fn a_container_switched_after_the_revert_plan_is_not_written() {
+    let items = samples();
+    let pc = pc();
+    in_plan(&pc, "win.power.sleep", "plan-a");
+    let mut store = record(&pc);
+    change(&items, &pc, &mut store, &[pick("win.power.sleep")], "s1");
+    let plan = revert_plan(&items, &pc, &store, RevertTarget::Session("s1".into())).unwrap();
+    assert_eq!(plan.steps[0].state, RevertState::Ready);
+    assert_eq!(plan.steps[0].container.as_deref(), Some("plan-a"));
+
+    in_plan(&pc, "win.power.sleep", "plan-b");
+    pc.borrow_mut().journal.clear();
+    let report = execute_revert(
+        &plan,
+        &session("r1"),
+        &mut PcReader(pc.clone()),
+        &mut PcWriter(pc.clone()),
+        &mut store,
+    );
+    assert_eq!(
+        report.items[0].outcome,
+        Outcome::OtherContainer {
+            recorded: "plan-a".into(),
+            now: Some("plan-b".into()),
+        }
+    );
+    assert_eq!(journal(&pc), ["record session"]);
+
+    // 新しく計画を作ると、入れ物が違うと分かる
+    let plan = revert_plan(&items, &pc, &store, RevertTarget::Session("s1".into())).unwrap();
+    assert_eq!(
+        plan.steps[0].state,
+        RevertState::OtherContainer {
+            recorded: "plan-a".into(),
+            now: Some("plan-b".into()),
+        }
+    );
+    assert!(!plan.has_work());
+}
+
+/// 入れ物のない古い記録（0.4.2 まで）も読める。入れ物を比べずに、これまでどおり戻す。
+#[test]
+fn an_old_record_without_a_container_is_still_put_back() {
+    let items = samples();
+    let pc = pc();
+    pc.borrow_mut()
+        .values
+        .insert("win.power.sleep".into(), ReadResult::Value(json!(0)));
+    in_plan(&pc, "win.power.sleep", "plan-b");
+    let mut store = record(&pc);
+    store.text = concat!(
+        r#"{"type":"session","session":"s1","time":"2026-12-04T16:00:00+09:00","version":"0.4.2","action":"change"}"#,
+        "\n",
+        r#"{"type":"before","session":"s1","item":"win.power.sleep","device":null,"before":1800,"after":0,"reverts":null}"#,
+        "\n",
+        r#"{"type":"result","session":"s1","item":"win.power.sleep","device":null,"result":"changed","now":0,"reason":null}"#,
+        "\n",
+    )
+    .to_string();
+    let plan = revert_plan(&items, &pc, &store, RevertTarget::Session("s1".into())).unwrap();
+    assert_eq!(plan.steps[0].container, None);
+    assert_eq!(plan.steps[0].state, RevertState::Ready);
+    let report = execute_revert(
+        &plan,
+        &session("r1"),
+        &mut PcReader(pc.clone()),
+        &mut PcWriter(pc.clone()),
+        &mut store,
+    );
+    assert_eq!(report.items[0].outcome, Outcome::Changed);
+    assert_eq!(value_of(&pc, "win.power.sleep"), json!(1800));
+    // 戻したときの記録には、書いた入れ物が入る
+    let history = History::parse(&store.text).unwrap();
+    assert_eq!(
+        history.session("r1").unwrap().changes[0].container.as_deref(),
+        Some("plan-b")
+    );
 }

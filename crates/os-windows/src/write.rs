@@ -43,7 +43,7 @@ impl Writer for WindowsWriter {
         }
         let value = permit.value();
         match item.apply.kind {
-            ApplyKind::PowerSetting => write_power_setting(item, value),
+            ApplyKind::PowerSetting => write_power_setting(item, value, permit.container()),
             ApplyKind::PowerActiveScheme => write_active_scheme(value),
             ApplyKind::Registry => write_registry(item, value),
             ApplyKind::SystemParameter => write_system_parameter(item, value),
@@ -71,8 +71,9 @@ fn number(value: &Value) -> Result<u32, String> {
         .ok_or_else(|| format!("{value} is not a whole number from 0 to 4294967295"))
 }
 
-/// 電源プランの中の、電源につないでいるときの値。読むときと同じ「いま有効なプラン」に書き、プランを有効にし直して効かせる。
-fn write_power_setting(item: &Item, value: &Value) -> Result<(), String> {
+/// 電源プランの中の、電源につないでいるときの値。中核が記録に書いた電源プラン（`container`）に書き、プランを有効にし直して効かせる。
+/// そのプランが、いま有効なプランと違えば書かない（ほかのプランを変えず、有効なプランも切り替えない。設計書 6.4）。
+fn write_power_setting(item: &Item, value: &Value, container: Option<&str>) -> Result<(), String> {
     if item.read.kind != ReadKind::PowerSetting {
         return Err(format!("{}: read.kind is not power-setting", item.id));
     }
@@ -82,8 +83,17 @@ fn write_power_setting(item: &Item, value: &Value) -> Result<(), String> {
         return Err(format!("{}: only read.line 'ac' is supported", item.id));
     }
     let index = number(value)?;
-    let scheme =
+    let container =
+        container.ok_or_else(|| format!("{}: the permit does not name a power plan", item.id))?;
+    let scheme = GUID::from_u128(guid(container)?);
+    let active =
         active_scheme().map_err(|e| format!("cannot read the active power plan: {e:?}"))?;
+    if active != scheme {
+        return Err(format!(
+            "{}: the active power plan is not the one in the record ({container}); nothing written",
+            item.id
+        ));
+    }
     unsafe {
         win32(
             "PowerWriteACValueIndex",

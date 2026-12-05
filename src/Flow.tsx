@@ -1,7 +1,7 @@
 // 変える前の確かめ・結果・記録・元に戻す前の確かめ（見本 N3・N6〜N9）。中核が決めたことを描くだけ。
 import { useState } from "react";
 import { Arrow, Button, Detail, Frame, Pill, Step, Steps, Switch } from "./Frame";
-import { fateText, flowWords, refusalText, restartNote, stoppedText, when } from "./flowWords";
+import { fateText, flowWords, otherPlanText, refusalText, restartNote, stoppedText, when } from "./flowWords";
 import type { MarkKind } from "./Mark";
 import type { ConfirmView, Fate, PutBackRow, PutBackView, RecordView, ResultView, SessionRow } from "./look";
 import { t, type Lang } from "./words";
@@ -366,7 +366,11 @@ export function PutBack({
             ) : null;
           return (
             <Step key={r.id} mark={putBackMark(r)} line={line} title={t(r.title, lang)} right={right}>
-              {r.state !== "ready" && <Detail>{w.state[r.state]}</Detail>}
+              {r.state === "otherPlan" && r.plan ? (
+                <Detail>{otherPlanText(r.plan.recorded, r.plan.now, lang, true)}</Detail>
+              ) : (
+                r.state !== "ready" && r.state !== "otherPlan" && <Detail>{w.state[r.state]}</Detail>
+              )}
             </Step>
           );
         }}
