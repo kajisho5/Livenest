@@ -43,6 +43,8 @@ export type Row = {
   uses: Use[];
   /** その組を選んだとき、最初からスイッチを入れる組（中核が決める） */
   picks: Use[];
+  /** Livenest が変えたあとで、配信向けでなくなった（設計書 6.1）。変えた日時と、変えた値 */
+  drift: { time: string; after: Text } | null;
 };
 
 /** 用途の組（設計書 5.4）：配信機・映像送出機・音響送出機 */

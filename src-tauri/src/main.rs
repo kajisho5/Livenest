@@ -9,9 +9,14 @@ use tauri::Manager;
 
 /// いまの PC を見る。読むだけで、何も変えない（設計書 6.1）。
 #[tauri::command]
-async fn look() -> Result<look::Look, String> {
+async fn look(app: tauri::AppHandle) -> Result<look::Look, String> {
+    // 変えた記録（一覧の「変えたあとで戻った」に使う）。場所が分からなければ使わない
+    let records = places(&app).ok();
     // 読むのに時間がかかる項目（WMI など）があるので、窓を止めないよう別のスレッドで読む
-    tauri::async_runtime::spawn_blocking(look::look_now)
+    tauri::async_runtime::spawn_blocking(move || {
+        let records = records.map(|p| change::histories(&p)).unwrap_or_default();
+        look::look_now(records)
+    })
         .await
         .map_err(|e| format!("reading stopped: {e}"))
 }

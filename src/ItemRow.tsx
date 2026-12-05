@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button, Switch } from "./Frame";
 import { Mark, markOf } from "./Mark";
 import { openSource, type Device, type Row, type State, type Text, type Use } from "./look";
+import { when } from "./flowWords";
 import { reasonText, t, words, type Lang } from "./words";
 
 /** 薄く出す行：当てはまらない項目と、用途に入らない項目。用途を選んでいないときは、手で行う項目も薄く出す。 */
@@ -153,6 +154,11 @@ export function ItemRow({
           </span>
         )}
       </div>
+      {row.drift && inUse !== false && (
+        <p className="-mt-2 max-w-[760px] pb-2.5 text-[13.5px] leading-[1.5] text-amber">
+          {w.wentBack(when(row.drift.time, lang), t(row.drift.after, lang))}
+        </p>
+      )}
       {row.devices.length > 0 && inUse !== false && (
         <ul className="-mt-2.5 pb-2">
           {row.devices.map((d) => (

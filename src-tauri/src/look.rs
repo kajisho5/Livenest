@@ -7,9 +7,11 @@ use livenest_core::compare::{
     check, summarize, target, Checked, ReadResult, Reader, Role, State, Summary, Unread,
 };
 use livenest_core::display::{value_text, want_text};
-use livenest_core::flow::chosen_for_use;
+use livenest_core::drift::{drifted, Drift};
+use livenest_core::flow::{chosen_for_use, Place};
 use livenest_core::items::{Item, ItemSet, OsVersion, Text};
 use livenest_core::plan::{make_plan, Selection};
+use livenest_core::record::History;
 use serde::Serialize;
 
 include!(concat!(env!("OUT_DIR"), "/items.rs"));
@@ -63,6 +65,17 @@ struct Row {
     uses: Vec<RoleView>,
     /// その組を選んだとき、最初からスイッチを入れる組（中核の `chosen_for_use`）
     picks: Vec<RoleView>,
+    /// Livenest が変えたあとで、配信向けでなくなった（設計書 6.1）。そうでなければ `None`
+    drift: Option<DriftView>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DriftView {
+    /// Livenest が変えた日時（記録のまま）
+    time: String,
+    /// Livenest が変えた値
+    after: Text,
 }
 
 #[derive(Serialize, Clone, Copy, PartialEq, Eq)]
@@ -156,7 +169,12 @@ pub fn is_source_url(url: &str) -> bool {
     })
 }
 
-fn row(checked: &Checked<'_>, all: &[Checked<'_>], picks: &[(RoleView, Vec<String>)]) -> Row {
+fn row(
+    checked: &Checked<'_>,
+    all: &[Checked<'_>],
+    picks: &[(RoleView, Vec<String>)],
+    drifts: &[Drift],
+) -> Row {
     let item: &Item = checked.item;
     let (state, reason) = state_view(&checked.state);
     let want_value = checked.target.value;
@@ -230,6 +248,10 @@ fn row(checked: &Checked<'_>, all: &[Checked<'_>], picks: &[(RoleView, Vec<Strin
             .filter(|(_, ids)| ids.contains(&item.id))
             .map(|(view, _)| *view)
             .collect(),
+        drift: drifts.iter().find(|d| d.item == item.id).map(|d| DriftView {
+            time: d.time.clone(),
+            after: value_text(item, &d.after, None),
+        }),
     }
 }
 
@@ -249,6 +271,7 @@ pub fn look_with(
     pc: Option<String>,
     os_name: Option<String>,
     reader: &mut dyn Reader,
+    records: &[(Place, History)],
 ) -> Look {
     let empty = |problem: String| Look {
         pc: pc.clone(),
@@ -272,7 +295,12 @@ pub fn look_with(
         .iter()
         .map(|(role, view)| (*view, chosen_for_use(&checked, *role)))
         .collect();
-    let mut rows: Vec<Row> = checked.iter().map(|c| row(c, &checked, &picks)).collect();
+    let histories: Vec<(Place, &History)> = records.iter().map(|(p, h)| (*p, h)).collect();
+    let drifts = drifted(&checked, &histories, reader);
+    let mut rows: Vec<Row> = checked
+        .iter()
+        .map(|c| row(c, &checked, &picks, &drifts))
+        .collect();
     let group = |s: StateView| match s {
         StateView::Set | StateView::ShouldChange | StateView::Unknown => 0,
         StateView::NotApplicable => 1,
@@ -306,8 +334,8 @@ impl Reader for NotReadYet {
     }
 }
 
-/// いまの PC を見る。
-pub fn look_now() -> Look {
+/// いまの PC を見る。`records` は変えた記録（一覧の「変えたあとで戻った」に使う）。
+pub fn look_now(records: Vec<(Place, History)>) -> Look {
     #[cfg(windows)]
     {
         use livenest_os_windows::{os_label, os_version, pc_name, WindowsReader};
@@ -316,6 +344,7 @@ pub fn look_now() -> Look {
             pc_name().ok(),
             os_label().ok(),
             &mut WindowsReader::new(),
+            &records,
         )
     }
     #[cfg(target_os = "macos")]
@@ -326,6 +355,7 @@ pub fn look_now() -> Look {
             pc_name().ok(),
             os_label().ok(),
             &mut MacReader::new(),
+            &records,
         )
     }
     #[cfg(not(any(windows, target_os = "macos")))]
@@ -335,6 +365,7 @@ pub fn look_now() -> Look {
             None,
             None,
             &mut NotReadYet,
+            &records,
         )
     }
 }

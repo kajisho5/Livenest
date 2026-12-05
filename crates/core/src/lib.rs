@@ -6,6 +6,7 @@
 
 pub mod compare;
 pub mod display;
+pub mod drift;
 pub mod flow;
 pub mod helper;
 pub mod items;
