@@ -23,7 +23,13 @@ $AltValues = @{
     'win.power.usb-selective-suspend' = 1
     'win.power.fast-startup-off'      = 1
     'win.screen.screen-saver-off'     = $true
+    'win.service.print-spooler-off'   = 'manual'
+    'win.service.search-indexing-off' = 'manual'
+    'win.service.telemetry-off'       = 'manual'
 }
+
+# サービスの開始の種類（定義の名前）と、sc.exe config の start= の名前
+$ScStart = @{ 'automatic' = 'auto'; 'automatic-delayed' = 'delayed-auto'; 'manual' = 'demand'; 'disabled' = 'disabled' }
 
 function Show([string]$Text) { Write-Host $Text }
 
@@ -106,6 +112,20 @@ function Read-Item($Item) {
             if ($r.action -ne 'SPI_GETSCREENSAVEACTIVE') { throw "unsupported action $($r.action)" }
             return @{ state = 'read'; value = (Get-LnScreenSaveActive) }
         }
+        'service' {
+            # Livenest の読む口（QueryServiceConfigW）とは別の道（WMI の Win32_Service）で読み、答え合わせにする
+            $svc = Get-CimInstance -ClassName Win32_Service -Filter "Name='$($r.name)'" -ErrorAction Stop
+            if ($null -eq $svc) {
+                return @{ state = 'not-applicable'; value = $null; detail = "the service $($r.name) is not on this machine" }
+            }
+            $value = switch ($svc.StartMode) {
+                'Auto' { if ($svc.DelayedAutoStart) { 'automatic-delayed' } else { 'automatic' } }
+                'Manual' { 'manual' }
+                'Disabled' { 'disabled' }
+                default { throw "unexpected StartMode $($svc.StartMode) for $($r.name)" }
+            }
+            return @{ state = 'read'; value = $value }
+        }
         default { throw "unknown read kind: $($r.kind)" }
     }
 }
@@ -140,6 +160,11 @@ function Write-Item($Item, $Value) {
         'system-parameter' {
             Show "    > SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, $([bool]$Value), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)"
             Set-LnScreenSaveActive ([bool]$Value)
+        }
+        'service' {
+            $start = $ScStart[[string]$Value]
+            if ($null -eq $start) { throw "unknown service start type $Value" }
+            Invoke-Cli 'sc.exe' @('config', $r.name, 'start=', $start)
         }
         default { throw "unknown apply kind: $($Item.apply.kind)" }
     }
