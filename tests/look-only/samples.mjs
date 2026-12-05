@@ -343,6 +343,25 @@ export async function samples(root) {
       },
       steps: [...toPutBack, { switch: SLEEP }, { click: L("Put back 3", "3 つを元に戻す") }],
     },
+    // 1項目ずつ戻す（設計書 6.4）：戻せる項目のスイッチを切ると、その項目は戻さない
+    { name: "put-back-pick", answers, steps: [...toPutBack, { switch: USB, on: false }] },
+    {
+      name: "put-back-result-pick",
+      answers: {
+        ...answers,
+        put_back: {
+          action: "putBack",
+          rows: [
+            resultRow(items, USB, { kind: "skipped", why: "notChosen" }, 0, 0),
+            resultRow(items, SLEEP, { kind: "skipped", why: "conflictKept" }, 3600, 3600),
+            resultRow(items, SAVER, { kind: "done" }, false, true),
+          ],
+          stopped: null,
+          restart: "none",
+        },
+      },
+      steps: [...toPutBack, { switch: USB, on: false }, { click: L("Put back this one", "1 つを元に戻す") }],
+    },
     // 変えたときと別の電源プランが有効なとき（イシュー #50）。その項目は戻さない
     { name: "put-back-other-plan", answers: { ...answers, prepare_put_back: putBackView(items, "otherPlan") }, steps: toPutBack },
     {

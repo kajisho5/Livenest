@@ -281,29 +281,33 @@ export function PutBack({
   view: PutBackView;
   busy: boolean;
   onBack: () => void;
-  onPutBack: (confirmed: { item: string; seen: unknown }[]) => void;
+  onPutBack: (picked: string[], confirmed: { item: string; seen: unknown }[]) => void;
 }) {
   const { lang } = head;
   const w = flowWords[lang];
+  const readyRows = view.rows.filter((r) => r.state === "ready");
+  // 戻せる項目は、はじめはすべて選んである（記録の1回分を戻す）。1項目ずつ外せる（設計書 6.4）
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(readyRows.map((r) => r.id)));
   const [also, setAlso] = useState<Set<string>>(new Set());
-  const ready = view.rows.filter((r) => r.state === "ready").length;
   const conflicts = view.rows.filter((r) => r.state === "conflict");
-  const count = ready + conflicts.filter((r) => also.has(r.id)).length;
-  const open = ready + conflicts.length;
+  const count = readyRows.filter((r) => picked.has(r.id)).length + conflicts.filter((r) => also.has(r.id)).length;
+  const open = readyRows.length + conflicts.length;
   const headline =
     conflicts.length > 0 ? w.conflictHead(conflicts.length, open) : open === 0 ? w.nothingToPutBack : w.putBackHead(open);
-  const toggle = (id: string, on: boolean) => {
-    const next = new Set(also);
+  const flip = (set: Set<string>, save: (s: Set<string>) => void) => (id: string, on: boolean) => {
+    const next = new Set(set);
     if (on) next.add(id);
     else next.delete(id);
-    setAlso(next);
+    save(next);
   };
+  const toggle = flip(also, setAlso);
+  const pick = flip(picked, setPicked);
   return (
     <Frame
       pc={head.pc}
       corner={<OsName os={head.os} />}
       headline={headline}
-      sub={w.putBackSub(when(view.time, lang))}
+      sub={w.putBackSub(when(view.time, lang)) + (readyRows.length > 1 ? w.putBackPick : "")}
       footNote={w.putBackNote}
       buttons={
         <>
@@ -313,7 +317,12 @@ export function PutBack({
           <Button
             main
             disabled={busy || count === 0}
-            onClick={() => onPutBack(conflicts.filter((r) => also.has(r.id)).map((r) => ({ item: r.id, seen: r.seen })))}
+            onClick={() =>
+              onPutBack(
+                readyRows.filter((r) => picked.has(r.id)).map((r) => r.id),
+                conflicts.filter((r) => also.has(r.id)).map((r) => ({ item: r.id, seen: r.seen })),
+              )
+            }
           >
             {busy ? w.puttingBack : w.putBackN2(count)}
           </Button>
@@ -360,6 +369,9 @@ export function PutBack({
                 <Pill text={t(r.now ?? r.after, lang)} />
                 <Arrow />
                 <Pill text={t(r.before, lang)} want />
+                <span className="ml-2 flex items-center">
+                  <Switch on={picked.has(r.id)} label={`${w.putThisBack}: ${t(r.title, lang)}`} onChange={(on) => pick(r.id, on)} />
+                </span>
               </>
             ) : r.now ? (
               <Pill text={t(r.now, lang)} />

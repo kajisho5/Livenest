@@ -356,6 +356,7 @@ fn result_view(
                         Skip::NothingChanged => "nothingChanged",
                         Skip::AlreadyReverted => "alreadyReverted",
                         Skip::ConflictKept => "conflictKept",
+                        Skip::NotChosen => "notChosen",
                     },
                 },
                 Fate::Failed(f) => FateView::Failed {
@@ -734,6 +735,7 @@ mod windows_side {
         places: &Places,
         place: PlaceView,
         session: &str,
+        picked: Vec<String>,
         confirmed: Vec<ChosenIn>,
     ) -> Result<ResultView, String> {
         let confirmed = chosen(confirmed);
@@ -756,7 +758,7 @@ mod windows_side {
                         .map(|v| (id.clone(), v))
                 })
                 .collect();
-            let run = flow::put_back(set, place.into(), session, &confirmed, tools);
+            let run = flow::put_back(set, place.into(), session, &picked, &confirmed, tools);
             let names = Names::from(&check(set, os, None, tools.reader));
             let before = |id: &str| {
                 before_values
@@ -803,6 +805,7 @@ mod other_side {
         _places: &Places,
         _place: PlaceView,
         _session: &str,
+        _picked: Vec<String>,
         _confirmed: Vec<ChosenIn>,
     ) -> Result<ResultView, String> {
         Err(NOT_YET.into())

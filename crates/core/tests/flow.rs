@@ -334,10 +334,31 @@ impl World {
         change(&self.items, &WINDOWS, chosen, &mut tools)
     }
 
+    /// 戻す前の確かめの画面のはじめのまま（まとまりの項目をすべて選んだまま）戻す。
     fn put_back(
         &mut self,
         place: Place,
         session: &str,
+        confirmed: &[Chosen],
+    ) -> livenest_core::flow::RunResult {
+        let history = match place {
+            Place::Machine => read_history(&mut self.machine.clone()),
+            Place::User => read_history(&mut self.user.clone()),
+        }
+        .unwrap();
+        let all: Vec<String> = history
+            .session(session)
+            .map(|s| s.changes.iter().map(|c| c.item.clone()).collect())
+            .unwrap_or_default();
+        self.put_back_picked(place, session, &all, confirmed)
+    }
+
+    /// 戻す項目を選んで戻す。
+    fn put_back_picked(
+        &mut self,
+        place: Place,
+        session: &str,
+        picked: &[String],
         confirmed: &[Chosen],
     ) -> livenest_core::flow::RunResult {
         let mut reader = PcReader(self.pc.clone());
@@ -365,7 +386,7 @@ impl World {
             elevator: &mut self.helper,
             session: &mut session_fn,
         };
-        put_back(&self.items, place, session, confirmed, &mut tools)
+        put_back(&self.items, place, session, picked, confirmed, &mut tools)
     }
 }
 
@@ -601,6 +622,49 @@ fn a_conflict_is_put_back_only_when_the_user_chose_it() {
     assert_eq!(fate(&done, SLEEP), &Fate::Done);
     assert_eq!(w.value(SLEEP), json!(1800));
     assert_eq!(fate(&done, SAVER), &Fate::Skipped(Skip::AlreadyReverted));
+}
+
+/// 1項目ずつ戻す（設計書 6.4）：選ばなかった項目は戻さず、記録にも書かない。あとで残りを戻せる。
+#[test]
+fn only_the_picked_items_are_put_back() {
+    let mut w = World::new(&[]);
+    let chosen = w.chosen(&[SLEEP, SAVER]);
+    w.change(&chosen);
+    let session = read_history(&mut w.user.clone()).unwrap().sessions()[0].id.clone();
+    let sleep_after = w.value(SLEEP);
+    let saver_after = w.value(SAVER);
+
+    let result = w.put_back_picked(Place::User, &session, &[SAVER.to_string()], &[]);
+    assert_eq!(fate(&result, SAVER), &Fate::Done);
+    assert_eq!(fate(&result, SLEEP), &Fate::Skipped(Skip::NotChosen));
+    assert_eq!(w.value(SLEEP), sleep_after, "not picked, so not written");
+    assert_ne!(w.value(SAVER), saver_after);
+    let history = read_history(&mut w.user.clone()).unwrap();
+    let revert = history.sessions().iter().find(|s| s.action == Action::Revert).unwrap();
+    let ids: Vec<&str> = revert.changes.iter().map(|c| c.item.as_str()).collect();
+    assert_eq!(ids, [SAVER], "only the picked item is in the record");
+    let list = merged(None, Some(&history));
+    let first = list.iter().find(|e| e.session.id == session).unwrap();
+    assert!(first.can_put_back, "the rest can still be put back");
+
+    // 残りを戻す
+    let rest = w.put_back_picked(Place::User, &session, &[SLEEP.to_string()], &[]);
+    assert_eq!(fate(&rest, SLEEP), &Fate::Done);
+    assert_eq!(fate(&rest, SAVER), &Fate::Skipped(Skip::AlreadyReverted));
+    assert_eq!(w.value(SLEEP), json!(1800));
+}
+
+/// PC 全体の分を1項目だけ戻す：権限つきの部分に渡す計画にも、選んだ項目しか入らない。
+#[test]
+fn the_helper_gets_only_the_picked_items() {
+    let mut w = World::new(&[Answer::Yes, Answer::Yes]);
+    let chosen = w.chosen(&[FAST, SLEEP]);
+    w.change(&chosen);
+    let session = read_history(&mut w.machine.clone()).unwrap().sessions()[0].id.clone();
+    let result = w.put_back_picked(Place::Machine, &session, &[], &[]);
+    assert_eq!(fate(&result, FAST), &Fate::Skipped(Skip::NotChosen));
+    assert_eq!(w.value(FAST), json!(0), "nothing picked, nothing written");
+    assert!(result.stopped.is_none());
 }
 
 /// PC 全体の分を戻すときに「いいえ」：何も戻さない。

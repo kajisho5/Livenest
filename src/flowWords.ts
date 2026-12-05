@@ -153,6 +153,7 @@ export function fateText(fate: Fate, action: Action, now: Text | null, lang: Lan
       if (fate.why === "nothingChanged")
         return ja ? "このときは変えていないので、戻すものがない。" : "Livenest did not change this one then, so there is nothing to put back.";
       if (fate.why === "alreadyReverted") return ja ? "前に戻してある。" : "This one was put back before.";
+      if (fate.why === "notChosen") return ja ? "戻す項目に選ばなかったので、そのままにした。" : "Left as it is, because it was not chosen to be put back.";
       return ja ? "Livenest が変えたあとに値が変わっていたので、そのままにした。" : "Left as it is, because it was changed after Livenest changed it.";
     case "failed":
       return failureText(fate.failure, action, now, lang);
@@ -249,10 +250,12 @@ export const flowWords = {
     putBackHead: (n: number) => (n === 1 ? "Put this setting back?" : `Put these ${n} settings back?`),
     conflictHead: (c: number, total: number) => `${c} of ${total} ${s(c, "was", "were")} changed after Livenest changed ${s(c, "it", "them")}`,
     putBackSub: (at: string) => `Putting back the changes from ${at.charAt(0).toLowerCase()}${at.slice(1)}.`,
+    putBackPick: " To leave one as it is, turn its switch off.",
     putBackNote: "Each value is written down before it is put back.",
     putBackN2: (n: number) => (n === 1 ? "Put back this one" : `Put back ${n}`),
     nothingToPutBack: "There is nothing to put back",
     alsoPutBack: "Put this one back too",
+    putThisBack: "Put back",
     conflictNote: "Someone changed this after Livenest did. Livenest does not overwrite it unless you turn this on.",
     changedTo: "Livenest changed it to",
     nowIs: "Now",
@@ -323,10 +326,12 @@ export const flowWords = {
     putBackHead: (n: number) => `この ${n} つを元に戻しますか`,
     conflictHead: (c: number, total: number) => `${total} つのうち ${c} つは、Livenest が変えたあとに値が変わっている`,
     putBackSub: (at: string) => `${at} に変えたものを元に戻します。`,
+    putBackPick: "そのままにしたい項目はスイッチを切ってください。",
     putBackNote: "戻す前の値も記録に書きます。",
     putBackN2: (n: number) => `${n} つを元に戻す`,
     nothingToPutBack: "戻す項目がない",
     alsoPutBack: "これも戻す",
+    putThisBack: "戻す",
     conflictNote: "Livenest が変えたあとに、誰かがこの値を変えた。「これも戻す」を入れない限り、Livenest は上書きしない。",
     changedTo: "Livenest が変えた値",
     nowIs: "いまの値",

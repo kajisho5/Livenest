@@ -76,16 +76,18 @@ async fn prepare_put_back(
     off_window(move || change::put_back_view(&places, place, &session)).await
 }
 
-/// 記録の1回分を元に戻す（設計書 6.4）。食い違いの項目は、利用者が選んだものだけ。
+/// 記録の1回分のうち、利用者が選んだ項目を元に戻す（設計書 6.4）。
+/// `picked` は戻せる項目のうち選んだもの。食い違いの項目は `confirmed` にあるものだけ。
 #[tauri::command]
 async fn put_back(
     app: tauri::AppHandle,
     place: change::PlaceView,
     session: String,
+    picked: Vec<String>,
     confirmed: Vec<change::ChosenIn>,
 ) -> Result<change::ResultView, String> {
     let places = places(&app)?;
-    off_window(move || change::put_back(&places, place, &session, confirmed)).await
+    off_window(move || change::put_back(&places, place, &session, picked, confirmed)).await
 }
 
 /// 報告を書き出す（設計書 6.6）。OS の保存の画面で、利用者が場所と名前を決める。
