@@ -695,6 +695,19 @@ mod windows_side {
         })
     }
 
+    /// 一覧の「Livenest が変えたあとで戻った」に使う記録（設計書 6.1）。読むだけで、フォルダーも作らない。
+    /// 読めなかった記録は使わない（その理由は記録の画面で出す）。
+    pub fn histories(places: &Places) -> Vec<(Place, History)> {
+        let mut list = Vec::new();
+        if let Ok(history) = machine_record().and_then(|mut m| flow::read_history(&mut m)) {
+            list.push((Place::Machine, history));
+        }
+        if let Ok(history) = flow::read_history(&mut FileRecord::new(&places.user_record)) {
+            list.push((Place::User, history));
+        }
+        list
+    }
+
     pub fn record(places: &Places) -> Result<RecordView, String> {
         let set = items()?;
         let os = os_version()?;
@@ -757,13 +770,18 @@ mod windows_side {
 }
 
 #[cfg(windows)]
-pub use windows_side::{change, confirm, put_back, put_back_view, record};
+pub use windows_side::{change, confirm, histories, put_back, put_back_view, record};
 
 #[cfg(not(windows))]
 mod other_side {
     use super::*;
 
     const NOT_YET: &str = "Livenest does not change settings on this OS yet";
+
+    /// この OS では変えないので、変えた記録もない
+    pub fn histories(_places: &Places) -> Vec<(Place, History)> {
+        Vec::new()
+    }
 
     pub fn confirm(_ids: &[String]) -> Result<ConfirmView, String> {
         Err(NOT_YET.into())
@@ -792,4 +810,4 @@ mod other_side {
 }
 
 #[cfg(not(windows))]
-pub use other_side::{change, confirm, put_back, put_back_view, record};
+pub use other_side::{change, confirm, histories, put_back, put_back_view, record};

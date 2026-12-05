@@ -55,6 +55,8 @@ function row(item, spec) {
     // 組の値が null でない組（look.rs と同じ）
     uses: USES.filter(([, key]) => item.want.profiles[key] !== null).map(([use]) => use),
     picks: [],
+    // Livenest が変えたあとで、配信向けでなくなった（設計書 6.1）
+    drift: spec.drift ? { time: spec.drift.time, after: text(item, spec.drift.after) } : null,
   };
   // 組を選んだときにスイッチを入れる組（中核の chosen_for_use と同じ決め方：組に入り、選んで変えられる）
   base.picks = base.canChange ? base.uses : [];
@@ -369,6 +371,15 @@ export async function samples(root) {
     { name: "should-change", look: build(items, shouldChange) },
     { name: "should-change-open", look: build(items, shouldChange), open: usb },
     { name: "all-set", look: build(items, allSet) },
+    // Livenest が変えたあとで戻った項目（Windows の更新などで。理由は Livenest には分からない）
+    {
+      name: "went-back",
+      look: build(items, {
+        ...allSet,
+        [DISPLAY]: { state: "shouldChange", value: 600, drift: { time: at(11, 28, 21, 40), after: 0 } },
+        [SLEEP]: { state: "shouldChange", value: 1800, drift: { time: at(11, 28, 21, 40), after: 0 } },
+      }),
+    },
     { name: "some-unknown", look: build(items, someUnknown) },
     {
       name: "problem",

@@ -189,7 +189,7 @@ pub fn plan_revert<'a>(
 }
 
 /// 同じ項目を、あとのまとまりで戻し終えたか。戻したまとまりの名前を返す。
-fn reverted_by(
+pub(crate) fn reverted_by(
     history: &History,
     session: &str,
     change: &crate::record::ChangeLog,

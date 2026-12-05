@@ -869,3 +869,81 @@ fn putting_back_a_value_that_is_already_back_is_already_there() {
     assert_eq!(fate(&result, FAST), &Fate::AlreadyThere);
     assert_eq!(w.value(FAST), json!(1));
 }
+
+// ---- Livenest が変えたあとで戻った項目（設計書 6.1） ----
+
+fn drifts(w: &World) -> Vec<livenest_core::drift::Drift> {
+    let mut reader = PcReader(w.pc.clone());
+    let checked = check(&w.items, &WINDOWS, None, &mut reader);
+    let user = read_history(&mut w.user.clone()).unwrap();
+    let machine = read_history(&mut w.machine.clone()).unwrap();
+    livenest_core::drift::drifted(
+        &checked,
+        &[(Place::Machine, &machine), (Place::User, &user)],
+        &mut reader,
+    )
+}
+
+/// 変えたあとで値が配信向けでなくなった項目だけを出す。変えた値のままの項目、選ばれていない項目は出さない。
+#[test]
+fn an_item_that_went_back_after_livenest_changed_it_is_found() {
+    let mut w = World::new(&[Answer::Yes]);
+    let chosen = w.chosen(&[SLEEP, SAVER, FAST]);
+    w.change(&chosen);
+    assert!(drifts(&w).is_empty(), "nothing has moved yet");
+
+    // 何か（Windows の更新、手で変えた、など）が値を戻した
+    w.pc.borrow_mut().values.insert(SLEEP.into(), json!(1800));
+    w.pc.borrow_mut().values.insert(FAST.into(), json!(1));
+    let found = drifts(&w);
+    let ids: Vec<&str> = found.iter().map(|d| d.item.as_str()).collect();
+    assert_eq!(ids, [SLEEP, FAST], "in the order of the checked list");
+    let sleep = found.iter().find(|d| d.item == SLEEP).unwrap();
+    assert_eq!(sleep.place, Place::User);
+    assert_eq!(sleep.after, json!(0));
+    assert_eq!(sleep.now, json!(1800));
+    let fast = found.iter().find(|d| d.item == FAST).unwrap();
+    assert_eq!(fast.place, Place::Machine, "changed by the part with administrator rights");
+    assert_eq!(w.value(DISPLAY), json!(600));
+    assert!(!ids.contains(&DISPLAY), "never changed by Livenest");
+}
+
+/// 元に戻した項目は、Livenest が戻したので出さない。もう一度変えたら、新しいほうと比べる。
+#[test]
+fn an_item_put_back_by_livenest_is_not_reported() {
+    let mut w = World::new(&[]);
+    let chosen = w.chosen(&[SLEEP]);
+    w.change(&chosen);
+    let first = user_session_with(&w, SLEEP);
+    w.put_back(Place::User, &first, &[]);
+    assert_eq!(w.value(SLEEP), json!(1800));
+    assert!(drifts(&w).is_empty(), "put back by Livenest, not drifted");
+
+    let chosen = w.chosen(&[SLEEP]);
+    w.change(&chosen);
+    w.pc.borrow_mut().values.insert(SLEEP.into(), json!(900));
+    let found = drifts(&w);
+    assert_eq!(found.len(), 1);
+    assert_ne!(found[0].session, first, "the newer change is compared");
+    assert_eq!(found[0].now, json!(900));
+}
+
+/// 電源プランの中の項目は、変えたときのプランが有効なときだけ比べる。別のプランの値は比べない。
+#[test]
+fn a_power_item_is_compared_only_in_the_plan_it_was_changed_in() {
+    let mut w = World::with_power_plans(&[]);
+    let chosen = w.chosen(&[SLEEP]);
+    w.change(&chosen);
+    // 別のプラン（高パフォーマンス、スリープ 3600）に切り替えた：変えたあとで戻ったのではない
+    w.pc.borrow_mut().values.insert(PLAN.into(), json!(HIGH));
+    assert!(drifts(&w).is_empty());
+    // 変えたプランに戻すと、そのプランの値が戻っていたことが分かる
+    w.pc.borrow_mut().values.insert(PLAN.into(), json!(BALANCED));
+    w.pc
+        .borrow_mut()
+        .values
+        .insert(format!("{BALANCED}/{SLEEP}"), json!(1800));
+    let found = drifts(&w);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].item, SLEEP);
+}
