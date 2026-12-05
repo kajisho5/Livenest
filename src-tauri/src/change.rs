@@ -124,6 +124,15 @@ enum FailureView {
     DeviceMissing,
     NoDefinition,
     ConflictMoved,
+    /// 変えたときの電源プランが、いまは有効でない（設計書 6.4）。名前が分からなければ GUID
+    OtherPlan { recorded: String, now: Option<String> },
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PlanPair {
+    recorded: String,
+    now: Option<String>,
 }
 
 /// 変えた記録（見本 N3）。
@@ -204,8 +213,10 @@ pub struct PutBackView {
 struct PutBackRow {
     id: String,
     title: Text,
-    /// "ready"・"conflict"・"alreadyBack"・"alreadyReverted"・"nothingChanged"・"cannotRead"・"deviceMissing"・"noDefinition"
+    /// "ready"・"conflict"・"alreadyBack"・"alreadyReverted"・"nothingChanged"・"cannotRead"・"deviceMissing"・"noDefinition"・"otherPlan"
     state: &'static str,
+    /// "otherPlan" のときだけ：変えたときの電源プランと、いま有効なプラン（名前。分からなければ GUID）
+    plan: Option<PlanPair>,
     /// Livenest が変えた値
     after: Text,
     /// 変える前に記録した値（戻す値）
@@ -313,7 +324,16 @@ fn failure_view(f: &Failure, set: &ItemSet, id: &str, names: &Names) -> FailureV
         Failure::DeviceMissing => FailureView::DeviceMissing,
         Failure::NoDefinition => FailureView::NoDefinition,
         Failure::ConflictMoved => FailureView::ConflictMoved,
+        Failure::OtherContainer { recorded, now } => FailureView::OtherPlan {
+            recorded: container_label(recorded),
+            now: now.as_ref().map(container_label),
+        },
     }
+}
+
+/// 入れ物（電源プラン）を、名前で。分からなければ GUID のまま。
+fn container_label(c: &flow::Container) -> String {
+    c.name.clone().unwrap_or_else(|| c.id.clone())
 }
 
 fn result_view(
@@ -495,6 +515,16 @@ pub fn put_back_view_with(
         .map(|s| PutBackRow {
             id: s.item_id.clone(),
             title: title(set, &s.item_id),
+            plan: match (&s.state, s.item) {
+                (RevertState::OtherContainer { recorded, now }, Some(item)) => {
+                    let mut label = |id: &str| reader.container_name(item, id).unwrap_or_else(|| id.to_string());
+                    Some(PlanPair {
+                        recorded: label(recorded),
+                        now: now.as_deref().map(&mut label),
+                    })
+                }
+                _ => None,
+            },
             state: match s.state {
                 RevertState::Ready => "ready",
                 RevertState::Conflict | RevertState::ConflictConfirmed => "conflict",
@@ -504,6 +534,7 @@ pub fn put_back_view_with(
                 RevertState::CannotRead(_) => "cannotRead",
                 RevertState::DeviceMissing => "deviceMissing",
                 RevertState::NoDefinition => "noDefinition",
+                RevertState::OtherContainer { .. } => "otherPlan",
             },
             after: names.text(s.item, &s.after),
             before: names.text(s.item, &s.before),

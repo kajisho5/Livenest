@@ -194,6 +194,7 @@ pub struct WritePermit<'a> {
     item: &'a Item,
     device: Option<&'a DeviceRef>,
     value: &'a Value,
+    container: Option<&'a str>,
 }
 
 impl<'a> WritePermit<'a> {
@@ -205,6 +206,10 @@ impl<'a> WritePermit<'a> {
     }
     pub fn value(&self) -> &'a Value {
         self.value
+    }
+    /// 書く先の入れ物（電源プランの GUID など）。記録に書いたのと同じもの。入れ物のない項目では `None`
+    pub fn container(&self) -> Option<&'a str> {
+        self.container
     }
 }
 
@@ -259,6 +264,11 @@ pub enum Outcome {
     AlreadySet,
     /// 計画を作ったあとで値が変わっていた。何も書いていない
     ChangedSincePlan { now: Value },
+    /// 戻すときに、値の入れ物（電源プランなど）が記録と違った。何も書いていない（設計書 6.4）
+    OtherContainer {
+        recorded: String,
+        now: Option<String>,
+    },
     /// もう一度読めなかった。何も書いていない
     CannotRead(ReadProblem),
     /// 記録に前の値を書けなかった。何も書いていない
@@ -305,6 +315,7 @@ pub fn execute(
             expect: &c.now,
             target: &c.after,
             reverts: None,
+            container: None,
         })
         .collect();
     run(&steps, Action::Change, session, reader, writer, store)
@@ -320,6 +331,8 @@ pub(crate) struct Step<'a> {
     pub target: &'a Value,
     /// 戻すときは戻すまとまりの名前
     pub reverts: Option<&'a str>,
+    /// 戻すときに、記録にある値の入れ物。いまの入れ物がこれと違えば書かない
+    pub container: Option<&'a str>,
 }
 
 /// まとまりを始め、1項目ずつ行う。
@@ -410,6 +423,22 @@ fn run_step(
     if !same(&before, step.expect) {
         return report(Outcome::ChangedSincePlan { now: before }, false);
     }
+    // 値の入れ物（電源プランなど）。戻すときは、記録と同じ入れ物のときだけ書く（設計書 6.4）
+    let container = match reader.container(step.item) {
+        Ok(container) => container,
+        Err(why) => return report(Outcome::CannotRead(ReadProblem::Unread(why)), false),
+    };
+    if let Some(recorded) = step.container {
+        if container.as_deref() != Some(recorded) {
+            return report(
+                Outcome::OtherContainer {
+                    recorded: recorded.to_string(),
+                    now: container,
+                },
+                false,
+            );
+        }
+    }
 
     // 2. 記録に前の値を書く。書けなければ変えない
     let entry = Entry::Before {
@@ -419,6 +448,7 @@ fn run_step(
         before: before.clone(),
         after: step.target.clone(),
         reverts: step.reverts.map(str::to_string),
+        container: container.clone(),
     };
     if let Err(why) = store.append(&entry.to_line()) {
         return report(Outcome::NotRecorded(why), false);
@@ -429,6 +459,7 @@ fn run_step(
         item: step.item,
         device: step.device,
         value: step.target,
+        container: container.as_deref(),
     };
     let written = writer.write(&permit);
 
@@ -442,6 +473,7 @@ fn run_step(
                 item: step.item,
                 device: step.device,
                 value: &before,
+                container: container.as_deref(),
             };
             let back = writer.write(&rollback);
             let reason = join(reason, back.err());

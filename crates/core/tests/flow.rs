@@ -11,8 +11,8 @@ use std::rc::Rc;
 
 use livenest_core::compare::{check, ReadResult, Reader, Reading, Role, Unread};
 use livenest_core::flow::{
-    change, chosen_for_use, merged, plan_change, put_back, read_history, Chosen, Elevator, Failure, Fate,
-    HelperLaunch, Place, Skip, Tools, ERROR_CANCELLED,
+    change, chosen_for_use, merged, plan_change, put_back, read_history, Chosen, Container, Elevator,
+    Failure, Fate, HelperLaunch, Place, Skip, Tools, ERROR_CANCELLED,
 };
 use livenest_core::helper::{parse_plan, run_plan, sha256_hex, HelperExit, HelperPlan};
 use livenest_core::items::{Item, ItemSet, OsVersion};
@@ -85,6 +85,24 @@ impl Reader for PcReader {
             None => ReadResult::Failed(Unread::NoValue),
         })
     }
+
+    /// 本物と同じく、電源プランの中の項目では、いま有効なプランが入れ物
+    fn container(&mut self, item: &Item) -> Result<Option<String>, Unread> {
+        let pc = self.0.borrow();
+        if pc.per_plan && IN_PLAN.contains(&item.id.as_str()) {
+            Ok(Some(pc.values[PLAN].as_str().unwrap().to_string()))
+        } else {
+            Ok(None)
+        }
+    }
+
+    fn container_name(&mut self, _item: &Item, container: &str) -> Option<String> {
+        match container {
+            BALANCED => Some("Balanced".into()),
+            HIGH => Some("High performance".into()),
+            _ => None,
+        }
+    }
 }
 
 /// 書く口。`elevated` が偽なら、`admin_only` の項目は断る（値は変わらない）。
@@ -105,7 +123,14 @@ impl Writer for PcWriter {
             if self.elevated { "admin: " } else { "" },
             permit.value()
         ));
-        let key = pc.key(&id);
+        // 本物と同じく、電源プランの中の項目は、許可にある入れ物（記録に書いたプラン）に書く
+        let key = match permit.container() {
+            Some(plan) => format!("{plan}/{id}"),
+            None if pc.per_plan && IN_PLAN.contains(&id.as_str()) => {
+                return Err("no power plan in the permit".into())
+            }
+            None => pc.key(&id),
+        };
         pc.values.insert(key, permit.value().clone());
         Ok(())
     }
@@ -715,6 +740,106 @@ fn when_the_plan_cannot_be_switched_the_other_power_items_stay_in_the_current_pl
     assert_eq!(w.value(PLAN), json!(BALANCED));
     assert_eq!(w.value_in(BALANCED, DISPLAY), json!(0));
     assert_eq!(w.value_in(HIGH, DISPLAY), json!(900));
+}
+
+// ---- 電源プランの中の項目を戻す（イシュー #50。変えたときと別のプランには書かない） ----
+
+/// 利用者ごとの記録で、その項目を変えたまとまりの名前。
+fn user_session_with(w: &World, id: &str) -> String {
+    let user = read_history(&mut w.user.clone()).unwrap();
+    user.sessions()
+        .iter()
+        .find(|s| s.changes.iter().any(|c| c.item == id))
+        .unwrap()
+        .id
+        .clone()
+}
+
+/// 変えるとき、電源プランの中の項目には、書いたプランを記録に書く。ほかの項目には書かない。
+#[test]
+fn the_record_says_which_power_plan_was_changed() {
+    let mut w = World::with_power_plans(&[]);
+    let chosen = w.chosen(&[SLEEP, SAVER]);
+    let result = w.change(&chosen);
+    assert_eq!(fate(&result, SLEEP), &Fate::Done);
+    let user = read_history(&mut w.user.clone()).unwrap();
+    let changes: Vec<_> = user.sessions().iter().flat_map(|s| s.changes.iter()).collect();
+    let sleep = changes.iter().find(|c| c.item == SLEEP).unwrap();
+    assert_eq!(sleep.container.as_deref(), Some(BALANCED));
+    let saver = changes.iter().find(|c| c.item == SAVER).unwrap();
+    assert_eq!(saver.container, None);
+    let text = w.user.0.borrow().clone();
+    assert!(text.contains(&format!("\"container\":\"{BALANCED}\"")));
+    assert_eq!(text.matches("\"container\"").count(), 1, "only the item inside a power plan");
+}
+
+/// 変えたあとで別の電源プランに切り替えていたら、戻さない。どちらのプランにも書かない。
+/// 記録のプランに切り替えてから戻すと、記録のプランに戻る。
+#[test]
+fn a_power_item_is_not_put_back_into_another_power_plan() {
+    let mut w = World::with_power_plans(&[]);
+    let chosen = w.chosen(&[SLEEP]);
+    w.change(&chosen);
+    assert_eq!(w.value_in(BALANCED, SLEEP), json!(0));
+    let session = user_session_with(&w, SLEEP);
+
+    // 利用者が「高パフォーマンス」に切り替えた
+    w.pc.borrow_mut().values.insert(PLAN.into(), json!(HIGH));
+    let writes = w.pc.borrow().writes.len();
+    let result = w.put_back(Place::User, &session, &[]);
+    assert_eq!(
+        fate(&result, SLEEP),
+        &Fate::Failed(Failure::OtherContainer {
+            recorded: Container {
+                id: BALANCED.into(),
+                name: Some("Balanced".into()),
+            },
+            now: Some(Container {
+                id: HIGH.into(),
+                name: Some("High performance".into()),
+            }),
+        })
+    );
+    assert_eq!(w.pc.borrow().writes.len(), writes, "nothing written");
+    assert_eq!(w.value_in(HIGH, SLEEP), json!(3600), "the other plan is not touched");
+    assert_eq!(w.value_in(BALANCED, SLEEP), json!(0));
+    assert_eq!(w.value(PLAN), json!(HIGH), "Livenest does not switch the plan");
+
+    // 記録のプランに戻してから戻す
+    w.pc.borrow_mut().values.insert(PLAN.into(), json!(BALANCED));
+    let result = w.put_back(Place::User, &session, &[]);
+    assert_eq!(fate(&result, SLEEP), &Fate::Done);
+    assert_eq!(w.value_in(BALANCED, SLEEP), json!(1800));
+    assert_eq!(w.value_in(HIGH, SLEEP), json!(3600));
+}
+
+/// プランと一緒に変えた項目は、新しいプランのまま戻せる。先にプランを戻すと、別のプランになるので戻さない。
+#[test]
+fn power_items_changed_with_the_plan_go_back_only_while_that_plan_is_active() {
+    let mut w = World::with_power_plans(&[]);
+    let chosen = w.chosen(&[DISPLAY, PLAN]);
+    w.change(&chosen);
+    let display_session = user_session_with(&w, DISPLAY);
+    let plan_session = user_session_with(&w, PLAN);
+
+    // プランを先に戻すと、表示の項目を変えたプラン（高パフォーマンス）は有効でなくなる
+    let result = w.put_back(Place::User, &plan_session, &[]);
+    assert_eq!(fate(&result, PLAN), &Fate::Done);
+    assert_eq!(w.value(PLAN), json!(BALANCED));
+    let result = w.put_back(Place::User, &display_session, &[]);
+    assert!(matches!(
+        fate(&result, DISPLAY),
+        Fate::Failed(Failure::OtherContainer { .. })
+    ));
+    assert_eq!(w.value_in(BALANCED, DISPLAY), json!(600), "the Balanced plan is not touched");
+    assert_eq!(w.value_in(HIGH, DISPLAY), json!(0));
+
+    // 高パフォーマンスに切り替えてから戻すと、そのプランの中で戻る
+    w.pc.borrow_mut().values.insert(PLAN.into(), json!(HIGH));
+    let result = w.put_back(Place::User, &display_session, &[]);
+    assert_eq!(fate(&result, DISPLAY), &Fate::Done);
+    assert_eq!(w.value_in(HIGH, DISPLAY), json!(900));
+    assert_eq!(w.value_in(BALANCED, DISPLAY), json!(600));
 }
 
 /// 権限の確認が出ているあいだに値が変わったら、権限つきの部分はその項目を変えない。

@@ -115,7 +115,24 @@ export function failureText(f: Failure, action: Action, now: Text | null, lang: 
       return ja ? `${not}このバージョンの Livenest が知らない項目。` : `${not} This version of Livenest does not know this setting.`;
     case "conflictMoved":
       return ja ? `${not}確かめたあとに、値がまた変わった。` : `${not} The value changed again after you checked it.`;
+    case "otherPlan":
+      return `${not}${ja ? "" : " "}${otherPlanText(f.recorded, f.now, lang, false)}`;
   }
+}
+
+/**
+ * 変えたときの電源プランが、いまは有効でないとき（設計書 6.4）。Livenest はプランを切り替えない。
+ * `withSkip` は戻す前の確かめの画面用：戻さないことと、その理由も書く（結果の画面では「戻していない」が先に付く）。
+ */
+export function otherPlanText(recorded: string, now: string | null, lang: Lang, withSkip: boolean): string {
+  if (lang === "ja") {
+    const nowPart = now ? `（いまは「${now}」）` : "";
+    const skip = withSkip ? "別のプランに書かないように、この項目は戻さない。" : "";
+    return `変えたときの電源プラン「${recorded}」が、いまは有効ではない${nowPart}。${skip}「${recorded}」に切り替えてから戻してください。`;
+  }
+  const nowPart = now ? ` (now: "${now}")` : "";
+  const skip = withSkip ? " Livenest does not put this one back, so that it does not write into another plan." : "";
+  return `The power plan that was changed, "${recorded}", is not active now${nowPart}.${skip} Switch to "${recorded}" first, then put it back.`;
 }
 
 /** 結果の行の補足。済んだ行は何も書かない。 */

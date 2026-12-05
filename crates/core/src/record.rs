@@ -71,6 +71,10 @@ pub enum Entry {
         after: Value,
         /// 元に戻すまとまりで、どのまとまりを戻すか
         reverts: Option<String>,
+        /// 値の入れ物（電源プランの GUID など。設計書 6.3）。入れ物で書く先が変わる項目だけ。
+        /// バージョン 0.4.3 から。それより前の記録にはないので、なくても読める
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        container: Option<String>,
     },
     /// 変えたあとに書く
     Result {
@@ -187,6 +191,8 @@ pub struct ChangeLog {
     pub before: Value,
     pub after: Value,
     pub reverts: Option<String>,
+    /// 値の入れ物（電源プランの GUID など）。古い記録と、入れ物のない項目では `None`
+    pub container: Option<String>,
     /// 結果。前の値を書いたあとで止まった（結果を書けなかった）ときは `None`
     pub result: Option<ResultLog>,
 }
@@ -246,6 +252,7 @@ impl History {
                     before,
                     after,
                     reverts,
+                    container,
                 } => {
                     let log = history
                         .sessions
@@ -278,6 +285,7 @@ impl History {
                         before,
                         after,
                         reverts,
+                        container,
                         result: None,
                     });
                 }

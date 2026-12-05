@@ -48,6 +48,8 @@ pub struct RevertStep<'a> {
     pub after: Value,
     /// いま読んだ値。読めなかったら `None`
     pub now: Option<Value>,
+    /// 記録にある値の入れ物（電源プランの GUID など）。古い記録と、入れ物のない項目では `None`
+    pub container: Option<String>,
     pub state: RevertState,
 }
 
@@ -72,6 +74,12 @@ pub enum RevertState {
     DeviceMissing,
     /// いまの定義にない項目なので戻せない
     NoDefinition,
+    /// 値の入れ物（電源プランなど）が、変えたときと違う。別の入れ物に書かないので戻さない（設計書 6.4）。
+    /// `recorded` は記録の入れ物、`now` は、いまの入れ物（読めた範囲）
+    OtherContainer {
+        recorded: String,
+        now: Option<String>,
+    },
 }
 
 /// 戻す計画を作れなかった理由。
@@ -126,6 +134,7 @@ pub fn plan_revert<'a>(
             before: change.before.clone(),
             after: change.after.clone(),
             now: None,
+            container: change.container.clone(),
             state: RevertState::Ready,
         };
         step.state = if let Some(by) = reverted_by(history, session_id, change) {
@@ -136,8 +145,23 @@ pub fn plan_revert<'a>(
         ) {
             RevertState::NothingChanged
         } else if let Some(item) = item {
-            // 結果が「変えた」「戻せなかった」、または結果を書く前に止まったもの。いまの値で決める
-            match read_value(reader, item, change.device.as_ref()) {
+            // 結果が「変えた」「戻せなかった」、または結果を書く前に止まったもの。
+            // 記録に入れ物があれば、まず入れ物を比べる。違えば、いまの値は別の入れ物の値なので比べない
+            let elsewhere = match &change.container {
+                None => Ok(None),
+                Some(recorded) => match reader.container(item) {
+                    Ok(now) if now.as_deref() == Some(recorded.as_str()) => Ok(None),
+                    Ok(now) => Ok(Some(RevertState::OtherContainer {
+                        recorded: recorded.clone(),
+                        now,
+                    })),
+                    Err(why) => Err(why),
+                },
+            };
+            match elsewhere {
+                Err(why) => RevertState::CannotRead(ReadProblem::Unread(why)),
+                Ok(Some(state)) => state,
+                Ok(None) => match read_value(reader, item, change.device.as_ref()) {
                 Ok(now) => {
                     let state = if same(&now, &change.after) {
                         RevertState::Ready
@@ -151,6 +175,7 @@ pub fn plan_revert<'a>(
                 }
                 Err(ReadProblem::NoSuchDevice) => RevertState::DeviceMissing,
                 Err(problem) => RevertState::CannotRead(problem),
+                },
             }
         } else {
             RevertState::NoDefinition
@@ -233,6 +258,7 @@ pub fn execute_revert(
                 expect,
                 target: &s.before,
                 reverts: Some(plan.session.as_str()),
+                container: s.container.as_deref(),
             })
         })
         .collect();
